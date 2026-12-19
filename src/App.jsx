@@ -19,12 +19,25 @@ function daysAgo(n) { const x = startOfDay(new Date()); x.setDate(x.getDate() - 
 function fmtDate(v) {
   return new Date(v).toLocaleDateString("ar-SA", { day: "numeric", month: "short" });
 }
+// A dashboard session only counts after the email code step: the JWT's amr
+// claim must show an "otp" sign-in. A password-only session is not enough,
+// and the database policies enforce the same rule.
+function sessionVerified(s) {
+  if (!s?.access_token) return false;
+  try {
+    const payload = JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return (payload.amr || []).some((m) => m.method === "otp");
+  } catch { return false; }
+}
 
 function Admin() {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
+  const [loginStep, setLoginStep] = useState("password"); // password -> email code
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("overview");
   const [requests, setRequests] = useState([]);
   const [sites, setSites] = useState([]);
@@ -47,8 +60,16 @@ function Admin() {
   }, []);
   useEffect(() => {
     if (!hasSupabase) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (data.session && !sessionVerified(data.session)) {
+        await supabase.auth.signOut();
+        setNotice("لأمانك، سجّل الدخول من جديد: بريدك وكلمة المرور ثم كود يصلك على البريد.");
+        setSession(null);
+      } else setSession(data.session);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+      setSession(sessionVerified(s) ? s : null);
+    });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -77,10 +98,58 @@ function Admin() {
     return error;
   }
 
+  async function sendCode() {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim().toLowerCase(),
+      options: { shouldCreateUser: false },
+    });
+    return error;
+  }
   async function login(e) {
     e.preventDefault();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) setNotice("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.");
+    setBusy(true); setNotice("");
+    // Step 1: prove the password, then drop that session immediately.
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim().toLowerCase(), password,
+    });
+    if (error) {
+      setBusy(false);
+      setNotice("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.");
+      return;
+    }
+    await supabase.auth.signOut();
+    // Step 2: a one-time code to the same email is what opens the dashboard.
+    const otpError = await sendCode();
+    setBusy(false);
+    if (otpError) {
+      setNotice("كلمة المرور صحيحة، لكن تعذر إرسال الكود الآن. انتظر دقيقة وحاول من جديد.");
+      return;
+    }
+    setPassword("");
+    setLoginStep("code");
+    setNotice(`أرسلنا كودًا من ٦ أرقام إلى ${email.trim()} — افتح بريدك واكتبه هنا.`);
+  }
+  async function verifyCode(e) {
+    e.preventDefault();
+    setBusy(true); setNotice("");
+    const { data, error } = await supabase.auth.verifyOtp({
+      email: email.trim().toLowerCase(), token: code.trim(), type: "email",
+    });
+    setBusy(false);
+    if (error || !sessionVerified(data.session)) {
+      setNotice("الكود غير صحيح أو انتهت صلاحيته. تحقق منه أو اطلب كودًا جديدًا.");
+      return;
+    }
+    setCode("");
+    setSession(data.session);
+  }
+  async function resendCode() {
+    setBusy(true);
+    const error = await sendCode();
+    setBusy(false);
+    setNotice(error
+      ? "انتظر دقيقة قبل طلب كود جديد."
+      : `أرسلنا كودًا جديدًا إلى ${email.trim()}.`);
   }
   async function saveSite(e) {
     e.preventDefault();
@@ -217,6 +286,38 @@ function Admin() {
     );
   }
 
+  if (!session && loginStep === "code") {
+    return (
+      <div className="login-screen">
+        <Brand />
+        <form className="login-card" onSubmit={verifyCode}>
+          <span className="eyebrow">خطوة أمان إضافية</span>
+          <h1>كود البريد الإلكتروني</h1>
+          <p>أرسلنا كودًا من ٦ أرقام إلى بريدك. اكتبه هنا لفتح لوحة التحكم.</p>
+          <label>الكود
+            <input type="text" inputMode="numeric" autoComplete="one-time-code"
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              required placeholder="------" dir="ltr"
+              style={{ textAlign: "center", fontSize: 26, letterSpacing: 10, fontWeight: 800 }} />
+          </label>
+          <button className="btn btn-primary btn-block" disabled={busy || code.length < 6}>
+            {busy ? "جارٍ التحقق…" : "تأكيد الكود ودخول اللوحة"} <ShieldCheck size={17} />
+          </button>
+          {notice && <div className="notice">{notice}</div>}
+          <button type="button" className="back-home" onClick={resendCode} disabled={busy}
+            style={{ background: "none", border: "none", cursor: "pointer", font: "inherit" }}>
+            ما وصلك الكود؟ أرسله من جديد
+          </button>
+          <button type="button" className="back-home" disabled={busy}
+            onClick={() => { setLoginStep("password"); setCode(""); setNotice(""); }}
+            style={{ background: "none", border: "none", cursor: "pointer", font: "inherit" }}>
+            ← الرجوع لتسجيل الدخول
+          </button>
+        </form>
+      </div>
+    );
+  }
+
   if (!session) {
     return (
       <div className="login-screen">
@@ -224,7 +325,7 @@ function Admin() {
         <form className="login-card" onSubmit={login}>
           <span className="eyebrow">مساحة خاصة</span>
           <h1>تسجيل دخول الإدارة</h1>
-          <p>هذه المساحة مخصصة لمدير الموقع فقط.</p>
+          <p>ادخل بريدك وكلمة المرور، وبعدها يصلك كود على بريدك لفتح اللوحة — أمان مضاعف.</p>
           <label>البريد الإلكتروني
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               required placeholder="you@example.com" autoComplete="email" dir="ltr" />
@@ -240,7 +341,9 @@ function Admin() {
               </button>
             </span>
           </label>
-          <button className="btn btn-primary btn-block">دخول لوحة التحكم <ArrowLeft size={17} /></button>
+          <button className="btn btn-primary btn-block" disabled={busy}>
+            {busy ? "جارٍ إرسال الكود…" : "إرسال كود البريد"} <ArrowLeft size={17} />
+          </button>
           {notice && <div className="notice">{notice}</div>}
           <Link className="back-home" to="/">← العودة للموقع</Link>
         </form>
