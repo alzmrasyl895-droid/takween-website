@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, BadgeCheck, Check, ChevronDown, Code2, Eye, Globe2,
@@ -230,21 +230,26 @@ const faqs = [
 function Header({ onRequest }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [progress, setProgress] = useState(0);
+  const progressRef = useRef(null);
   useEffect(() => {
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return; ticking = true;
-      requestAnimationFrame(() => {
-        const max = document.documentElement.scrollHeight - innerHeight;
-        setScrolled(scrollY > 24);
-        setProgress(max > 0 ? Math.min(1, scrollY / max) : 0);
-        ticking = false;
-      });
+    // No React re-render per scroll frame: write the progress bar style
+    // directly, cache the page height, and only flip `scrolled` on change.
+    let ticking = false, max = 1, wasScrolled = false;
+    const measure = () => { max = Math.max(1, document.documentElement.scrollHeight - innerHeight); };
+    const update = () => {
+      ticking = false;
+      const y = scrollY;
+      if (progressRef.current)
+        progressRef.current.style.transform = `scaleX(${Math.min(1, y / max)})`;
+      const isScrolled = y > 24;
+      if (isScrolled !== wasScrolled) { wasScrolled = isScrolled; setScrolled(isScrolled); }
     };
-    onScroll();
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    const onResize = () => { measure(); onScroll(); };
+    measure(); update();
     addEventListener("scroll", onScroll, { passive: true });
-    return () => removeEventListener("scroll", onScroll);
+    addEventListener("resize", onResize, { passive: true });
+    return () => { removeEventListener("scroll", onScroll); removeEventListener("resize", onResize); };
   }, []);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname, loc.hash]);
@@ -254,7 +259,7 @@ function Header({ onRequest }) {
   ];
   return (
     <header className={`header ${scrolled ? "scrolled" : ""}`}>
-      <span className="scroll-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
+      <span className="scroll-progress" ref={progressRef} aria-hidden="true" />
       <div className="container nav-wrap">
         <Brand />
         <nav className={`nav ${open ? "nav-open" : ""}`} aria-label="التنقل الرئيسي">
