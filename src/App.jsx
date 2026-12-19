@@ -101,7 +101,7 @@ function Admin() {
   async function sendCode() {
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false },
+      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/admin` },
     });
     return error;
   }
@@ -127,7 +127,7 @@ function Admin() {
     }
     setPassword("");
     setLoginStep("code");
-    setNotice(`أرسلنا كودًا من ٦ أرقام إلى ${email.trim()} — افتح بريدك واكتبه هنا.`);
+    setNotice(`أرسلنا رسالة دخول إلى ${email.trim()} — افتح بريدك: إما اكتب الكود هنا، أو اضغط رابط الدخول في الرسالة وستفتح اللوحة.`);
   }
   async function verifyCode(e) {
     e.preventDefault();
@@ -149,7 +149,7 @@ function Admin() {
     setBusy(false);
     setNotice(error
       ? "انتظر دقيقة قبل طلب كود جديد."
-      : `أرسلنا كودًا جديدًا إلى ${email.trim()}.`);
+      : `أرسلنا رسالة دخول جديدة إلى ${email.trim()}.`);
   }
   async function saveSite(e) {
     e.preventDefault();
@@ -292,8 +292,8 @@ function Admin() {
         <Brand />
         <form className="login-card" onSubmit={verifyCode}>
           <span className="eyebrow">خطوة أمان إضافية</span>
-          <h1>كود البريد الإلكتروني</h1>
-          <p>أرسلنا كودًا من ٦ أرقام إلى بريدك. اكتبه هنا لفتح لوحة التحكم.</p>
+          <h1>تأكيد البريد الإلكتروني</h1>
+          <p>أرسلنا رسالة دخول إلى بريدك. اكتب الكود هنا، أو اضغط رابط الدخول في الرسالة وستفتح اللوحة مباشرة.</p>
           <label>الكود
             <input type="text" inputMode="numeric" autoComplete="one-time-code"
               value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
@@ -306,7 +306,7 @@ function Admin() {
           {notice && <div className="notice">{notice}</div>}
           <button type="button" className="back-home" onClick={resendCode} disabled={busy}
             style={{ background: "none", border: "none", cursor: "pointer", font: "inherit" }}>
-            ما وصلك الكود؟ أرسله من جديد
+            ما وصلتك الرسالة؟ أرسلها من جديد
           </button>
           <button type="button" className="back-home" disabled={busy}
             onClick={() => { setLoginStep("password"); setCode(""); setNotice(""); }}
@@ -325,7 +325,7 @@ function Admin() {
         <form className="login-card" onSubmit={login}>
           <span className="eyebrow">مساحة خاصة</span>
           <h1>تسجيل دخول الإدارة</h1>
-          <p>ادخل بريدك وكلمة المرور، وبعدها يصلك كود على بريدك لفتح اللوحة — أمان مضاعف.</p>
+          <p>ادخل بريدك وكلمة المرور، وبعدها تصلك رسالة تأكيد على بريدك لفتح اللوحة — أمان مضاعف.</p>
           <label>البريد الإلكتروني
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               required placeholder="you@example.com" autoComplete="email" dir="ltr" />
@@ -342,7 +342,7 @@ function Admin() {
             </span>
           </label>
           <button className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? "جارٍ إرسال الكود…" : "إرسال كود البريد"} <ArrowLeft size={17} />
+            {busy ? "جارٍ الإرسال…" : "إرسال رسالة التأكيد"} <ArrowLeft size={17} />
           </button>
           {notice && <div className="notice">{notice}</div>}
           <Link className="back-home" to="/">← العودة للموقع</Link>
