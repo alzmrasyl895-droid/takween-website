@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Routes, Route, Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft, Eye, EyeOff, Globe2, LayoutDashboard, LogOut, MessageCircle,
@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { hasSupabase, supabase } from "./lib/supabase";
 import Home, { Brand } from "./home.jsx";
-import DemoPage from "./demos.jsx";
+const DemoPage = lazy(() => import("./demos.jsx"));
 
 function Admin() {
   const [session, setSession] = useState(null);
@@ -237,7 +237,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
-      <Route path="/demo/:slug" element={<DemoPage />} />
+      <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج التجريبي...</p></main>}><DemoPage /></Suspense>} />
       <Route path="/admin" element={<Admin />} />
       <Route path="*" element={<Home />} />
     </Routes>

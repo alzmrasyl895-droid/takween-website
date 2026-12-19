@@ -199,6 +199,85 @@ function SectionHead({ eyebrow, title, desc, center }) {
   );
 }
 
+
+const finderOptions = {
+  activity: [
+    { id: "مطاعم", label: "مطعم", demo: "mazaq", demoName: "مطعم مذاق" },
+    { id: "مقاهي", label: "مقهى", demo: "cafe-rukn", demoName: "كافيه رُكن" },
+    { id: "متاجر", label: "متجر", demo: "dar-anaqa", demoName: "دار الأناقة" },
+    { id: "خدمات", label: "نشاط خدمي", demo: "cafe-layl", demoName: "مقهى ليل" },
+  ],
+  goal: [
+    { id: "حضور", label: "حضور أنيق يجلب عملاء", plan: "الانطلاقة" },
+    { id: "طلبات", label: "طلبات وحجوزات منظمة", plan: "الاحترافية" },
+    { id: "بيع", label: "بيع منتجات أونلاين", plan: "المتجر" },
+  ],
+};
+function PackageFinder({ onRequest }) {
+  const [activity, setActivity] = useState(finderOptions.activity[0]);
+  const [goal, setGoal] = useState(finderOptions.goal[1]);
+  return (
+    <section className="section" id="finder">
+      <div className="container">
+        <div className="finder reveal">
+          <div>
+            <span className="eyebrow"><Sparkles size={15} /> محدّد الباقة الذكي</span>
+            <h2>وش نشاطك؟ ووش هدفك؟</h2>
+            <p>اختر، ونقترح عليك النموذج الأقرب لنشاطك والباقة المناسبة لهدفك، ثم اطلب بعرض سعر واضح.</p>
+            <div className="finder-group" role="group" aria-label="نوع النشاط">
+              {finderOptions.activity.map((a) => (
+                <button key={a.id} className={activity.id === a.id ? "on" : ""}
+                  onClick={() => setActivity(a)} aria-pressed={activity.id === a.id}>{a.label}</button>
+              ))}
+            </div>
+            <div className="finder-group" role="group" aria-label="هدف الموقع">
+              {finderOptions.goal.map((g) => (
+                <button key={g.id} className={goal.id === g.id ? "on" : ""}
+                  onClick={() => setGoal(g)} aria-pressed={goal.id === g.id}>{g.label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="finder-result" aria-live="polite">
+            <span>اقتراحنا لك</span>
+            <h3>نموذج {activity.demoName} + باقة {goal.plan}</h3>
+            <p>جرّب النموذج الحي أولًا، وإذا عجبك ننفذ مثله بهوية نشاطك وبياناتك الحقيقية.</p>
+            <Link className="btn btn-ghost btn-block" to={`/demo/${activity.demo}`}>
+              <Eye size={17} /> جرّب نموذج {activity.demoName}
+            </Link>
+            <button className="btn btn-primary btn-block"
+              onClick={() => onRequest(`${activity.id} — باقة ${goal.plan} (مثل ${activity.demoName})`)}>
+              اطلب هذا الموقع <ArrowLeft size={16} />
+            </button>
+          </div>
+        </div>
+        <div className="compare reveal">
+          <div className="compare-col bad">
+            <h3>موقع عادي يخسرك عملاء</h3>
+            <ul>
+              <li>قائمة PDF صغيرة لا تُقرأ على الجوال</li>
+              <li>لا أسعار ولا زر طلب واضح</li>
+              <li>العميل يبحث عن رقمك ولا يجده</li>
+              <li>طلبات ضائعة بين الرسائل</li>
+              <li>بطيء وصور ثقيلة على الجوال</li>
+            </ul>
+          </div>
+          <div className="compare-vs" aria-hidden="true">VS</div>
+          <div className="compare-col good">
+            <h3>موقع تكوين يبيع عنك</h3>
+            <ul>
+              <li><Check size={17} /> قائمة بصور وأسعار وطلب بضغطة</li>
+              <li><Check size={17} /> تقييمات وعناصر ثقة ظاهرة</li>
+              <li><Check size={17} /> زر واتساب وحجز ثابت على الجوال</li>
+              <li><Check size={17} /> طلبات منظمة في لوحة تحكمك</li>
+              <li><Check size={17} /> سريع ومتجاوب مع كل الشاشات</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function Home() {
   const [filter, setFilter] = useState("الكل");
   const [modal, setModal] = useState(false);
@@ -261,7 +340,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img src={demos[0].image} alt="" />
+                  <img src={demos[0].image} alt="" width="1040" height="660" fetchPriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
@@ -270,7 +349,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="phone-frame">
-                <img src={demos[3].image} alt="" />
+                <img src={demos[3].image} alt="" width="392" height="600" loading="lazy" />
                 <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
               </div>
               <div className="float-chip chip-a"><Sparkles size={16} /> تصميم يليق بعلامتك</div>
@@ -302,7 +381,7 @@ export default function Home() {
               {filtered.map((d) => (
                 <article className="site-card reveal" key={d.slug}>
                   <div className="site-image">
-                    <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" />
+                    <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" width="800" height="520" />
                     <span className="site-tag">{d.tag}</span>
                     <span className="site-demo-badge">نموذج تجريبي</span>
                   </div>
@@ -325,6 +404,7 @@ export default function Home() {
           </div>
         </section>
 
+        <PackageFinder onRequest={request} />
         <section className="section section-alt" id="services">
           <div className="container">
             <SectionHead center eyebrow="خدماتنا" title="كل ما يحتاجه حضورك الرقمي"
@@ -465,6 +545,10 @@ export default function Home() {
           <span>جميع الحقوق محفوظة — صُنع بعناية في تكوين</span>
         </div>
       </footer>
+      <div className="home-sticky-cta">
+        <button className="btn btn-primary" onClick={() => request("")}>اطلب موقعك <ArrowLeft size={16} /></button>
+        <a className="btn btn-ghost" href="#gallery"><Eye size={16} /> النماذج الحية</a>
+      </div>
       <RequestModal open={modal} close={() => setModal(false)} preset={preset} />
     </>
   );
