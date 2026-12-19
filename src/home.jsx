@@ -58,10 +58,22 @@ const heroParallax = {
     const el = e.currentTarget, r = el.getBoundingClientRect();
     el.style.setProperty("--px", (((e.clientX - r.left) / r.width) - .5) * 2);
     el.style.setProperty("--py", (((e.clientY - r.top) / r.height) - .5) * 2);
+    el.style.setProperty("--gx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    el.style.setProperty("--gy", `${((e.clientY - r.top) / r.height) * 100}%`);
   },
   onPointerLeave(e) {
     e.currentTarget.style.removeProperty("--px");
     e.currentTarget.style.removeProperty("--py");
+  },
+};
+
+// Cursor glow for dark sections: position vars only, CSS paints the light.
+const glowHandlers = {
+  onPointerMove(e) {
+    if (!finePointer()) return;
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    el.style.setProperty("--gx", `${((e.clientX - r.left) / r.width) * 100}%`);
+    el.style.setProperty("--gy", `${((e.clientY - r.top) / r.height) * 100}%`);
   },
 };
 
@@ -217,6 +229,23 @@ const faqs = [
 
 function Header({ onRequest }) {
   const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        setScrolled(scrollY > 24);
+        setProgress(max > 0 ? Math.min(1, scrollY / max) : 0);
+        ticking = false;
+      });
+    };
+    onScroll();
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, []);
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname, loc.hash]);
   const links = [
@@ -224,7 +253,8 @@ function Header({ onRequest }) {
     ["#steps", "طريقة العمل"], ["#plans", "الباقات"], ["#faq", "الأسئلة"], ["#contact", "تواصل"],
   ];
   return (
-    <header className="header">
+    <header className={`header ${scrolled ? "scrolled" : ""}`}>
+      <span className="scroll-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
       <div className="container nav-wrap">
         <Brand />
         <nav className={`nav ${open ? "nav-open" : ""}`} aria-label="التنقل الرئيسي">
@@ -281,7 +311,7 @@ function PackageFinder({ onRequest }) {
   const [activity, setActivity] = useState(finderOptions.activity[0]);
   const [goal, setGoal] = useState(finderOptions.goal[1]);
   return (
-    <section className="section" id="finder">
+    <section className="section glow-zone" id="finder" {...glowHandlers}>
       <div className="container">
         <div className="finder reveal">
           <div>
@@ -315,7 +345,7 @@ function PackageFinder({ onRequest }) {
           </div>
         </div>
         <div className="compare reveal">
-          <div className="compare-col bad">
+          <div className="compare-col bad tilt" {...tiltHandlers(4)}>
             <h3>موقع عادي يخسرك عملاء</h3>
             <ul>
               <li>قائمة PDF صغيرة لا تُقرأ على الجوال</li>
@@ -326,7 +356,7 @@ function PackageFinder({ onRequest }) {
             </ul>
           </div>
           <div className="compare-vs" aria-hidden="true">VS</div>
-          <div className="compare-col good">
+          <div className="compare-col good tilt" {...tiltHandlers(6)}>
             <h3>موقع تكوين يبيع عنك</h3>
             <ul>
               <li><Check size={17} /> قائمة بصور وأسعار وطلب بضغطة</li>
@@ -379,6 +409,12 @@ export default function Home() {
       <main>
         <section className="hero" id="home" {...heroParallax}>
           <div className="hero-bg" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+          <div className="hero-stars" aria-hidden="true">
+            {Array.from({ length: 22 }, (_, i) => (
+              <i key={i} style={{ "--x": `${(i * 37 + 11) % 97}%`, "--y": `${(i * 23 + 7) % 88}%`,
+                "--s": `${2 + (i % 3)}px`, "--d": `${3.4 + (i % 5) * .9}s`, "--dl": `${-(i % 7) * .8}s` }} />
+            ))}
+          </div>
           <div className="container hero-grid">
             <div className="hero-copy reveal in">
               <span className="eyebrow"><span className="dot" /> استوديو تصميم مواقع عربي</span>
@@ -404,6 +440,7 @@ export default function Home() {
               </ul>
             </div>
             <div className="hero-visual reveal in" aria-hidden="true">
+              <div className="hero-orbits"><i /><i /><i /></div>
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
@@ -435,7 +472,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section" id="gallery">
+        <section className="section has-ghost" id="gallery">
+          <span className="ghost-word" aria-hidden="true">نماذج</span>
           <div className="container">
             <SectionHead eyebrow="النماذج التجريبية الحية" title="ادخل الموقع، لا تتفرج على صورة"
               desc="كل نموذج موقع تجريبي كامل بهوية مختلفة: تصفح القائمة، أضف للسلة، واحجز طاولة. هكذا سيبدو موقعك، لكن بهويتك أنت." />
@@ -473,7 +511,8 @@ export default function Home() {
         </section>
 
         <PackageFinder onRequest={request} />
-        <section className="section section-alt" id="services">
+        <section className="section section-alt has-ghost glow-zone" id="services" {...glowHandlers}>
+          <span className="ghost-word" aria-hidden="true">خدمات</span>
           <div className="container">
             <SectionHead center eyebrow="خدماتنا" title="كل ما يحتاجه حضورك الرقمي"
               desc="من أول فكرة إلى الإطلاق والدعم، فريق واحد يهتم بالتفاصيل كلها." />
@@ -490,7 +529,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section" id="steps">
+        <section className="section has-ghost" id="steps">
+          <span className="ghost-word" aria-hidden="true">خطوات</span>
           <div className="container">
             <SectionHead eyebrow="طريقة العمل" title="أربع خطوات، وموقعك حيّ"
               desc="عملية واضحة بلا تعقيد، تعرف فيها وين وصلنا في كل مرحلة." />
@@ -522,7 +562,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section section-alt" id="plans">
+        <section className="section section-alt has-ghost glow-zone" id="plans" {...glowHandlers}>
+          <span className="ghost-word" aria-hidden="true">باقات</span>
           <div className="container">
             <SectionHead center eyebrow="الباقات" title="اختر ما يناسب مرحلتك"
               desc="السعر النهائي يعتمد على احتياجك، اطلب عرض سعر ونرجع لك برقم واضح بلا مفاجآت." />
@@ -543,7 +584,8 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="section" id="faq">
+        <section className="section has-ghost" id="faq">
+          <span className="ghost-word" aria-hidden="true">أسئلة</span>
           <div className="container faq-wrap">
             <SectionHead eyebrow="الأسئلة الشائعة" title="قبل ما تسأل، جاوبنا" />
             <div className="faq-list">
@@ -552,16 +594,17 @@ export default function Home() {
                   <button onClick={() => setOpenFaq(openFaq === i ? -1 : i)} aria-expanded={openFaq === i}>
                     {f.q} <ChevronDown size={20} />
                   </button>
-                  {openFaq === i && <p>{f.a}</p>}
+                  <div className="faq-body"><div><p>{f.a}</p></div></div>
                 </div>
               ))}
             </div>
           </div>
         </section>
 
-        <section className="section contact-section" id="contact">
+        <section className="section contact-section has-ghost" id="contact">
+          <span className="ghost-word" aria-hidden="true">ابدأ</span>
           <div className="container">
-            <div className="cta-band reveal">
+            <div className="cta-band reveal glow-zone" {...glowHandlers}>
               <span className="eyebrow"><Rocket size={15} /> الخطوة الأولى تبدأ هنا</span>
               <h2>جاهز يشوف عملاؤك موقعًا<br />يليق بطموحك؟</h2>
               <p>أرسل طلبك اليوم، ونرجع لك بخطة وعرض سعر خلال يوم عمل واحد.</p>

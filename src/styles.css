@@ -1176,3 +1176,223 @@ td select{background:#061a13;color:var(--ink);border:1px solid var(--line2);bord
   .hero::before{opacity:.22}
   .marquee-track{animation:none}
 }
+
+/* ============================================================
+   TAKWEEN luxury layer 2 — more, but calmer.
+   Dark emerald stage, lime light, faint amber. Work = glowing
+   screens. One confident type voice, less text clutter,
+   strong 3D moments instead of noise. Transforms/opacity only.
+   ============================================================ */
+@property --angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+
+/* deeper stage, stronger contrast */
+body{background:#020b08}
+.section{background:radial-gradient(900px 480px at 50% -8%,rgba(200,241,105,.045),transparent 62%),#020b08}
+.section-alt{background:radial-gradient(820px 460px at 96% 0,rgba(200,241,105,.08),transparent 62%),
+  radial-gradient(680px 420px at 0 100%,rgba(255,180,84,.05),transparent 62%),
+  linear-gradient(180deg,#061a12,#020b08)}
+.section-head p,.hero-copy>p{color:#c3d2c6}
+
+/* scroll progress + shrinking glass header */
+.scroll-progress{position:absolute;inset-inline-start:0;top:0;height:3px;width:100%;z-index:2;
+  transform-origin:right center;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--amber),var(--lime),var(--lime2));
+  box-shadow:0 0 14px rgba(200,241,105,.75)}
+.header{transition:background .4s,box-shadow .4s}
+.header.scrolled{background:linear-gradient(180deg,rgba(6,24,17,.88),rgba(3,14,10,.8));
+  box-shadow:0 22px 52px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
+.nav-wrap{transition:height .45s cubic-bezier(.16,.8,.24,1)}
+.header.scrolled .nav-wrap{height:60px}
+.brand{transition:transform .45s cubic-bezier(.16,.8,.24,1);transform-origin:right center}
+.header.scrolled .brand{transform:scale(.92)}
+
+/* cursor glow on hero + dark sections */
+.hero .hero-glow,.glow-zone{position:relative}
+.glow-zone::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(560px circle at var(--gx,50%) var(--gy,30%),
+    rgba(200,241,105,.09),rgba(255,180,84,.03) 42%,transparent 68%);
+  opacity:0;transition:opacity .5s}
+.glow-zone:hover::before{opacity:1}
+.glow-zone>.container,.cta-band>*{position:relative;z-index:1}
+.hero{background:
+  radial-gradient(620px circle at var(--gx,72%) var(--gy,26%),rgba(200,241,105,.13),transparent 66%),
+  radial-gradient(820px 520px at 88% -12%,rgba(200,241,105,.24),transparent 62%),
+  radial-gradient(640px 460px at 4% 8%,rgba(87,176,106,.2),transparent 60%),
+  radial-gradient(760px 540px at 12% 112%,rgba(255,180,84,.14),transparent 62%),
+  linear-gradient(165deg,#071f16,#020b08 58%,#010604)}
+
+/* lime stars / particles, CSS only */
+.hero-stars{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+.hero-stars i{position:absolute;left:var(--x);top:var(--y);width:var(--s);height:var(--s);
+  border-radius:50%;background:var(--lime);
+  box-shadow:0 0 10px 2px rgba(200,241,105,.65);
+  animation:starDrift var(--d) ease-in-out var(--dl) infinite}
+.hero-stars i:nth-child(4n){background:var(--amber);box-shadow:0 0 10px 2px rgba(255,180,84,.55)}
+@keyframes starDrift{0%,100%{opacity:.14;transform:translateY(0) scale(.8)}
+  50%{opacity:.95;transform:translateY(-16px) scale(1.25)}}
+
+/* orbital rings around the device scene */
+.hero-orbits{position:absolute;inset:-7% -9%;z-index:-1;pointer-events:none;transform-style:preserve-3d}
+.hero-orbits i{position:absolute;inset:0;border-radius:50%;
+  border:1px solid rgba(200,241,105,.2);
+  transform:rotateX(66deg) rotateZ(-14deg);
+  animation:orbitSpin 26s linear infinite}
+.hero-orbits i:nth-child(2){inset:9% 5%;border-style:dashed;border-color:rgba(255,180,84,.24);
+  animation-duration:38s;animation-direction:reverse}
+.hero-orbits i:nth-child(3){inset:19% 12%;border-color:rgba(200,241,105,.13);animation-duration:52s}
+.hero-orbits i::after{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;
+  border-radius:50%;background:var(--lime);box-shadow:0 0 16px 4px rgba(200,241,105,.7)}
+.hero-orbits i:nth-child(2)::after{background:var(--amber);box-shadow:0 0 16px 4px rgba(255,180,84,.65)}
+@keyframes orbitSpin{from{transform:rotateX(66deg) rotateZ(-14deg) rotate(0)}
+  to{transform:rotateX(66deg) rotateZ(-14deg) rotate(360deg)}}
+
+/* 3D marquee: tilted ribbon with depth */
+.marquee{perspective:900px;background:linear-gradient(90deg,rgba(200,241,105,.02),
+  rgba(200,241,105,.1),rgba(255,180,84,.05),rgba(200,241,105,.02));
+  border-block:1px solid rgba(200,241,105,.22)}
+.marquee-track{transform:rotateX(16deg);transform-origin:center;
+  font-size:19px;letter-spacing:.3px;color:#d8e4d2;
+  text-shadow:0 2px 0 rgba(0,0,0,.55),0 14px 30px rgba(0,0,0,.6)}
+
+/* giant ghost section words, parallax on scroll */
+.has-ghost{position:relative;overflow:hidden}
+.has-ghost>.container{position:relative;z-index:1}
+.ghost-word{position:absolute;top:6px;inset-inline-start:-1%;z-index:0;pointer-events:none;
+  font-family:"Cairo",sans-serif;font-weight:900;line-height:1;white-space:nowrap;
+  font-size:clamp(110px,17vw,240px);color:transparent;
+  -webkit-text-stroke:1.5px rgba(200,241,105,.13);
+  text-shadow:0 0 60px rgba(200,241,105,.05)}
+@supports (animation-timeline:view()){
+  .ghost-word{animation:ghostParallax linear both;animation-timeline:view();
+    animation-range:entry 0% exit 100%}
+  @keyframes ghostParallax{from{transform:translateY(56px)}to{transform:translateY(-56px)}}
+}
+
+/* gallery cards = glowing screens on a dark stage */
+.site-card{border:1px solid rgba(200,241,105,.2);
+  background:linear-gradient(165deg,#0d2c1f,#05150e 62%);
+  box-shadow:0 26px 56px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.4),
+    0 18px 44px rgba(200,241,105,.06),inset 0 1px 0 rgba(255,255,255,.12)}
+.site-card::before{content:"";position:absolute;inset:-1.5px;border-radius:21px;z-index:-1;
+  background:linear-gradient(120deg,rgba(200,241,105,.75),rgba(255,180,84,.35),
+    rgba(87,176,106,.2),rgba(200,241,105,.75));
+  background-size:260% 260%;opacity:.34;transition:opacity .45s;
+  animation:borderFlow 7s ease-in-out infinite}
+.site-card:hover::before{opacity:.95}
+@keyframes borderFlow{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.site-card::after{background:radial-gradient(460px circle at var(--mx,50%) var(--my,50%),
+  rgba(255,255,255,.18),rgba(200,241,105,.07) 42%,transparent 66%)}
+.site-image{box-shadow:0 24px 46px rgba(0,0,0,.55),0 0 34px rgba(200,241,105,.14),
+  inset 0 0 0 1px rgba(255,255,255,.14)}
+.site-image img{transition:transform 1.3s cubic-bezier(.16,.8,.24,1),filter .8s;
+  filter:saturate(1.06) brightness(1.03)}
+.site-card:hover .site-image img{transform:scale(1.15) translateY(-6px);
+  filter:saturate(1.16) brightness(1.1)}
+.site-image::before{content:"";position:absolute;inset:auto 8% -26px;height:52px;z-index:1;
+  background:radial-gradient(50% 100% at 50% 0,rgba(200,241,105,.34),transparent 72%);
+  filter:blur(14px);opacity:.55;transition:opacity .5s}
+.site-card:hover .site-image::before{opacity:1}
+.site-demo-badge{animation:badgeFloat 4.6s ease-in-out infinite}
+.site-tag{animation:badgeFloat 5.4s ease-in-out -2s infinite}
+@keyframes badgeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.sites-grid{gap:30px 24px}
+
+/* compare: dull tilted vs glowing proud */
+.compare{perspective:1300px}
+.compare-col.bad{filter:saturate(.35) brightness(.82);
+  transform:perspective(1150px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) rotate(-1.1deg) scale(.975);
+  box-shadow:0 18px 40px rgba(0,0,0,.5)}
+.compare-col.good{transform:perspective(1150px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-8px) scale(1.02);
+  border:1px solid rgba(200,241,105,.5);
+  background:linear-gradient(160deg,#123a28,#071c13 64%);
+  box-shadow:0 44px 92px rgba(0,0,0,.6),0 0 64px rgba(200,241,105,.18),
+    inset 0 1px 0 rgba(255,255,255,.2)}
+.compare-col.good:hover{transform:perspective(1150px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-14px) scale(1.025)}
+
+/* steps: glowing timeline that fills + 3D numbers */
+.steps-grid{position:relative}
+.steps-grid::before,.steps-grid::after{content:"";position:absolute;top:-26px;inset-inline:4%;
+  height:3px;border-radius:3px;pointer-events:none}
+.steps-grid::before{background:rgba(200,241,105,.14)}
+.steps-grid::after{background:linear-gradient(90deg,var(--amber),var(--lime));
+  box-shadow:0 0 16px rgba(200,241,105,.8);transform-origin:right center;transform:scaleX(.18)}
+@supports (animation-timeline:view()){
+  .steps-grid::after{animation:timelineFill linear both;animation-timeline:view();
+    animation-range:entry 10% entry 95%}
+  @keyframes timelineFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+}
+.step-num{font-size:52px;
+  text-shadow:1px 1px 0 rgba(200,241,105,.55),2px 2px 0 rgba(200,241,105,.4),
+    3px 3px 0 rgba(87,176,106,.35),5px 6px 0 rgba(0,0,0,.45),0 18px 34px rgba(200,241,105,.28)}
+.step-card::before{content:"";position:absolute;top:-33px;inset-inline-start:34px;width:13px;height:13px;
+  border-radius:50%;background:var(--lime);box-shadow:0 0 0 5px rgba(200,241,105,.16),
+  0 0 20px 5px rgba(200,241,105,.65);z-index:2}
+
+/* plans: rotating glow border on featured, tilt on all */
+.plan-card.featured::before{content:"";position:absolute;inset:-2px;border-radius:26px;z-index:-1;
+  background:conic-gradient(from var(--angle),var(--lime),rgba(255,180,84,.85),
+    rgba(87,176,106,.25),var(--lime));
+  animation:angleSpin 5s linear infinite;
+  filter:drop-shadow(0 0 18px rgba(200,241,105,.45))}
+@keyframes angleSpin{to{--angle:360deg}}
+.plan-badge{animation:badgeFloat 4.2s ease-in-out infinite}
+
+/* faq: smooth open, rotating icon */
+.faq-body{display:grid;grid-template-rows:0fr;transition:grid-template-rows .55s cubic-bezier(.16,.8,.24,1)}
+.faq-body>div{overflow:hidden;min-height:0}
+.faq-item.open .faq-body{grid-template-rows:1fr}
+.faq-item.open{border-color:rgba(200,241,105,.45);
+  box-shadow:0 22px 48px rgba(0,0,0,.44),0 0 34px rgba(200,241,105,.1)}
+.faq-item button svg{transition:transform .5s cubic-bezier(.2,1.4,.3,1)}
+.faq-item.open button svg{transform:rotate(180deg) scale(1.15)}
+
+/* closing: giant animated gradient title, living mesh, glowing CTA */
+.cta-band{background:
+  radial-gradient(680px 380px at 82% -14%,rgba(200,241,105,.3),transparent 64%),
+  radial-gradient(560px 340px at 8% 116%,rgba(255,180,84,.2),transparent 64%),
+  radial-gradient(520px circle at var(--gx,50%) var(--gy,40%),rgba(200,241,105,.14),transparent 66%),
+  linear-gradient(150deg,#0e2f20,#04120c 66%);
+  background-size:150% 150%,150% 150%,100% 100%,100% 100%;
+  animation:meshDrift 14s ease-in-out infinite alternate}
+@keyframes meshDrift{from{background-position:0% 0%,100% 100%,0 0,0 0}
+  to{background-position:36% 22%,64% 78%,0 0,0 0}}
+.cta-band h2{font-size:clamp(38px,5.6vw,66px);line-height:1.3;
+  background:linear-gradient(100deg,var(--ink) 18%,var(--lime) 46%,var(--amber) 62%,var(--ink) 86%);
+  background-size:230% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;
+  animation:gradientShift 8s ease-in-out infinite;text-shadow:none;
+  filter:drop-shadow(0 16px 36px rgba(0,0,0,.5))}
+.cta-band .btn-primary{position:relative;
+  box-shadow:0 6px 0 #5d8f3e,0 26px 60px rgba(200,241,105,.42),0 0 44px rgba(200,241,105,.34),
+    inset 0 1px 0 rgba(255,255,255,.7)}
+.cta-band .btn-primary::after{content:"";position:absolute;inset:-7px;border-radius:inherit;
+  border:1.5px solid rgba(200,241,105,.65);pointer-events:none;
+  animation:ctaPulse 2.6s ease-out infinite}
+@keyframes ctaPulse{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.14)}}
+
+/* less clutter: calmer copy rhythm */
+.hero-proof{gap:10px 22px;font-size:14px}
+.section-head{margin-bottom:50px}
+
+/* phones: keep the glow, drop the noise */
+@media(max-width:900px){
+  .hero-orbits{display:none}
+  .hero-stars i:nth-child(n+13){display:none}
+  .ghost-word{font-size:104px;opacity:.8}
+  .steps-grid::before,.steps-grid::after,.step-card::before{display:none}
+  .compare-col.good{transform:none}
+  .marquee-track{transform:none;font-size:17px}
+}
+@media(hover:none){
+  .glow-zone::before{display:none}
+  .compare-col.bad{transform:rotate(-.6deg) scale(.985)}
+  .compare-col.good{transform:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-stars i,.hero-orbits i,.site-card::before,.site-demo-badge,.site-tag,
+  .plan-card.featured::before,.plan-badge,.cta-band,.cta-band h2,
+  .cta-band .btn-primary::after,.ghost-word,.steps-grid::after{
+    animation:none !important}
+  .faq-body{transition:none}
+  .scroll-progress{display:none}
+  .nav-wrap,.brand{transition:none}
+}
