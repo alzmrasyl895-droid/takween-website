@@ -1,0 +1,471 @@
+import React, { useEffect, useState } from "react";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import {
+  ArrowLeft, BadgeCheck, Check, ChevronDown, Code2, Eye, Globe2,
+  Instagram, Menu, MessageCircle, MonitorSmartphone, Palette, Rocket,
+  Send, ShieldCheck, ShoppingBag, Sparkles, X, Zap,
+} from "lucide-react";
+import { hasSupabase, supabase } from "./lib/supabase";
+import { demos } from "./data.js";
+
+export function useReveal(dep) {
+  useEffect(() => {
+    const els = document.querySelectorAll(".reveal:not(.in)");
+    if (!("IntersectionObserver" in window)) {
+      els.forEach((el) => el.classList.add("in"));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+      }),
+      { threshold: 0.1 }
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [dep]);
+}
+
+export function Brand() {
+  return (
+    <Link to="/" className="brand" aria-label="تكوين — الرئيسية">
+      <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>
+      <span className="brand-text"><b>تكوين</b><small>TAKWEEN</small></span>
+    </Link>
+  );
+}
+
+function RequestModal({ open, close, preset }) {
+  const [form, setForm] = useState({ name: "", phone: "", business: "", details: "" });
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (open) {
+      setForm((f) => ({ ...f, business: preset || f.business }));
+      setMessage(""); setSent(false);
+    }
+  }, [open, preset]);
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && close();
+    if (open) window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, close]);
+  if (!open) return null;
+  const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setMessage("");
+    try {
+      if (hasSupabase) {
+        const { error } = await supabase.from("requests").insert([{ ...form, status: "جديد" }]);
+        if (error) throw error;
+        setMessage("وصل طلبك بنجاح! نرد عليك عادة خلال يوم عمل واحد.");
+      } else {
+        const items = JSON.parse(localStorage.getItem("takween_requests") || "[]");
+        items.unshift({ ...form, id: Date.now(), created_at: new Date().toISOString(), status: "جديد" });
+        localStorage.setItem("takween_requests", JSON.stringify(items));
+        setMessage("تم حفظ طلبك. سنتواصل معك قريبًا.");
+      }
+      setSent(true);
+      setForm({ name: "", phone: "", business: "", details: "" });
+    } catch {
+      setMessage("تعذر إرسال الطلب الآن. حاول مرة أخرى بعد قليل.");
+    }
+    setBusy(false);
+  }
+  return (
+    <div className="modal-backdrop" onMouseDown={close}>
+      <div className="modal" role="dialog" aria-modal="true" aria-label="طلب مشروع"
+        onMouseDown={(e) => e.stopPropagation()}>
+        <button className="modal-close" onClick={close} aria-label="إغلاق"><X size={22} /></button>
+        <span className="eyebrow"><Sparkles size={15} /> ابدأ مشروعك</span>
+        <h2>خلّنا نصنع حضورك الرقمي</h2>
+        <p className="muted">عبّ النموذج القصير، ونرجع لك بخطة واضحة وعرض سعر يناسب نشاطك.</p>
+        {sent ? (
+          <div className="sent-box">
+            <BadgeCheck size={48} />
+            <p>{message}</p>
+            <button className="btn btn-primary" onClick={close}>تمام، شكرًا</button>
+          </div>
+        ) : (
+          <form onSubmit={submit} className="form-grid">
+            <label>الاسم <em>*</em>
+              <input required name="name" value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
+            </label>
+            <label>رقم التواصل (واتساب) <em>*</em>
+              <input required name="phone" value={form.phone} onChange={update}
+                placeholder="05xxxxxxxx" inputMode="tel" autoComplete="tel" />
+            </label>
+            <label className="full">نوع النشاط أو الموقع المطلوب
+              <input name="business" value={form.business} onChange={update}
+                placeholder="مثال: مطعم، مقهى مختص، متجر عطور..." />
+            </label>
+            <label className="full">تفاصيل إضافية
+              <textarea name="details" rows="3" value={form.details} onChange={update}
+                placeholder="اكتب فكرتك باختصار: وش تبيع؟ وش أهم شي تبغاه في الموقع؟" />
+            </label>
+            <button className="btn btn-primary full" disabled={busy}>
+              {busy ? "جارٍ الإرسال..." : "أرسل الطلب"} <Send size={17} />
+            </button>
+            <p className="form-privacy full">
+              <ShieldCheck size={15} /> بياناتك لا تُشارك مع أي طرف ثالث، وتُستخدم فقط للرد على طلبك.
+              نرد عادة خلال يوم عمل واحد.
+            </p>
+            {message && <div className="notice full">{message}</div>}
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const services = [
+  { icon: MonitorSmartphone, title: "مواقع تعريفية فاخرة", text: "واجهة تليق بعلامتك وتحوّل الزائر إلى عميل.",
+    points: ["تصميم خاص بهويتك", "متجاوب مع كل الشاشات", "نموذج طلب وحجز مدمج"] },
+  { icon: ShoppingBag, title: "متاجر إلكترونية", text: "منتجات وسلة ودفع، بتجربة شراء سريعة وواضحة.",
+    points: ["سلة وفلاتر وبحث", "ربط واتساب للطلبات", "لوحة تحكم بالمنتجات"] },
+  { icon: Palette, title: "هوية وتجربة مستخدم", text: "ألوان وخطوط وتفاصيل تصنع انطباعًا لا يُنسى.",
+    points: ["هوية بصرية متكاملة", "تجربة استخدام مدروسة", "صور ومحتوى منسجم"] },
+  { icon: Code2, title: "تطوير ولوحات تحكم", text: "طلبات عملائك وإعدادات موقعك من مكان واحد.",
+    points: ["لوحة إدارة خاصة بك", "قاعدة بيانات آمنة", "سرعة وأداء عالٍ"] },
+];
+
+const steps = [
+  { n: "01", title: "نسمع فكرتك", text: "مكالمة قصيرة نفهم فيها نشاطك وهدفك من الموقع.", time: "يوم واحد" },
+  { n: "02", title: "نصمم الواجهة", text: "تصميم خاص بهويتك تراجعه وتطلب تعديلاتك عليه.", time: "2–4 أيام" },
+  { n: "03", title: "نطوّر ونربط", text: "بناء الموقع وربط الطلبات وواتساب ولوحة التحكم.", time: "3–6 أيام" },
+  { n: "04", title: "نطلق وندعم", text: "نشر الموقع على رابطك الرسمي ومتابعة بعد الإطلاق.", time: "إطلاق فوري" },
+];
+
+const plans = [
+  { name: "الانطلاقة", desc: "لنشاط يحتاج حضورًا أنيقًا وسريعًا.", featured: false,
+    points: ["صفحة رئيسية غنية بالأقسام", "معرض أعمال أو قائمة خدمات", "نموذج طلب يصلك مباشرة", "ربط واتساب وإنستغرام", "تصميم متجاوب مع الجوال"] },
+  { name: "الاحترافية", desc: "موقع متكامل بلوحة تحكم وطلبات منظمة.", featured: true,
+    points: ["كل مزايا الانطلاقة", "لوحة تحكم خاصة بك", "إدارة طلبات العملاء وحالاتها", "صفحات إضافية حسب نشاطك", "حجز أو طلب أونلاين"] },
+  { name: "المتجر", desc: "متجر إلكتروني يبيع على مدار الساعة.", featured: false,
+    points: ["كل مزايا الاحترافية", "منتجات وسلة شراء وفلاتر", "إدارة منتجات وأسعار", "عروض وكوبونات خصم", "تقارير طلبات ومبيعات"] },
+];
+
+const faqs = [
+  { q: "كم يستغرق بناء موقعي؟", a: "غالبًا من أسبوع إلى أسبوعين حسب حجم الموقع والمحتوى. نحدد لك جدولًا واضحًا قبل أن نبدأ، ونطلعك على التقدم أولًا بأول." },
+  { q: "هل أقدر أعدّل موقعي بنفسي بعد الإطلاق؟", a: "نعم. لوحة التحكم تتيح لك متابعة طلبات العملاء وتعديل بيانات التواصل، ونعلّمك عليها بخطوات بسيطة. والتعديلات الكبيرة نسويها لك." },
+  { q: "هل النماذج المعروضة مواقع حقيقية؟", a: "هي نماذج تجريبية كاملة بنيناها لعرض مستوى الشغل: ادخل أي نموذج وجرّب القائمة والسلة والحجز بنفسك. موقعك يُصمم خصيصًا لنشاطك وهويتك." },
+  { q: "وش تحتاجون مني للبدء؟", a: "اسم نشاطك وشعارك إن وجد، وصور منتجاتك أو أطباقك، وبيانات التواصل. وإن نقصك شيء نساعدك في تجهيزه." },
+  { q: "كيف أعرف السعر؟", a: "أرسل طلبك من النموذج ونرجع لك بعرض سعر واضح حسب احتياجك، بدون التزام. السعر يعتمد على عدد الصفحات والمزايا مثل المتجر أو الحجز." },
+];
+
+function Header({ onRequest }) {
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => setOpen(false), [loc.pathname, loc.hash]);
+  const links = [
+    ["#gallery", "النماذج التجريبية"], ["#services", "خدماتنا"],
+    ["#steps", "طريقة العمل"], ["#plans", "الباقات"], ["#faq", "الأسئلة"], ["#contact", "تواصل"],
+  ];
+  return (
+    <header className="header">
+      <div className="container nav-wrap">
+        <Brand />
+        <nav className={`nav ${open ? "nav-open" : ""}`} aria-label="التنقل الرئيسي">
+          {links.map(([href, label]) => (
+            <a key={href} href={`/${href}`} onClick={() => setOpen(false)}>{label}</a>
+          ))}
+          <button className="btn btn-primary nav-mobile-cta"
+            onClick={() => { setOpen(false); onRequest(""); }}>
+            اطلب موقعك <ArrowLeft size={16} />
+          </button>
+        </nav>
+        <span className="header-actions">
+          <button className="btn btn-primary nav-cta" onClick={() => onRequest("")}>
+            اطلب موقعك <ArrowLeft size={16} />
+          </button>
+          <button className="menu-btn" onClick={() => setOpen(!open)}
+            aria-label={open ? "إغلاق القائمة" : "فتح القائمة"} aria-expanded={open}>
+            {open ? <X size={26} /> : <Menu size={26} />}
+          </button>
+        </span>
+      </div>
+    </header>
+  );
+}
+
+function SectionHead({ eyebrow, title, desc, center }) {
+  return (
+    <div className={`section-head reveal ${center ? "center" : ""}`}>
+      <span className="eyebrow">{eyebrow}</span>
+      <h2>{title}</h2>
+      {desc && <p>{desc}</p>}
+    </div>
+  );
+}
+
+export default function Home() {
+  const [filter, setFilter] = useState("الكل");
+  const [modal, setModal] = useState(false);
+  const [preset, setPreset] = useState("");
+  const [settings, setSettings] = useState({ whatsapp: "", instagram: "" });
+  const [openFaq, setOpenFaq] = useState(0);
+  const [params, setParams] = useSearchParams();
+  useReveal(filter);
+  useEffect(() => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; }, []);
+  useEffect(() => {
+    const req = params.get("request");
+    if (req) {
+      setPreset(req); setModal(true);
+      const next = new URLSearchParams(params); next.delete("request");
+      setParams(next, { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (hasSupabase) {
+      supabase.from("site_settings").select("key,value").then(({ data }) => {
+        if (data) { const s = {}; data.forEach((x) => (s[x.key] = x.value)); setSettings(s); }
+      });
+    }
+  }, []);
+  const categories = ["الكل", "مطاعم", "مقاهي", "متاجر"];
+  const filtered = filter === "الكل" ? demos : demos.filter((d) => d.category === filter);
+  const request = (business) => { setPreset(business || ""); setModal(true); };
+  const wa = settings.whatsapp ? `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}` : "";
+
+  return (
+    <>
+      <Header onRequest={request} />
+      <main>
+        <section className="hero" id="home">
+          <div className="hero-bg" aria-hidden="true"><i /><i /><i /></div>
+          <div className="container hero-grid">
+            <div className="hero-copy reveal in">
+              <span className="eyebrow"><span className="dot" /> استوديو تصميم مواقع عربي</span>
+              <h1>موقعك القادم<br /><em>يُبهر من أول ثانية.</em></h1>
+              <p>
+                نصمم ونطوّر مواقع ومتاجر فاخرة للمطاعم والمقاهي والمتاجر،
+                بلوحة تحكم خاصة بك وطلبات تصلك مباشرة. جرّب نماذجنا الحية بنفسك قبل أن تطلب.
+              </p>
+              <div className="hero-actions">
+                <button className="btn btn-primary btn-lg" onClick={() => request("")}>
+                  اطلب موقعك الآن <ArrowLeft size={19} />
+                </button>
+                <a className="btn btn-ghost btn-lg" href="#gallery">
+                  <Eye size={19} /> جرّب النماذج الحية
+                </a>
+              </div>
+              <ul className="hero-proof">
+                <li><BadgeCheck size={18} /> نماذج تجريبية كاملة تتصفحها الآن</li>
+                <li><Zap size={18} /> إطلاق سريع على رابطك الرسمي</li>
+                <li><ShieldCheck size={18} /> لوحة تحكم وطلبات محمية</li>
+              </ul>
+            </div>
+            <div className="hero-visual reveal in" aria-hidden="true">
+              <div className="browser-frame">
+                <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
+                <div className="browser-body">
+                  <img src={demos[0].image} alt="" />
+                  <div className="browser-overlay">
+                    <b>حيث تُروى الحكاية على المائدة</b>
+                    <span>قائمة موسمية · حجز طاولة</span>
+                    <em>احجز طاولتك</em>
+                  </div>
+                </div>
+              </div>
+              <div className="phone-frame">
+                <img src={demos[3].image} alt="" />
+                <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
+              </div>
+              <div className="float-chip chip-a"><Sparkles size={16} /> تصميم يليق بعلامتك</div>
+              <div className="float-chip chip-b"><MessageCircle size={16} /> طلب جديد وصل لوحتك</div>
+            </div>
+          </div>
+          <div className="marquee" aria-hidden="true">
+            <div className="marquee-track">
+              {[0, 1].map((n) => (
+                <span key={n}>
+                  مطاعم فاخرة ✦ مقاهي مختصة ✦ متاجر أزياء ✦ عطور ✦ إلكترونيات ✦ مخابز وحلويات ✦ برجر ✦ متاجر عامة ✦&nbsp;
+                </span>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="gallery">
+          <div className="container">
+            <SectionHead eyebrow="النماذج التجريبية الحية" title="ادخل الموقع، لا تتفرج على صورة"
+              desc="كل نموذج موقع تجريبي كامل بهوية مختلفة: تصفح القائمة، أضف للسلة، واحجز طاولة. هكذا سيبدو موقعك، لكن بهويتك أنت." />
+            <div className="filters" role="tablist" aria-label="تصفية النماذج">
+              {categories.map((c) => (
+                <button key={c} role="tab" aria-selected={filter === c}
+                  className={filter === c ? "active" : ""} onClick={() => setFilter(c)}>{c}</button>
+              ))}
+            </div>
+            <div className="sites-grid">
+              {filtered.map((d) => (
+                <article className="site-card reveal" key={d.slug}>
+                  <div className="site-image">
+                    <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" />
+                    <span className="site-tag">{d.tag}</span>
+                    <span className="site-demo-badge">نموذج تجريبي</span>
+                  </div>
+                  <div className="site-info">
+                    <h3>{d.name}</h3>
+                    <p>{d.desc}</p>
+                    <div className="site-actions">
+                      <Link className="btn btn-primary" to={`/demo/${d.slug}`}>
+                        <Eye size={17} /> عرض الموقع التجريبي
+                      </Link>
+                      <button className="btn btn-ghost"
+                        onClick={() => request(`${d.category} — مثل ${d.name}`)}>
+                        أريد موقعًا مشابهًا
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section section-alt" id="services">
+          <div className="container">
+            <SectionHead center eyebrow="خدماتنا" title="كل ما يحتاجه حضورك الرقمي"
+              desc="من أول فكرة إلى الإطلاق والدعم، فريق واحد يهتم بالتفاصيل كلها." />
+            <div className="services-grid">
+              {services.map((s) => (
+                <article className="service-card reveal" key={s.title}>
+                  <span className="service-icon"><s.icon size={26} /></span>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                  <ul>{s.points.map((p) => <li key={p}><Check size={16} /> {p}</li>)}</ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="steps">
+          <div className="container">
+            <SectionHead eyebrow="طريقة العمل" title="أربع خطوات، وموقعك حيّ"
+              desc="عملية واضحة بلا تعقيد، تعرف فيها وين وصلنا في كل مرحلة." />
+            <div className="steps-grid">
+              {steps.map((s) => (
+                <article className="step-card reveal" key={s.n}>
+                  <span className="step-num">{s.n}</span>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                  <span className="step-time">{s.time}</span>
+                </article>
+              ))}
+            </div>
+            <div className="why-band reveal">
+              <div>
+                <h3>ليش تكوين؟</h3>
+                <p>
+                  لأننا لا نسلّمك قالبًا جاهزًا، بل موقعًا مصممًا لنشاطك،
+                  مع لوحة تحكم تتابع فيها طلبات عملائك بنفسك، ودعم يرد عليك بعد الإطلاق.
+                </p>
+              </div>
+              <ul>
+                <li><Check size={18} /> تصميم خاص، لا قوالب مكررة</li>
+                <li><Check size={18} /> طلبات وحجوزات تصل لوحتك مباشرة</li>
+                <li><Check size={18} /> سرعة تحميل وتجربة جوال ممتازة</li>
+                <li><Check size={18} /> تعديلات ودعم بعد الإطلاق</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section className="section section-alt" id="plans">
+          <div className="container">
+            <SectionHead center eyebrow="الباقات" title="اختر ما يناسب مرحلتك"
+              desc="السعر النهائي يعتمد على احتياجك، اطلب عرض سعر ونرجع لك برقم واضح بلا مفاجآت." />
+            <div className="plans-grid">
+              {plans.map((p) => (
+                <article className={`plan-card reveal ${p.featured ? "featured" : ""}`} key={p.name}>
+                  {p.featured && <span className="plan-badge">الأكثر طلبًا</span>}
+                  <h3>{p.name}</h3>
+                  <p>{p.desc}</p>
+                  <ul>{p.points.map((x) => <li key={x}><Check size={17} /> {x}</li>)}</ul>
+                  <button className={`btn ${p.featured ? "btn-primary" : "btn-ghost"} btn-block`}
+                    onClick={() => request(`باقة ${p.name}`)}>
+                    اطلب عرض سعر <ArrowLeft size={16} />
+                  </button>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section" id="faq">
+          <div className="container faq-wrap">
+            <SectionHead eyebrow="الأسئلة الشائعة" title="قبل ما تسأل، جاوبنا" />
+            <div className="faq-list">
+              {faqs.map((f, i) => (
+                <div className={`faq-item reveal ${openFaq === i ? "open" : ""}`} key={f.q}>
+                  <button onClick={() => setOpenFaq(openFaq === i ? -1 : i)} aria-expanded={openFaq === i}>
+                    {f.q} <ChevronDown size={20} />
+                  </button>
+                  {openFaq === i && <p>{f.a}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="section contact-section" id="contact">
+          <div className="container">
+            <div className="cta-band reveal">
+              <span className="eyebrow"><Rocket size={15} /> الخطوة الأولى تبدأ هنا</span>
+              <h2>جاهز يشوف عملاؤك موقعًا<br />يليق بطموحك؟</h2>
+              <p>أرسل طلبك اليوم، ونرجع لك بخطة وعرض سعر خلال يوم عمل واحد.</p>
+              <button className="btn btn-primary btn-lg" onClick={() => request("")}>
+                ابدأ مشروعك الآن <ArrowLeft size={19} />
+              </button>
+            </div>
+            <div className="contact-grid">
+              <div className="reveal">
+                <SectionHead eyebrow="تواصل معنا" title="خلّنا نسمع فكرتك"
+                  desc="شاركنا نبذة عن مشروعك، وسنعود إليك لمناقشة الخطوة المناسبة. نعمل على مشاريع من مختلف المناطق، ونرد عادة خلال يوم عمل." />
+                <div className="contact-methods">
+                  {wa && (
+                    <a href={wa} target="_blank" rel="noreferrer">
+                      <MessageCircle size={20} /> تواصل عبر واتساب <ArrowLeft size={16} />
+                    </a>
+                  )}
+                  {settings.instagram && (
+                    <a href={settings.instagram} target="_blank" rel="noreferrer">
+                      <Instagram size={20} /> حساب إنستغرام <ArrowLeft size={16} />
+                    </a>
+                  )}
+                  <span><Globe2 size={20} /> مواقع عربية RTL مصممة لعملائك</span>
+                </div>
+              </div>
+              <div className="contact-card reveal">
+                <span className="eyebrow">طلب سريع</span>
+                <h3>كل فكرة كبيرة تبدأ برسالة.</h3>
+                <p>أربع خانات فقط، وبعدها علينا الباقي: خطة، تصميم، تطوير، وإطلاق.</p>
+                <button className="btn btn-primary btn-block" onClick={() => request("")}>
+                  أرسل طلبك <Send size={17} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <footer className="footer">
+        <div className="container footer-main">
+          <Brand />
+          <p>نصنع حضورًا رقميًا يليق بطموحك.</p>
+          <div className="footer-links">
+            <a href="#gallery">النماذج</a><a href="#services">خدماتنا</a>
+            <a href="#plans">الباقات</a><a href="#contact">تواصل معنا</a>
+          </div>
+        </div>
+        <div className="container footer-bottom">
+          <span dir="ltr">© {new Date().getFullYear()} TAKWEEN</span>
+          <span>جميع الحقوق محفوظة — صُنع بعناية في تكوين</span>
+        </div>
+      </footer>
+      <RequestModal open={modal} close={() => setModal(false)} preset={preset} />
+    </>
+  );
+}

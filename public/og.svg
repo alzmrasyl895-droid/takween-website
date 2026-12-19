@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">
+  <defs>
+    <radialGradient id="glow" cx="0.85" cy="0.05" r="0.9">
+      <stop offset="0" stop-color="#1d4a33"/>
+      <stop offset="1" stop-color="#04120e"/>
+    </radialGradient>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c8f169"/>
+      <stop offset="1" stop-color="#ffb454"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <circle cx="1060" cy="90" r="230" fill="none" stroke="#c8f169" stroke-opacity="0.25" stroke-width="2"/>
+  <circle cx="120" cy="580" r="180" fill="none" stroke="#ffb454" stroke-opacity="0.2" stroke-width="2" stroke-dasharray="8 10"/>
+  <g transform="translate(880,120)">
+    <rect width="120" height="120" rx="28" fill="url(#g)"/>
+    <g fill="#0a1f14">
+      <rect x="32" y="38" width="11" height="48" rx="5" transform="skewX(-14)"/>
+      <rect x="55" y="28" width="11" height="64" rx="5" transform="skewX(-14)"/>
+      <rect x="78" y="38" width="11" height="48" rx="5" transform="skewX(-14)"/>
+    </g>
+  </g>
+  <text x="1000" y="330" text-anchor="end" font-family="sans-serif" font-size="92" font-weight="900" fill="#f4f1e6">تكوين</text>
+  <text x="1000" y="392" text-anchor="end" font-family="sans-serif" font-size="34" letter-spacing="14" fill="#c8f169">TAKWEEN</text>
+  <text x="1000" y="478" text-anchor="end" font-family="sans-serif" font-size="42" font-weight="700" fill="#b9c8bd">موقعك القادم يُبهر من أول ثانية</text>
+  <text x="1000" y="540" text-anchor="end" font-family="sans-serif" font-size="30" fill="#8fa598">مطاعم · مقاهي · متاجر — نماذج تجريبية حية</text>
+</svg>
