@@ -255,7 +255,22 @@ function DemoTopBar({ demo }) {
   );
 }
 
-function DemoHero({ demo, cartCount, onCart }) {
+function OfferCountdown() {
+  const [left, setLeft] = useState("");
+  useEffect(() => {
+    const tick = () => {
+      const end = new Date(); end.setHours(23, 59, 59, 999);
+      const ms = Math.max(0, end - Date.now());
+      const h = Math.floor(ms / 3.6e6), m = Math.floor(ms % 3.6e6 / 6e4), sec = Math.floor(ms % 6e4 / 1e3);
+      setLeft(`${h}:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}`);
+    };
+    tick(); const id = setInterval(tick, 1000); return () => clearInterval(id);
+  }, []);
+  return <span className="offer-count" dir="ltr" aria-label="الوقت المتبقي على عرض اليوم التجريبي">{left}</span>;
+}
+const stockLeft = (item) => 3 + (item.name.length * 7 + item.reviews) % 9;
+
+function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
   const all = demo.type === "shop" ? demo.products : demo.menu.flatMap((x) => x.items);
   const best = [...all].sort((a, b) => b.reviews - a.reviews)[0];
   const parallax = {
@@ -309,7 +324,21 @@ function DemoHero({ demo, cartCount, onCart }) {
           <Stars value={demo.rating} size={18} /> <b>{demo.rating}</b>
           <span>من {demo.reviewsCount.toLocaleString("ar-SA")} تقييم (محتوى تجريبي)</span>
         </p>
-        {demo.offer && <p className="offer-pill"><BadgePercent size={17} /> {demo.offer}</p>}
+        {demo.offer && <p className="offer-pill"><BadgePercent size={17} /> {demo.offer} <span className="offer-today">عرض اليوم التجريبي ينتهي خلال <OfferCountdown /></span></p>}
+        {best && (
+          <div className="hero-best">
+            {best.img && <img src={best.img} alt={best.name} width="84" height="84" loading="lazy" />}
+            <div>
+              <span><Flame size={15} /> الأكثر طلبًا اليوم (تجريبي)</span>
+              <b>{best.name}</b>
+              <small>{best.reviews.toLocaleString("ar-SA")} طلب تجريبي · <Stars value={best.rating} size={13} /> {best.rating}</small>
+            </div>
+            <div className="hero-best-buy">
+              <b>{money(best.price)}{best.oldPrice && <s>{money(best.oldPrice)}</s>}</b>
+              <button className="demo-add" onClick={() => onAdd(best)}><Plus size={16} /> أضف بضغطة</button>
+            </div>
+          </div>
+        )}
         <div className="demo-hero-actions">
           <a className="demo-btn demo-btn-accent" href="#demo-menu">
             {demo.type === "shop" ? "تسوّق الآن" : demo.type === "food" ? "اطلب الآن" : "تصفح القائمة"}
@@ -348,6 +377,7 @@ function ItemCard({ item, demo, onAdd, onQuick }) {
           <img src={item.img} alt={item.name} loading="lazy" width="640" height="420" />
           {item.badge && <span className="demo-badge demo-badge-float">{item.badge}</span>}
           {item.oldPrice && <span className="discount-badge">وفّر {Math.round((1 - item.price / item.oldPrice) * 100)}%</span>}
+          <span className="stock-badge">بقي {stockLeft(item)} فقط · تجريبي</span>
         </button>
       )}
       <div className="demo-dish-body">
@@ -497,6 +527,7 @@ function Reservation({ demo }) {
   const [form, setForm] = useState({ name: "", phone: "", guests: 2, date: new Date().toISOString().slice(0, 10), time: "20:00", note: "" });
   const set = (k, v) => setForm({ ...form, [k]: v });
   const times = ["13:00", "15:00", "17:00", "19:00", "20:00", "21:00", "22:00", "23:00"];
+  const fullTimes = ["19:00", "22:00"]; // تجريبي: يعرض كيف تظهر الأوقات الممتلئة
   const today = new Date().toISOString().slice(0, 10);
   return (
     <section className="demo-section demo-reserve" id="demo-reserve">
@@ -514,8 +545,12 @@ function Reservation({ demo }) {
         <div className="demo-done demo-done-card">
           <CheckCircle2 size={56} />
           <h4>تم تأكيد حجزك التجريبي يا {form.name || "ضيفنا"}</h4>
-          <p>{form.guests} ضيوف · {form.date || "اليوم"} · الساعة {form.time}
-            {form.note ? ` · ملاحظتك: ${form.note}` : ""}. في الموقع الفعلي يصلك تأكيد واتساب وتذكير قبل الموعد، ويصل الحجز لإدارة {demo.name} مباشرة.</p>
+          <div className="reserve-ticket">
+            <span>الضيوف<b>{form.guests}</b></span>
+            <span>التاريخ<b>{form.date || "اليوم"}</b></span>
+            <span>الوقت<b dir="ltr">{form.time}</b></span>
+          </div>
+          <p>{form.note ? `ملاحظتك: ${form.note}. ` : ""}في الموقع الفعلي يصلك تأكيد واتساب وتذكير قبل الموعد، ويصل الحجز لإدارة {demo.name} مباشرة.</p>
           <button className="demo-btn demo-btn-ghost" onClick={() => setStep(1)}>حجز آخر</button>
         </div>
       ) : step === 1 ? (
@@ -535,10 +570,14 @@ function Reservation({ demo }) {
           <div className="field-block">
             <span>الوقت المتاح</span>
             <div className="option-row" role="group" aria-label="وقت الحجز">
-              {times.map((t) => (
-                <button key={t} type="button" className={form.time === t ? "on" : ""}
-                  onClick={() => set("time", t)} aria-pressed={form.time === t} dir="ltr">{t}</button>
-              ))}
+              {times.map((t) => {
+                const full = fullTimes.includes(t);
+                return (
+                <button key={t} type="button" disabled={full}
+                  className={`time-chip ${form.time === t ? "on" : ""} ${full ? "full" : ""}`}
+                  onClick={() => set("time", t)} aria-pressed={form.time === t} dir="ltr">
+                  {t}<small>{full ? "ممتلئ" : "متاح"}</small>
+                </button>); })}
             </div>
           </div>
           <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => setStep(2)}>
@@ -648,7 +687,7 @@ export default function DemoPage() {
   return (
     <div className="demo" style={style}>
       <DemoTopBar demo={demo} />
-      <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} />
+      <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
       <TrustBar demo={demo} />
       <BestSellers demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
       {demo.type === "shop"
@@ -691,6 +730,22 @@ export default function DemoPage() {
           </div>
         </div>
       </section>
+      <section className="demo-section demo-final-cta">
+        <span className="demo-eyebrow"><Sparkles size={15} /> من تكوين TAKWEEN</span>
+        <h2>عجبك نموذج {demo.name}؟ نسوّي لك مثله</h2>
+        <p>نفس التجربة بهوية نشاطك وصورك وأسعارك: عميلك يشوف ويطلب ويحجز بضغطة، وكل طلب يصلك محسوبًا على فرعه. جرّبت بنفسك، والحين دور نشاطك.</p>
+        <div className="visit-actions">
+          <a className="demo-btn demo-btn-accent demo-btn-big" target="_blank" rel="noreferrer"
+            href={waLink(`مرحبًا تكوين، عجبني نموذج ${demo.name} (${demo.tag}) وأبغى موقع مثله لنشاطي.`)}>
+            <MessageCircle size={19} /> اطلب موقعك عبر واتساب
+          </a>
+          <Link className="demo-btn demo-btn-ghost demo-btn-big"
+            to={`/?request=${encodeURIComponent(demo.category + " — مثل " + demo.name)}`}>
+            عبّئ نموذج الطلب <ArrowLeft size={17} />
+          </Link>
+        </div>
+        <small>رد سريع · بدون التزام · الأسعار والطلبات في هذا النموذج تجريبية للعرض</small>
+      </section>
       <footer className="demo-footer-full">
         <div className="demo-footer-grid">
           <div>
@@ -726,6 +781,16 @@ export default function DemoPage() {
           <Link to="/">صُنع بواسطة تكوين TAKWEEN</Link>
         </div>
       </footer>
+      {cart.count > 0 && !cartOpen && (
+        <button className="floating-cart" onClick={() => setCartOpen(true)} aria-label="فتح السلة وإتمام الطلب">
+          <span><ShoppingBag size={19} /> {cart.count} {cart.count === 1 ? "صنف" : "أصناف"}</span>
+          <span className="floating-cart-progress" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, cart.total / demo.freeAbove * 100)}%` }} />
+          </span>
+          <b>{cart.total >= demo.freeAbove ? "توصيل مجاني ✓" : `باقي ${money(demo.freeAbove - cart.total)} للمجاني`}</b>
+          <strong>إتمام · {money(cart.total)}</strong>
+        </button>
+      )}
       <div className="mobile-action-bar" aria-label="إجراءات سريعة">
         {isReserve
           ? <a href="#demo-reserve" className="demo-btn demo-btn-accent"><CalendarCheck size={18} /> احجز الآن</a>
