@@ -174,6 +174,10 @@ function Header({ onRequest }) {
           {links.map(([href, label]) => (
             <a key={href} href={`/${href}`} onClick={() => setOpen(false)}>{label}</a>
           ))}
+          <Link to="/admin" onClick={() => setOpen(false)}
+            style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--lime)", fontWeight: 800 }}>
+            <ShieldCheck size={17} /> دخول لوحة التحكم
+          </Link>
           <button className="btn btn-primary nav-mobile-cta"
             onClick={() => { setOpen(false); onRequest(""); }}>
             اطلب موقعك <ArrowLeft size={16} />
