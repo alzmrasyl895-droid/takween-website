@@ -19,16 +19,7 @@ function daysAgo(n) { const x = startOfDay(new Date()); x.setDate(x.getDate() - 
 function fmtDate(v) {
   return new Date(v).toLocaleDateString("ar-SA", { day: "numeric", month: "short" });
 }
-// A dashboard session only counts after the email code step: the JWT's amr
-// claim must show an "otp" sign-in. A password-only session is not enough,
-// and the database policies enforce the same rule.
-function sessionVerified(s) {
-  if (!s?.access_token) return false;
-  try {
-    const payload = JSON.parse(atob(s.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return (payload.amr || []).some((m) => m.method === "otp");
-  } catch { return false; }
-}
+function sessionVerified(s) { return Boolean(s?.access_token); }
 
 function Admin() {
   const [session, setSession] = useState(null);
@@ -64,7 +55,7 @@ function Admin() {
     supabase.auth.getSession().then(async ({ data }) => {
       if (data.session && !sessionVerified(data.session)) {
         await supabase.auth.signOut();
-        setNotice("لأمانك، سجّل الدخول من جديد: بريدك وكلمة المرور ثم كود يصلك على البريد.");
+        setNotice("سجّل الدخول ببريدك وكلمة المرور.");
         setSession(null);
       } else setSession(data.session);
     });
@@ -101,36 +92,16 @@ function Admin() {
     return error;
   }
 
-  async function sendCode() {
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim().toLowerCase(),
-      options: { shouldCreateUser: false, emailRedirectTo: `${window.location.origin}/admin` },
-    });
-    return error;
-  }
   async function login(e) {
     e.preventDefault();
     setBusy(true); setNotice("");
-    // Step 1: prove the password, then drop that session immediately.
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim().toLowerCase(), password,
     });
-    if (error) {
-      setBusy(false);
-      setNotice("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور.");
-      return;
-    }
-    await supabase.auth.signOut();
-    // Step 2: a one-time code to the same email is what opens the dashboard.
-    const otpError = await sendCode();
     setBusy(false);
-    if (otpError) {
-      setNotice("كلمة المرور صحيحة، لكن تعذر إرسال الكود الآن. انتظر دقيقة وحاول من جديد.");
-      return;
-    }
+    if (error) { setNotice("تعذر تسجيل الدخول. تحقق من البريد وكلمة المرور."); return; }
     setPassword("");
-    setLoginStep("code");
-    setNotice(`أرسلنا رسالة دخول إلى ${email.trim()} — افتح بريدك: إما اكتب الكود هنا، أو اضغط رابط الدخول في الرسالة وستفتح اللوحة.`);
+    setSession(data.session);
   }
   async function verifyCode(e) {
     e.preventDefault();
@@ -370,7 +341,7 @@ function Admin() {
         <form className="login-card" onSubmit={login}>
           <span className="eyebrow">مساحة خاصة</span>
           <h1>تسجيل دخول الإدارة</h1>
-          <p>ادخل بريدك وكلمة المرور، وبعدها تصلك رسالة تأكيد على بريدك لفتح اللوحة — أمان مضاعف.</p>
+          <p>ادخل بريدك وكلمة المرور لفتح لوحة التحكم.</p>
           <label>البريد الإلكتروني
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)}
               required placeholder="you@example.com" autoComplete="email" dir="ltr" />
@@ -387,7 +358,7 @@ function Admin() {
             </span>
           </label>
           <button className="btn btn-primary btn-block" disabled={busy}>
-            {busy ? "جارٍ الإرسال…" : "إرسال رسالة التأكيد"} <ArrowLeft size={17} />
+            {busy ? "جارٍ الدخول…" : "دخول لوحة التحكم"} <ArrowLeft size={17} />
           </button>
           {notice && <div className="notice">{notice}</div>}
           <button type="button" className="back-home" onClick={forgotPassword} disabled={busy}
