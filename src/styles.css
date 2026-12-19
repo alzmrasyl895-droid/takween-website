@@ -1502,3 +1502,84 @@ body{background:#020b08}
   .floating-cart b{display:none}
 }
 @media(prefers-reduced-motion:reduce){.floating-cart{animation:none}}
+
+/* ===== Demo identities: world-class archetypes, one per model ===== */
+.demo-announce{overflow:hidden;background:var(--d-accent);color:#171106;font-weight:800;font-size:13.5px}
+.demo-announce-track{display:flex;gap:0;width:max-content;animation:demo-marquee 28s linear infinite}
+.demo-announce-track span{display:inline-flex;align-items:center;gap:18px;padding:8px 9px 8px 27px;white-space:nowrap}
+.demo-announce-track i{font-style:normal;opacity:.55}
+@keyframes demo-marquee{to{transform:translateX(50%)}}
+.demo-hero-meta{display:flex!important;align-items:center;gap:7px;flex-wrap:wrap;font-size:14px!important;margin-top:10px!important}
+.demo-hero-meta svg{color:var(--d-accent)}
+.demo-nav-cta{background:transparent;border:1px solid var(--d-accent);color:var(--d-accent);
+  padding:10px 18px;border-radius:999px;font-weight:800;font-size:14.5px;white-space:nowrap}
+.demo-nav-cta:hover{background:var(--d-accent);color:#171106}
+.demo-section-cta{width:min(1180px,calc(100% - 44px));margin:26px auto 0;display:flex;align-items:center;
+  justify-content:space-between;gap:16px;flex-wrap:wrap;padding:20px 24px;border-radius:18px;
+  border:1px solid color-mix(in srgb,var(--d-accent) 45%,transparent);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--d-accent) 14%,transparent),transparent)}
+.demo-section-cta>span{font-family:"Cairo",sans-serif;font-weight:900;font-size:19px}
+.demo .demo-section,.demo .trust-bar{opacity:0;transform:translateY(26px);transition:opacity .7s ease,transform .7s ease}
+.demo .demo-section.in-view,.demo .trust-bar.in-view{opacity:1;transform:none}
+.demo-hero-copy h1{letter-spacing:-.5px}
+.demo-section-head h2{letter-spacing:-.4px}
+
+/* Fine dining / heritage / mystic: quiet luxury, hairlines, wide space */
+.mood-fine,.mood-heritage,.mood-mystic{--d-radius:6px}
+.mood-fine .demo-dish,.mood-heritage .demo-dish,.mood-mystic .demo-dish,
+.mood-fine .review-card,.mood-heritage .review-card,.mood-mystic .review-card{border-radius:6px;
+  border-color:color-mix(in srgb,var(--d-accent) 35%,transparent)}
+.mood-fine .demo-btn,.mood-heritage .demo-btn,.mood-mystic .demo-btn{border-radius:4px;letter-spacing:.4px}
+.mood-fine .demo-hero-copy h1,.mood-mystic .demo-hero-copy h1{font-weight:800}
+.mood-fine .demo-section,.mood-mystic .demo-section{padding-top:96px}
+.mood-heritage .demo-eyebrow,.mood-mystic .demo-eyebrow{letter-spacing:2px}
+.mood-mystic .demo-hero-img{filter:saturate(.85) brightness(.8)}
+.mood-heritage .demo-hero-img{filter:sepia(.25) saturate(1.1)}
+
+/* Bold burger: chunky, loud, tilted energy */
+.mood-bold .demo-hero-copy h1{font-size:clamp(48px,7vw,84px);text-transform:none}
+.mood-bold .demo-btn,.mood-bold .demo-add{border-radius:999px;font-weight:900}
+.mood-bold .demo-dish{border-radius:26px;border-width:2px}
+.mood-bold .demo-badge{transform:rotate(-3deg)}
+.mood-bold .demo-announce{font-size:15px}
+
+/* Warm bakery / cozy cafe / romance: soft round, gentle */
+.mood-warm .demo-dish,.mood-cozy .demo-dish,.mood-romance .demo-dish{border-radius:28px}
+.mood-warm .demo-btn,.mood-cozy .demo-btn,.mood-romance .demo-btn{border-radius:999px}
+.mood-warm .demo-hero-img{filter:sepia(.18) saturate(1.15)}
+.mood-romance .demo-hero-img{filter:saturate(1.2) brightness(.92)}
+.mood-cozy .demo-section-head h2,.mood-warm .demo-section-head h2{font-weight:800}
+.mood-night .demo-hero-img{filter:brightness(.75) saturate(1.1)}
+.mood-night .demo-dish{border-radius:20px;border-color:color-mix(in srgb,var(--d-accent) 40%,transparent)}
+
+/* Editorial fashion: gallery, big type, hairlines, slow */
+.mood-editorial .demo-hero-copy h1{font-size:clamp(52px,7.5vw,92px);font-weight:800;line-height:1.15}
+.mood-editorial .demo-dish{border-radius:2px;background:transparent;border:0;border-top:1px solid color-mix(in srgb,var(--d-accent) 40%,transparent)}
+.mood-editorial .demo-dish-body{padding-inline:4px}
+.mood-editorial .demo-btn{border-radius:2px;letter-spacing:1px}
+.mood-editorial .demo-section{padding-top:100px}
+
+/* Future tech: sharp, neon edge, mono-ish numbers */
+.mood-future .demo-dish{border-radius:14px;border-color:color-mix(in srgb,var(--d-accent) 45%,transparent);
+  box-shadow:0 0 0 1px rgba(56,189,248,.08),0 18px 40px rgba(0,0,0,.35)}
+.mood-future .demo-btn{border-radius:10px}
+.mood-future .demo-dish-foot b,.mood-future .demo-hero-copy h1{font-variant-numeric:tabular-nums}
+.mood-future .demo-hero-img{filter:saturate(1.15) hue-rotate(-8deg)}
+
+/* Fresh market / swift supermarket: clear, fast, dense-friendly */
+.mood-fresh .demo-dish,.mood-swift .demo-dish{border-radius:16px}
+.mood-swift .demo-section{padding-top:52px}
+.mood-swift .demo-hero-copy{padding-block:56px}
+.mood-swift .demo-btn,.mood-fresh .demo-btn{border-radius:12px;font-weight:900}
+.mood-swift .demo-tabs button{border-radius:10px}
+
+@media(max-width:900px){
+  .demo-nav-cta{display:none}
+  .demo .demo-section,.demo .trust-bar{transform:translateY(14px);transition-duration:.45s}
+  .mood-fine .demo-section,.mood-mystic .demo-section,.mood-editorial .demo-section{padding-top:64px}
+  .demo-section-cta{justify-content:center;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){
+  .demo-announce-track{animation:none}
+  .demo .demo-section,.demo .trust-bar{opacity:1;transform:none;transition:none}
+}

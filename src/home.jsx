@@ -402,7 +402,7 @@ export default function Home() {
       });
     }
   }, []);
-  const categories = ["الكل", "مطاعم", "مقاهي", "متاجر"];
+  const categories = ["الكل", "مطاعم", "مقاهي", "متاجر", "خدمات"];
   const filtered = filter === "الكل" ? demos : demos.filter((d) => d.category === filter);
   const request = (business) => { setPreset(business || ""); setModal(true); };
   const waNumber = (settings.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, "");

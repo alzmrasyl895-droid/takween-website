@@ -239,6 +239,57 @@ function QuickView({ item, demo, close, onAdd }) {
   );
 }
 
+
+// Per-demo identity: each model borrows a world-class archetype, not one template.
+const IDENTITY = {
+  "mazaq":        { mood:"fine",     line:"موسم جديد · قائمة الشيف", cta:"احجز طاولتك" },
+  "burger-house": { mood:"bold",     line:"صوصنا السري · لحم طازج يوميًا", cta:"اطلب برجرك" },
+  "lawz-bakery":  { mood:"warm",     line:"يُخبز عند الفجر · دافئ كل صباح", cta:"اطلب حلوياتك" },
+  "cafe-rukn":    { mood:"cozy",     line:"ركنك الهادئ · قهوة مختصة", cta:"احجز ركنك" },
+  "cafe-layl":    { mood:"night",    line:"قهوة الليل · جلسات حتى الفجر", cta:"احجز جلستك" },
+  "dar-anaqa":    { mood:"editorial",line:"تشكيلة الموسم · قطع محدودة", cta:"تسوّقي الآن" },
+  "tech-plus":    { mood:"future",   line:"أحدث التقنية · ضمان سنتين", cta:"تسوّق التقنية" },
+  "nafahat":      { mood:"mystic",   line:"عطور نادرة · حضور لا يُنسى", cta:"اكتشف عطرك" },
+  "souq-alyawm":  { mood:"fresh",    line:"كل يوم جديد · توصيل سريع", cta:"تسوّق اليوم" },
+  "mandi-aldar":  { mood:"heritage", line:"مندي على أصوله · ضيافة تليق بك", cta:"اطلب وليمتك" },
+  "ward-wa-hadaya":{ mood:"romance", line:"ورد اليوم · يُهدى بحب", cta:"أهدِ الآن" },
+  "souq-alkhayr": { mood:"swift",    line:"مقاضيك بضغطة · توصيل بنفس اليوم", cta:"اطلب مقاضيك" },
+  "salon-lamsa":  { mood:"fine",     line:"كرسيك جاهز · بدون انتظار", cta:"احجز موعدك" },
+  "gym-power":    { mood:"bold",     line:"حصتك اليوم · مدربك ينتظرك", cta:"احجز حصتك" },
+  "clinic-noor":  { mood:"cozy",     line:"ابتسامة صحية · موعد بضغطة", cta:"احجز موعدك" },
+  "aqar-aldar":   { mood:"editorial",line:"بيتك القادم · معاينة بضغطة", cta:"احجز معاينة" },
+  "cars-alkhaleej":{ mood:"future",  line:"تجربة قيادة مجانية", cta:"جرّب قيادتها" },
+  "jewel-dar":    { mood:"mystic",   line:"بريق يدوم · شهادة أصالة", cta:"تسوّقي البريق" },
+  "furniture-bayt":{ mood:"warm",    line:"بيت يشبهك · تركيب مجاني", cta:"تسوّق الأثاث" },
+};
+const identityOf = (demo) => IDENTITY[demo.slug] || { mood:"fine", line:demo.tag, cta:"اطلب الآن" };
+
+function AnnounceBar({ demo }) {
+  const id = identityOf(demo);
+  const items = [id.line, `توصيل مجاني فوق ${money(demo.freeAbove)}`, demo.hours, demo.location, "محتوى تجريبي للعرض"];
+  const row = [...items, ...items];
+  return (
+    <div className="demo-announce" aria-label="إعلانات النموذج">
+      <div className="demo-announce-track">
+        {row.map((t, i) => <span key={i}>{t}<i aria-hidden="true">✦</i></span>)}
+      </div>
+    </div>
+  );
+}
+
+function SectionCta({ demo }) {
+  const id = identityOf(demo);
+  const reserve = demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service";
+  return (
+    <div className="demo-section-cta">
+      <span>{id.line}</span>
+      <a className="demo-btn demo-btn-accent" href={reserve ? "#demo-reserve" : "#demo-menu"}>
+        {reserve ? <CalendarCheck size={17} /> : <ShoppingBag size={17} />} {id.cta}
+      </a>
+    </div>
+  );
+}
+
 function DemoTopBar({ demo }) {
   return (
     <div className="demo-topbar">
@@ -306,18 +357,22 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
       <nav className="demo-nav" aria-label="تنقل النموذج">
         <span className="demo-logo">{demo.name}</span>
         <span className="demo-nav-links">
-          <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : "القائمة"}</a>
+          <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : demo.type === "service" ? "الخدمات" : "القائمة"}</a>
           <a href="#demo-reviews">التقييمات</a>
           <a href="#demo-about">قصتنا</a>
           <a href="#demo-visit">زرنا</a>
         </span>
+        <a className="demo-nav-cta" href={(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "#demo-reserve" : "#demo-menu"}>
+          {(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "احجز" : identityOf(demo).cta}
+        </a>
         <button className="demo-cart-btn" onClick={onCart} aria-label="فتح السلة">
           <ShoppingBag size={19} /> <span>{demo.type === "shop" ? "السلة" : "طلبي"}</span>
           {cartCount > 0 && <em>{cartCount}</em>}
         </button>
       </nav>
       <div className="demo-hero-copy">
-        <span className="demo-eyebrow">{demo.tag} · نموذج تجريبي</span>
+        <span className="demo-eyebrow">{identityOf(demo).line} · نموذج تجريبي</span>
+        <p className="demo-hero-meta"><MapPin size={15} /> {demo.location} <i aria-hidden="true">·</i> <Clock size={15} /> {demo.hours}</p>
         <h1>{demo.heroTitle}</h1>
         <p>{demo.heroText}</p>
         <p className="rating-line hero-rating">
@@ -343,7 +398,7 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
           <a className="demo-btn demo-btn-accent" href="#demo-menu">
             {demo.type === "shop" ? "تسوّق الآن" : demo.type === "food" ? "اطلب الآن" : "تصفح القائمة"}
           </a>
-          {(demo.type === "restaurant" || demo.type === "cafe") && (
+          {(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") && (
             <a className="demo-btn demo-btn-ghost" href="#demo-reserve"><CalendarCheck size={17} /> احجز الآن</a>
           )}
           <a className="demo-btn demo-btn-ghost" href="#demo-visit"><MapPin size={17} /> {demo.location}</a>
@@ -436,8 +491,8 @@ function FoodMenu({ demo, onAdd, onQuick }) {
   return (
     <section className="demo-section" id="demo-menu">
       <div className="demo-section-head">
-        <span className="demo-eyebrow">القائمة</span>
-        <h2>قائمة حقيقية، لا ملف PDF</h2>
+        <span className="demo-eyebrow">{demo.type === "service" ? "الخدمات والأسعار" : "القائمة"}</span>
+        <h2>{demo.type === "service" ? "خدمات واضحة بأسعارها، احجز بضغطة" : "قائمة حقيقية، لا ملف PDF"}</h2>
         <p>صور وأسعار ووصف واضح، وطلب بضغطة واحدة من جوالك. الأسعار تجريبية لعرض التجربة.</p>
       </div>
       <div className="shop-tools">
@@ -533,7 +588,7 @@ function Reservation({ demo }) {
     <section className="demo-section demo-reserve" id="demo-reserve">
       <div className="demo-section-head">
         <span className="demo-eyebrow"><CalendarCheck size={15} /> الحجز</span>
-        <h2>احجز {demo.type === "cafe" ? "ركنك" : "طاولتك"} في أقل من دقيقة</h2>
+        <h2>احجز {demo.type === "cafe" ? "ركنك" : demo.type === "service" ? "موعدك" : "طاولتك"} في أقل من دقيقة</h2>
         <p>ثلاث خطوات واضحة وتأكيد فوري، كما سيجربه عميلك في الموقع الفعلي.</p>
       </div>
       <ol className="checkout-steps reserve-steps" aria-label="خطوات الحجز">
@@ -663,6 +718,17 @@ export default function DemoPage() {
     notify(`أُضيف «${item.name}» إلى ${demo?.type === "shop" ? "السلة" : "طلبك"}`);
   };
   useEffect(() => {
+    const els = document.querySelectorAll(".demo-section, .trust-bar");
+    if (!("IntersectionObserver" in window) || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      els.forEach((el) => el.classList.add("in-view")); return;
+    }
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in-view"); io.unobserve(e.target); }
+    }), { threshold: 0.08 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [slug]);
+  useEffect(() => {
     window.scrollTo(0, 0);
     document.title = demo ? `${demo.name} — نموذج تجريبي من تكوين` : "نموذج غير موجود | تكوين";
     return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; };
@@ -683,18 +749,22 @@ export default function DemoPage() {
     "--d-bg": t.bg, "--d-surface": t.surface, "--d-accent": t.accent,
     "--d-accent2": t.accent2, "--d-text": t.text, "--d-muted": t.muted,
   };
-  const isReserve = demo.type === "restaurant" || demo.type === "cafe";
+  const isReserve = demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service";
   return (
-    <div className="demo" style={style}>
+    <div className={`demo demo--${demo.slug} mood-${identityOf(demo).mood}`} style={style}>
       <DemoTopBar demo={demo} />
+      <AnnounceBar demo={demo} />
       <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
       <TrustBar demo={demo} />
       <BestSellers demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
+      <SectionCta demo={demo} />
       {demo.type === "shop"
         ? <ShopGrid demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
         : <FoodMenu demo={demo} onAdd={addAndNotify} onQuick={setQuick} />}
       {isReserve && <Reservation demo={demo} />}
+      <SectionCta demo={demo} />
       <Reviews demo={demo} />
+      <SectionCta demo={demo} />
       <section className="demo-section demo-about" id="demo-about">
         <div>
           <span className="demo-eyebrow">قصتنا</span>
@@ -755,7 +825,7 @@ export default function DemoPage() {
           </div>
           <nav aria-label="روابط النموذج">
             <b>تصفح</b>
-            <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : "القائمة"}</a>
+            <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : demo.type === "service" ? "الخدمات" : "القائمة"}</a>
             <a href="#demo-reviews">التقييمات</a>
             <a href="#demo-faq">الأسئلة الشائعة</a>
             <a href="#demo-visit">الموقع والساعات</a>
