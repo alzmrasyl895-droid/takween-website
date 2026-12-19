@@ -6,7 +6,7 @@ import {
   Send, ShieldCheck, ShoppingBag, Sparkles, X, Zap,
 } from "lucide-react";
 import { hasSupabase, supabase } from "./lib/supabase";
-import { demos } from "./data.js";
+import { demos, WHATSAPP_NUMBER, waLink } from "./data.js";
 
 export function useReveal(dep) {
   useEffect(() => {
@@ -94,7 +94,7 @@ function RequestModal({ open, close, preset }) {
             </label>
             <label>رقم التواصل (واتساب) <em>*</em>
               <input required name="phone" value={form.phone} onChange={update}
-                placeholder="05xxxxxxxx" inputMode="tel" autoComplete="tel" />
+                placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" />
             </label>
             <label className="full">نوع النشاط أو الموقع المطلوب
               <input name="business" value={form.business} onChange={update}
@@ -107,6 +107,10 @@ function RequestModal({ open, close, preset }) {
             <button className="btn btn-primary full" disabled={busy}>
               {busy ? "جارٍ الإرسال..." : "أرسل الطلب"} <Send size={17} />
             </button>
+            <a className="btn btn-whatsapp full" target="_blank" rel="noreferrer"
+              href={waLink(`مرحبًا تكوين، أبغى موقع${form.business ? ` (${form.business})` : ""} وأبغى أعرف التفاصيل وعرض السعر.`)}>
+              <MessageCircle size={18} /> أو اطلب مباشرة عبر واتساب
+            </a>
             <p className="form-privacy full">
               <ShieldCheck size={15} /> بياناتك لا تُشارك مع أي طرف ثالث، وتُستخدم فقط للرد على طلبك.
               نرد عادة خلال يوم عمل واحد.
@@ -205,6 +209,9 @@ const finderOptions = {
     { id: "مطاعم", label: "مطعم", demo: "mazaq", demoName: "مطعم مذاق" },
     { id: "مقاهي", label: "مقهى", demo: "cafe-rukn", demoName: "كافيه رُكن" },
     { id: "متاجر", label: "متجر", demo: "dar-anaqa", demoName: "دار الأناقة" },
+    { id: "مطاعم", label: "مندي ومأكولات شعبية", demo: "mandi-aldar", demoName: "مندي الدار" },
+    { id: "متاجر", label: "ورد وهدايا", demo: "ward-wa-hadaya", demoName: "ورد وهدايا" },
+    { id: "متاجر", label: "سوبرماركت وبقالة", demo: "souq-alkhayr", demoName: "سوبرماركت الخير" },
     { id: "خدمات", label: "نشاط خدمي", demo: "cafe-layl", demoName: "مقهى ليل" },
   ],
   goal: [
@@ -226,8 +233,8 @@ function PackageFinder({ onRequest }) {
             <p>اختر، ونقترح عليك النموذج الأقرب لنشاطك والباقة المناسبة لهدفك، ثم اطلب بعرض سعر واضح.</p>
             <div className="finder-group" role="group" aria-label="نوع النشاط">
               {finderOptions.activity.map((a) => (
-                <button key={a.id} className={activity.id === a.id ? "on" : ""}
-                  onClick={() => setActivity(a)} aria-pressed={activity.id === a.id}>{a.label}</button>
+                <button key={a.demo} className={activity.demo === a.demo ? "on" : ""}
+                  onClick={() => setActivity(a)} aria-pressed={activity.demo === a.demo}>{a.label}</button>
               ))}
             </div>
             <div className="finder-group" role="group" aria-label="هدف الموقع">
@@ -282,7 +289,7 @@ export default function Home() {
   const [filter, setFilter] = useState("الكل");
   const [modal, setModal] = useState(false);
   const [preset, setPreset] = useState("");
-  const [settings, setSettings] = useState({ whatsapp: "", instagram: "" });
+  const [settings, setSettings] = useState({ whatsapp: WHATSAPP_NUMBER, instagram: "" });
   const [openFaq, setOpenFaq] = useState(0);
   const [params, setParams] = useSearchParams();
   useReveal(filter);
@@ -299,14 +306,15 @@ export default function Home() {
   useEffect(() => {
     if (hasSupabase) {
       supabase.from("site_settings").select("key,value").then(({ data }) => {
-        if (data) { const s = {}; data.forEach((x) => (s[x.key] = x.value)); setSettings(s); }
+        if (data) { const s = {}; data.forEach((x) => { if (x.value) s[x.key] = x.value; }); setSettings((prev) => ({ ...prev, ...s })); }
       });
     }
   }, []);
   const categories = ["الكل", "مطاعم", "مقاهي", "متاجر"];
   const filtered = filter === "الكل" ? demos : demos.filter((d) => d.category === filter);
   const request = (business) => { setPreset(business || ""); setModal(true); };
-  const wa = settings.whatsapp ? `https://wa.me/${settings.whatsapp.replace(/\D/g, "")}` : "";
+  const waNumber = (settings.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, "");
+  const wa = waLink("مرحبًا تكوين، أبغى أطلب موقع لنشاطي وأعرف التفاصيل وعرض السعر.", waNumber);
 
   return (
     <>
@@ -328,6 +336,9 @@ export default function Home() {
                 </button>
                 <a className="btn btn-ghost btn-lg" href="#gallery">
                   <Eye size={19} /> جرّب النماذج الحية
+                </a>
+                <a className="btn btn-whatsapp btn-lg" href={wa} target="_blank" rel="noreferrer">
+                  <MessageCircle size={19} /> اطلب عبر واتساب
                 </a>
               </div>
               <ul className="hero-proof">
@@ -360,7 +371,7 @@ export default function Home() {
             <div className="marquee-track">
               {[0, 1].map((n) => (
                 <span key={n}>
-                  مطاعم فاخرة ✦ مقاهي مختصة ✦ متاجر أزياء ✦ عطور ✦ إلكترونيات ✦ مخابز وحلويات ✦ برجر ✦ متاجر عامة ✦&nbsp;
+                  مطاعم فاخرة ✦ مندي يمني ✦ مقاهي مختصة ✦ متاجر أزياء ✦ عطور ✦ ورد وهدايا ✦ سوبرماركت ✦ إلكترونيات ✦ مخابز وحلويات ✦ برجر ✦&nbsp;
                 </span>
               ))}
             </div>
@@ -506,11 +517,9 @@ export default function Home() {
                 <SectionHead eyebrow="تواصل معنا" title="خلّنا نسمع فكرتك"
                   desc="شاركنا نبذة عن مشروعك، وسنعود إليك لمناقشة الخطوة المناسبة. نعمل على مشاريع من مختلف المناطق، ونرد عادة خلال يوم عمل." />
                 <div className="contact-methods">
-                  {wa && (
-                    <a href={wa} target="_blank" rel="noreferrer">
-                      <MessageCircle size={20} /> تواصل عبر واتساب <ArrowLeft size={16} />
-                    </a>
-                  )}
+                  <a href={wa} target="_blank" rel="noreferrer">
+                    <MessageCircle size={20} /> واتساب: <span dir="ltr">+{waNumber}</span> <ArrowLeft size={16} />
+                  </a>
                   {settings.instagram && (
                     <a href={settings.instagram} target="_blank" rel="noreferrer">
                       <Instagram size={20} /> حساب إنستغرام <ArrowLeft size={16} />
@@ -526,6 +535,9 @@ export default function Home() {
                 <button className="btn btn-primary btn-block" onClick={() => request("")}>
                   أرسل طلبك <Send size={17} />
                 </button>
+                <a className="btn btn-whatsapp btn-block" href={wa} target="_blank" rel="noreferrer">
+                  <MessageCircle size={18} /> أو كلمنا واتساب مباشرة
+                </a>
               </div>
             </div>
           </div>
@@ -538,6 +550,8 @@ export default function Home() {
           <div className="footer-links">
             <a href="#gallery">النماذج</a><a href="#services">خدماتنا</a>
             <a href="#plans">الباقات</a><a href="#contact">تواصل معنا</a>
+            <a href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> واتساب <span dir="ltr">+{waNumber}</span></a>
+            {settings.instagram && <a href={settings.instagram} target="_blank" rel="noreferrer"><Instagram size={16} /> إنستغرام</a>}
           </div>
         </div>
         <div className="container footer-bottom">
@@ -547,8 +561,13 @@ export default function Home() {
       </footer>
       <div className="home-sticky-cta">
         <button className="btn btn-primary" onClick={() => request("")}>اطلب موقعك <ArrowLeft size={16} /></button>
-        <a className="btn btn-ghost" href="#gallery"><Eye size={16} /> النماذج الحية</a>
+        <a className="btn btn-whatsapp" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> واتساب</a>
+        <a className="btn btn-ghost" href="#gallery"><Eye size={16} /> النماذج</a>
       </div>
+      <a className="wa-float home-wa-float" href={wa} target="_blank" rel="noreferrer"
+        aria-label="تواصل مع تكوين عبر واتساب">
+        <MessageCircle size={27} />
+      </a>
       <RequestModal open={modal} close={() => setModal(false)} preset={preset} />
     </>
   );

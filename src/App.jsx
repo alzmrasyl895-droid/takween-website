@@ -218,7 +218,7 @@ function Admin() {
           <form className="admin-form settings-form" onSubmit={saveSettings}>
             <h3>بيانات التواصل التي تظهر في الموقع</h3>
             <label>رقم واتساب مع مفتاح الدولة
-              <input dir="ltr" placeholder="9665xxxxxxxx" value={settings.whatsapp || ""}
+              <input dir="ltr" placeholder="967714402608" value={settings.whatsapp || ""}
                 onChange={(e) => setSettings({ ...settings, whatsapp: e.target.value })} />
             </label>
             <label>رابط إنستغرام
@@ -233,13 +233,29 @@ function Admin() {
   );
 }
 
+function NotFound() {
+  useEffect(() => {
+    document.title = "الصفحة غير موجودة | تكوين";
+    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; };
+  }, []);
+  return (
+    <main className="demo-missing">
+      <span className="eyebrow">404</span>
+      <h1>هذه الصفحة غير موجودة</h1>
+      <p>ربما تغيّر الرابط أو كُتب خطأ. ارجع للرئيسية أو تصفح النماذج التجريبية.</p>
+      <Link className="btn btn-primary" to="/">العودة للرئيسية</Link>
+      <Link className="btn btn-ghost" to="/#gallery">تصفح النماذج التجريبية</Link>
+    </main>
+  );
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج التجريبي...</p></main>}><DemoPage /></Suspense>} />
       <Route path="/admin" element={<Admin />} />
-      <Route path="*" element={<Home />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   );
 }

@@ -3,6 +3,12 @@
 // Supabase is still used for project requests + contact settings.
 const img = (id) => `https://images.unsplash.com/photo-${id}?w=800&q=80&auto=format&fit=crop`;
 
+// Studio WhatsApp (public business number provided by the owner).
+// Supabase site_settings.whatsapp can override it when filled in the admin.
+export const WHATSAPP_NUMBER = "967714402608";
+export const waLink = (message, number = WHATSAPP_NUMBER) =>
+  `https://wa.me/${String(number).replace(/\D/g, "")}?text=${encodeURIComponent(message)}`;
+
 export const demos = [
   {
     slug: "mazaq",
@@ -236,6 +242,86 @@ export const demos = [
       { name: "سماعات رياضية", cat: "إلكترونيات", price: 159, img: img("1583394838336-acd977736f90") },
     ],
   },
+  {
+    slug: "mandi-aldar",
+    name: "مندي الدار",
+    category: "مطاعم",
+    type: "restaurant",
+    tag: "مندي يمني أصيل",
+    desc: "مندي لحم ودجاج على أصوله، جلسات عائلية، وطلبات ولائم ومناسبات.",
+    image: img("1512058564366-18510be2db19"),
+    heroTitle: "مندي يمني يُطهى على مهل",
+    heroText: "لحم طري يذوب عن العظم وأرز مدخّن بالبهارات الأصيلة، كما في بيوت صنعاء وعدن وحضرموت.",
+    theme: { bg: "#170d05", surface: "#261708", accent: "#f0a63c", accent2: "#c2410c", text: "#fdf0dd", muted: "#dec39e" },
+    hours: "يوميًا 11 صباحًا – 11 مساءً",
+    location: "شارع الستين، بجوار السوق الكبير",
+    features: ["مندي لحم ودجاج يوميًا", "ولائم ومناسبات بالطلب", "جلسات عائلية واسعة"],
+    menu: [
+      { section: "المندي والمظبي", items: [
+        { name: "مندي لحم (نفر)", desc: "لحم ضأن مدخّن مع أرز بسمتي وبصل مقرمش", price: 65, badge: "الأكثر طلبًا", img: img("1512058564366-18510be2db19") },
+        { name: "مندي دجاج (نصف)", desc: "دجاج متبّل بالبهارات اليمنية وأرز مدخّن", price: 42, img: img("1585937421612-70a008356fbe") },
+        { name: "مظبي لحم", desc: "يُشوى على الحجر مع صوص السحاوق", price: 72, img: img("1563379091339-03b21ab4a4f8") },
+        { name: "حنيذ لحم", desc: "يُطهى ببطء في التنور حتى يذوب", price: 78 },
+      ]},
+      { section: "المقبلات والشوربات", items: [
+        { name: "شوربة لحم بالشوفان", desc: "شوربة يومية غنية بالبهارات", price: 18, img: img("1547592166-23ac45744acd") },
+        { name: "سحاوق وسلطة", desc: "طماطم وكزبرة وفلفل أخضر طازج", price: 10 },
+        { name: "سمبوسة لحم", desc: "٦ حبات مقرمشة بحشوة متبّلة", price: 16 },
+      ]},
+      { section: "الحلويات والمشروبات", items: [
+        { name: "بنت الصحن بالعسل", desc: "طبقات رقيقة تُخبز عند الطلب", price: 28, img: img("1551024506-0bccd828d307") },
+        { name: "شاي عدني", desc: "شاي بالحليب والهيل والقرنفل", price: 12, img: img("1544787219-7f47ccb76574") },
+        { name: "عصير ليمون بالنعناع", desc: "طازج يوميًا", price: 14 },
+      ]},
+    ],
+  },
+  {
+    slug: "ward-wa-hadaya",
+    name: "ورد وهدايا",
+    category: "متاجر",
+    type: "shop",
+    tag: "ورد وهدايا",
+    desc: "باقات ورد طازجة وهدايا مغلفة بعناية، مع بطاقة إهداء وتوصيل بنفس اليوم.",
+    image: img("1490750967868-88aa4486c946"),
+    heroTitle: "قلها بالورد، تصل أجمل",
+    heroText: "باقات تُنسّق عند الطلب من ورد طازج، وتُرفق ببطاقة بخط يدك وتصل في نفس اليوم.",
+    theme: { bg: "#160a12", surface: "#25121e", accent: "#f28bb4", accent2: "#a7d7a0", text: "#fdf0f5", muted: "#dcb6c6" },
+    hours: "طلبات اليوم حتى 8 مساءً — توصيل بنفس اليوم",
+    location: "متجر إلكتروني — توصيل لجميع الأحياء",
+    features: ["ورد طازج يوميًا", "بطاقة إهداء مجانية", "توصيل بنفس اليوم"],
+    products: [
+      { name: "باقة ورد وردي", cat: "باقات", price: 149, oldPrice: 189, spec: "20 وردة · تغليف فاخر", img: img("1490750967868-88aa4486c946"), badge: "الأكثر إهداءً" },
+      { name: "باقة توليب ملونة", cat: "باقات", price: 179, spec: "15 توليب هولندي", img: img("1520763185298-1b434c919102") },
+      { name: "باقة ورد أحمر كلاسيكية", cat: "باقات", price: 199, spec: "24 وردة حمراء", img: img("1508610048659-a06b669e3321") },
+      { name: "تنسيق ورد مع شوكولاتة", cat: "هدايا", price: 249, spec: "ورد + علبة شوكولاتة فاخرة", img: img("1526045478516-99145907023c") },
+      { name: "صندوق هدية المناسبات", cat: "هدايا", price: 299, oldPrice: 359, spec: "هدايا مختارة بتغليف خاص", img: img("1533616688419-b7a585564566") },
+      { name: "باقة أبيض وأخضر", cat: "باقات", price: 169, spec: "زنبق وورد أبيض وخضرة", img: img("1457089328109-e5d9bd499191") },
+    ],
+  },
+  {
+    slug: "souq-alkhayr",
+    name: "سوبرماركت الخير",
+    category: "متاجر",
+    type: "shop",
+    tag: "سوبرماركت توصيل",
+    desc: "مواد غذائية وخضار طازجة ومنتجات بيت، توصيل سريع لباب بيتك بأسعار واضحة.",
+    image: img("1542838132-92c53300491e"),
+    heroTitle: "مقاضي البيت توصلك لبابك",
+    heroText: "خضار وفواكه طازجة كل صباح، وأساسيات البيت بأسعار السوق، وتوصيل خلال ساعات.",
+    theme: { bg: "#07140b", surface: "#0f2416", accent: "#4ade80", accent2: "#facc15", text: "#ecfdf0", muted: "#aed9ba" },
+    hours: "يوميًا 7 صباحًا – 12 منتصف الليل",
+    location: "توصيل لجميع الأحياء خلال 2–4 ساعات",
+    features: ["خضار طازجة يوميًا", "توصيل خلال ساعات", "دفع عند الاستلام"],
+    products: [
+      { name: "سلة خضار مشكلة", cat: "خضار وفواكه", price: 59, oldPrice: 75, spec: "5 كيلو · تشكيلة الموسم", img: img("1540420773420-3366772f4999"), badge: "طازج اليوم" },
+      { name: "تفاح أحمر (كيلو)", cat: "خضار وفواكه", price: 18, spec: "حبة كبيرة، حلو ومقرمش", img: img("1568702846914-96b305d2aaeb") },
+      { name: "حليب طازج 2 لتر", cat: "ألبان وأجبان", price: 14, spec: "كامل الدسم", img: img("1550583724-b2692b85b150") },
+      { name: "بيض بلدي (طبق 30)", cat: "ألبان وأجبان", price: 32, spec: "بيض مزارع محلية", img: img("1582722872445-44dc5f7e3c8f") },
+      { name: "عسل طبيعي 500غ", cat: "مواد غذائية", price: 89, spec: "عسل سدر أصلي", img: img("1587049352846-4a222e784d38") },
+      { name: "قهوة عربية مطحونة", cat: "مواد غذائية", price: 45, spec: "500غ بالهيل", img: img("1559056199-641a0ac8b55e") },
+      { name: "مقاضي أسبوعية للعائلة", cat: "عروض", price: 299, oldPrice: 379, spec: "تشكيلة أساسية تكفي أسبوعًا", img: img("1588964895597-cfccd6e2dbf9") },
+    ],
+  },
 ];
 
 export const demoBySlug = (slug) => demos.find((d) => d.slug === slug);
@@ -301,10 +387,13 @@ const offers = {
   "tech-plus": "تقسيط بدون فوائد + شحن مجاني فوق 300 ر.س",
   nafahat: "عيّنة هدية مع كل طلب + تغليف هدايا مجاني",
   "souq-alyawm": "عروض الأسبوع + توصيل مجاني فوق 150 ر.س",
+  "mandi-aldar": "وليمة عائلية: مندي لحم + دجاج + مشروبات بسعر خاص",
+  "ward-wa-hadaya": "توصيل بنفس اليوم + بطاقة إهداء مجانية",
+  "souq-alkhayr": "توصيل مجاني فوق 150 ر.س + خضار طازجة كل صباح",
 };
 demos.forEach((d, di) => {
-  d.rating = [4.9, 4.8, 4.9, 4.8, 4.7, 4.8, 4.9, 4.9, 4.7][di] || 4.8;
-  d.reviewsCount = [1284, 2317, 964, 1752, 1108, 3421, 2876, 1543, 4210][di] || 1000;
+  d.rating = [4.9, 4.8, 4.9, 4.8, 4.7, 4.8, 4.9, 4.9, 4.7, 4.9, 4.8, 4.8][di] || 4.8;
+  d.reviewsCount = [1284, 2317, 964, 1752, 1108, 3421, 2876, 1543, 4210, 1986, 1247, 3562][di] || 1000;
   d.reviews = reviewSets[d.type] || reviewSets.shop;
   d.trust = trustSets[d.type] || trustSets.shop;
   d.faqs = faqSets[d.type] || faqSets.shop;
@@ -318,7 +407,7 @@ demos.forEach((d, di) => {
     if (!item.badge && i === 3) item.badge = "الأكثر مبيعًا";
     item.tags = item.tags || (d.type === "shop" ? ["أصلي", "ضمان"] : i % 3 === 0 ? ["الأكثر طلبًا"] : i % 3 === 1 ? ["حار"] : ["خيار خفيف"]);
     item.options = item.options || (d.type === "shop"
-      ? (d.slug === "dar-anaqa" ? ["S", "M", "L", "XL"] : ["القياسي", "الأكبر"])
+      ? (d.slug === "dar-anaqa" ? ["S", "M", "L", "XL"] : d.slug === "ward-wa-hadaya" ? ["صغيرة", "متوسطة", "كبيرة", "مع بطاقة إهداء"] : ["القياسي", "الأكبر"])
       : ["بدون إضافات", "إضافة جبن +6", "حار أكثر", "بدون بصل"]);
     item.longDesc = item.longDesc || `${item.desc || item.spec || item.name} — يُحضّر/يُجهّز بعناية ويصلك كما في الصورة تمامًا. هذا وصف تجريبي يعرض كيف تظهر تفاصيل المنتج لعميلك قبل الشراء، مع التقييم والخيارات والسعر النهائي الواضح.`;
     return item;

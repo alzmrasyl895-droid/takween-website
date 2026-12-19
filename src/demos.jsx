@@ -6,7 +6,7 @@ import {
   Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star,
   Trash2, Truck, X,
 } from "lucide-react";
-import { demoBySlug } from "./data.js";
+import { demoBySlug, waLink } from "./data.js";
 
 const money = (n) => `${Math.round(n)} ر.س`;
 export const Stars = ({ value, size = 15 }) => (
@@ -40,6 +40,7 @@ function CartDrawer({ open, close, cart, demo, kind }) {
   const [step, setStep] = useState(1); // 1 cart, 2 details, 3 done
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState(false);
+  const [couponTried, setCouponTried] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", city: "", pay: "عند الاستلام" });
   const [orderNo, setOrderNo] = useState("");
   useEffect(() => { if (open) { setStep(1); } }, [open ]);
@@ -73,7 +74,11 @@ function CartDrawer({ open, close, cart, demo, kind }) {
             <h4>تم تأكيد طلبك التجريبي يا {form.name || "ضيفنا"}</h4>
             <p className="order-no">رقم الطلب التجريبي: <b dir="ltr">{orderNo}</b></p>
             <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى لوحة تحكمك وواتساب العميل فورًا مع تتبع للحالة.</p>
-            <button className="demo-btn demo-btn-accent" onClick={() => { cart.clear(); close(); }}>متابعة التصفح</button>
+            <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
+              href={waLink(`مرحبًا تكوين، جرّبت نموذج ${demo.name} وأكملت طلبًا تجريبيًا (${orderNo}) بقيمة ${money(grand)}. أبغى موقع مشابه لنشاطي.`)}>
+              <MessageCircle size={18} /> كلّم تكوين واتساب عن موقع مشابه
+            </a>
+            <button className="demo-btn demo-btn-ghost" onClick={() => { cart.clear(); close(); }}>متابعة التصفح</button>
           </div>
         ) : cart.lines.length === 0 ? (
           <div className="demo-done">
@@ -109,14 +114,14 @@ function CartDrawer({ open, close, cart, demo, kind }) {
                 </li>
               ))}
             </ul>
-            <form className="coupon" onSubmit={(e) => { e.preventDefault(); setApplied(coupon.trim().toUpperCase() === "TAKWEEN10"); }}>
+            <form className="coupon" onSubmit={(e) => { e.preventDefault(); setCouponTried(true); setApplied(coupon.trim().toUpperCase() === "TAKWEEN10"); }}>
               <label htmlFor="coupon-input"><BadgePercent size={17} /> كود خصم تجريبي: جرّب TAKWEEN10</label>
               <span>
-                <input id="coupon-input" value={coupon} onChange={(e) => setCoupon(e.target.value)} placeholder="TAKWEEN10" dir="ltr" />
+                <input id="coupon-input" value={coupon} onChange={(e) => { setCoupon(e.target.value); setCouponTried(false); setApplied(false); }} placeholder="TAKWEEN10" dir="ltr" />
                 <button type="submit">تطبيق</button>
               </span>
               {applied && <em>تم خصم 10% بنجاح</em>}
-              {coupon && !applied && coupon.length > 3 && <em className="bad">الكود غير صحيح، جرّب TAKWEEN10</em>}
+              {couponTried && !applied && <em className="bad">الكود غير صحيح، جرّب TAKWEEN10</em>}
             </form>
             <dl className="cart-summary">
               <div><dt>المجموع الفرعي</dt><dd>{money(cart.total)}</dd></div>
@@ -132,7 +137,7 @@ function CartDrawer({ open, close, cart, demo, kind }) {
         ) : (
           <form className="checkout-form" onSubmit={confirm}>
             <label>الاسم *<input required value={form.name} onChange={set("name")} placeholder="اسمك" autoComplete="name" /></label>
-            <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={set("phone")} placeholder="05xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
+            <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={set("phone")} placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
             <label>المدينة / الحي<input value={form.city} onChange={set("city")} placeholder="مثال: الرياض — حي الياسمين" /></label>
             <fieldset>
               <legend><CreditCard size={16} /> طريقة الدفع (تجريبية)</legend>
@@ -213,6 +218,8 @@ function DemoTopBar({ demo }) {
       <span><Sparkles size={16} /> هذا نموذج تجريبي من <b>تكوين TAKWEEN</b> — الأسعار والطلبات للعرض فقط</span>
       <span className="demo-topbar-actions">
         <Link to="/#gallery" className="demo-topbar-link">كل النماذج</Link>
+        <a className="demo-topbar-link" target="_blank" rel="noreferrer"
+          href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} وأبغى موقع مشابه.`)}>واتساب</a>
         <Link to={`/?request=${encodeURIComponent(demo.category + " — مثل " + demo.name)}`} className="demo-topbar-cta">
           أريد موقعًا مشابهًا <ArrowLeft size={15} />
         </Link>
@@ -338,7 +345,7 @@ function FoodMenu({ demo, onAdd, onQuick }) {
   const items = demo.menu
     .filter((s) => active === "الكل" || s.section === active)
     .flatMap((s) => s.items)
-    .filter((i) => !query || i.name.includes(query) || (i.desc || "").includes(query))
+    .filter((i) => !query.trim() || i.name.includes(query.trim()) || (i.desc || "").includes(query.trim()))
     .filter((i) => !onlyLight || (i.tags || []).includes("خيار خفيف"));
   return (
     <section className="demo-section" id="demo-menu">
@@ -380,7 +387,7 @@ function ShopGrid({ demo, onAdd, onQuick }) {
   const [offersOnly, setOffersOnly] = useState(false);
   let items = demo.products
     .filter((p) => cat === "الكل" || p.cat === cat)
-    .filter((p) => !query || p.name.includes(query) || (p.spec || "").includes(query))
+    .filter((p) => !query.trim() || p.name.includes(query.trim()) || (p.spec || "").includes(query.trim()))
     .filter((p) => !offersOnly || p.oldPrice);
   items = [...items].sort((a, b) =>
     sort === "low" ? a.price - b.price
@@ -431,7 +438,7 @@ function ShopGrid({ demo, onAdd, onQuick }) {
 
 function Reservation({ demo }) {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ name: "", phone: "", guests: 2, date: "", time: "20:00", note: "" });
+  const [form, setForm] = useState({ name: "", phone: "", guests: 2, date: new Date().toISOString().slice(0, 10), time: "20:00", note: "" });
   const set = (k, v) => setForm({ ...form, [k]: v });
   const times = ["13:00", "15:00", "17:00", "19:00", "20:00", "21:00", "22:00", "23:00"];
   const today = new Date().toISOString().slice(0, 10);
@@ -458,7 +465,7 @@ function Reservation({ demo }) {
       ) : step === 1 ? (
         <div className="demo-form reserve-form">
           <label>التاريخ
-            <input type="date" min={today} value={form.date} onChange={(e) => set("date", e.target.value)} />
+            <input type="date" required min={today} value={form.date} onChange={(e) => set("date", e.target.value)} />
           </label>
           <div className="field-block">
             <span>عدد الضيوف</span>
@@ -485,7 +492,7 @@ function Reservation({ demo }) {
       ) : (
         <form className="demo-form reserve-form" onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
           <label>الاسم *<input required value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="اسمك" autoComplete="name" /></label>
-          <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="05xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
+          <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
           <label>ملاحظة (مناسبة، جلسة خارجية...)
             <input value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="اختياري" />
           </label>
@@ -571,6 +578,8 @@ export default function DemoPage() {
         <h1>هذا النموذج غير موجود</h1>
         <p>ربما تغيّر الرابط. تصفح كل النماذج التجريبية من الصفحة الرئيسية.</p>
         <Link className="demo-btn demo-btn-accent" to="/#gallery">عودة للنماذج</Link>
+        <a className="demo-btn demo-btn-ghost" target="_blank" rel="noreferrer"
+          href={waLink("مرحبًا تكوين، أبغى أطلب موقع لنشاطي.")}>كلمنا واتساب</a>
       </main>
     );
   }
@@ -619,6 +628,10 @@ export default function DemoPage() {
               to={`/?request=${encodeURIComponent(demo.category + " — مثل " + demo.name)}`}>
               أريد موقعًا مثل هذا من تكوين <ArrowLeft size={16} />
             </Link>
+            <a className="demo-btn demo-btn-ghost" target="_blank" rel="noreferrer"
+              href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} (${demo.tag}) وأبغى موقع مشابه لنشاطي.`)}>
+              <MessageCircle size={17} /> اطلب عبر واتساب
+            </a>
           </div>
         </div>
       </section>
@@ -646,9 +659,10 @@ export default function DemoPage() {
             <b>تواصل</b>
             <span>{demo.location}</span>
             <span>{demo.hours}</span>
-            <button className="footer-wa" onClick={() => notify("في الموقع الفعلي يفتح هذا الزر واتساب النشاط مباشرة، بعد ربط الرقم الحقيقي.")}>
-              <MessageCircle size={16} /> واتساب (تجريبي)
-            </button>
+            <a className="footer-wa" target="_blank" rel="noreferrer"
+              href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} وأبغى موقع مشابه لنشاطي.`)}>
+              <MessageCircle size={16} /> اطلب موقعًا مشابهًا عبر واتساب
+            </a>
           </div>
         </div>
         <div className="demo-footer-bottom">
@@ -664,10 +678,11 @@ export default function DemoPage() {
           <ShoppingBag size={18} /> السلة{cart.count > 0 ? ` (${cart.count}) · ${money(cart.total)}` : ""}
         </button>
       </div>
-      <button className="wa-float" aria-label="واتساب تجريبي"
-        onClick={() => notify("هذا زر واتساب تجريبي — في موقعك الفعلي يُربط برقم نشاطك ويفتح محادثة مباشرة.")}>
-        <MessageCircle size={26} />
-      </button>
+      <a className="wa-float" target="_blank" rel="noreferrer"
+        aria-label="تواصل مع تكوين عبر واتساب عن هذا النموذج"
+        href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} وأبغى موقع مشابه لنشاطي.`)}>
+        <MessageCircle size={27} />
+      </a>
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
       <QuickView item={quick} demo={demo} close={() => setQuick(null)} onAdd={addAndNotify} />
       <CartDrawer open={cartOpen} close={() => setCartOpen(false)} cart={cart} demo={demo}
