@@ -1,30 +1,49 @@
-import React, { Suspense, lazy, useEffect, useState } from "react";
+import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { Routes, Route, Link, useNavigate } from "react-router-dom";
 import {
-  ArrowLeft, Eye, EyeOff, Globe2, LayoutDashboard, LogOut, MessageCircle,
-  Plus, ShieldCheck, Trash2,
+  ArrowLeft, BarChart3, Building2, CalendarDays, CheckCircle2, Download,
+  Eye, EyeOff, Globe2, Inbox, LayoutDashboard, LogOut, MessageCircle,
+  Plus, Search, ShieldCheck, Trash2, TrendingUp,
 } from "lucide-react";
 import { hasSupabase, supabase } from "./lib/supabase";
 import Home, { Brand } from "./home.jsx";
 const DemoPage = lazy(() => import("./demos.jsx"));
+
+const STATUSES = ["جديد", "قيد التواصل", "مكتمل", "ملغي"];
+
+function parseJson(value, fallback) {
+  try { return value ? JSON.parse(value) : fallback; } catch { return fallback; }
+}
+function startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+function daysAgo(n) { const x = startOfDay(new Date()); x.setDate(x.getDate() - n); return x; }
+function fmtDate(v) {
+  return new Date(v).toLocaleDateString("ar-SA", { day: "numeric", month: "short" });
+}
 
 function Admin() {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
-  const [tab, setTab] = useState("requests");
+  const [tab, setTab] = useState("overview");
   const [requests, setRequests] = useState([]);
   const [sites, setSites] = useState([]);
   const [settings, setSettings] = useState({ whatsapp: "", instagram: "" });
+  const [branches, setBranches] = useState([]);
+  const [reqBranch, setReqBranch] = useState({});
+  const [branchForm, setBranchForm] = useState({ name: "", city: "", whatsapp: "", active: true });
+  const [editingBranch, setEditingBranch] = useState(null);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("الكل");
+  const [branchFilter, setBranchFilter] = useState("الكل");
   const [notice, setNotice] = useState("");
   const [siteForm, setSiteForm] = useState({ title: "", category: "مطاعم", tag: "", desc: "", image: "", published: true });
   const [loading, setLoading] = useState(false);
   const nav = useNavigate();
 
   useEffect(() => {
-    document.title = "دخول الإدارة | تكوين";
-    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; };
+    document.title = "لوحة تحكم تكوين | TAKWEEN";
+    return () => { document.title = "تكوين | TAKWEEN — تصميم مواقع ومتاجر للمطاعم والمحلات في اليمن والسعودية"; };
   }, []);
   useEffect(() => {
     if (!hasSupabase) return;
@@ -43,10 +62,20 @@ function Admin() {
     ]);
     if (!r.error) setRequests(r.data || []);
     if (!s.error) setSites(s.data || []);
-    if (st.data) { const x = {}; st.data.forEach((v) => (x[v.key] = v.value)); setSettings(x); }
+    if (st.data) {
+      const x = {}; st.data.forEach((v) => (x[v.key] = v.value));
+      setSettings({ whatsapp: x.whatsapp || "", instagram: x.instagram || "" });
+      setBranches(parseJson(x.branches, []));
+      setReqBranch(parseJson(x.request_branches, {}));
+    }
     setLoading(false);
   }
   useEffect(() => { if (session) load(); }, [session]);
+
+  async function saveSetting(key, value) {
+    const { error } = await supabase.from("site_settings").upsert([{ key, value }], { onConflict: "key" });
+    return error;
+  }
 
   async function login(e) {
     e.preventDefault();
@@ -75,10 +104,104 @@ function Admin() {
     setNotice(error ? "تعذر حفظ الإعدادات." : "تم حفظ الإعدادات، وستظهر في الموقع فورًا.");
   }
   async function updateStatus(id, status) {
+    setRequests((xs) => xs.map((r) => (r.id === id ? { ...r, status } : r)));
     const { error } = await supabase.from("requests").update({ status }).eq("id", id);
-    if (!error) load();
+    if (error) { setNotice("تعذر تحديث الحالة."); load(); }
+  }
+  async function assignBranch(requestId, branchId) {
+    const next = { ...reqBranch };
+    if (branchId) next[requestId] = branchId; else delete next[requestId];
+    setReqBranch(next);
+    const error = await saveSetting("request_branches", JSON.stringify(next));
+    if (error) setNotice("تعذر ربط الطلب بالفرع.");
+  }
+  async function saveBranch(e) {
+    e.preventDefault();
+    let next;
+    if (editingBranch) {
+      next = branches.map((b) => (b.id === editingBranch ? { ...b, ...branchForm } : b));
+    } else {
+      next = [...branches, { id: `b${Date.now()}`, ...branchForm }];
+    }
+    setBranches(next);
+    const error = await saveSetting("branches", JSON.stringify(next));
+    setNotice(error ? "تعذر حفظ الفرع." : editingBranch ? "تم تحديث الفرع." : "تمت إضافة الفرع وربطه باللوحة.");
+    setBranchForm({ name: "", city: "", whatsapp: "", active: true });
+    setEditingBranch(null);
+  }
+  async function removeBranch(id) {
+    if (!confirm("حذف هذا الفرع؟ طلباته ستصبح غير مربوطة بفرع.")) return;
+    const next = branches.filter((b) => b.id !== id);
+    const map = { ...reqBranch };
+    Object.keys(map).forEach((k) => { if (map[k] === id) delete map[k]; });
+    setBranches(next); setReqBranch(map);
+    await saveSetting("branches", JSON.stringify(next));
+    await saveSetting("request_branches", JSON.stringify(map));
+    setNotice("تم حذف الفرع.");
   }
   async function logout() { await supabase.auth.signOut(); setSession(null); nav("/"); }
+
+  const stats = useMemo(() => {
+    const today = startOfDay(new Date());
+    const week = daysAgo(6);
+    const byBusiness = {};
+    const byBranch = {};
+    requests.forEach((r) => {
+      const b = r.business || "غير محدد";
+      byBusiness[b] = (byBusiness[b] || 0) + 1;
+      const br = reqBranch[r.id] || "unassigned";
+      byBranch[br] = (byBranch[br] || 0) + 1;
+    });
+    const last7 = Array.from({ length: 7 }, (_, i) => {
+      const day = daysAgo(6 - i);
+      const next = new Date(day); next.setDate(next.getDate() + 1);
+      return {
+        label: day.toLocaleDateString("ar-SA", { weekday: "short" }),
+        count: requests.filter((r) => {
+          const t = new Date(r.created_at);
+          return t >= day && t < next;
+        }).length,
+      };
+    });
+    return {
+      total: requests.length,
+      today: requests.filter((r) => new Date(r.created_at) >= today).length,
+      week: requests.filter((r) => new Date(r.created_at) >= week).length,
+      fresh: requests.filter((r) => (r.status || "جديد") === "جديد").length,
+      done: requests.filter((r) => r.status === "مكتمل").length,
+      byBusiness: Object.entries(byBusiness).sort((a, b) => b[1] - a[1]),
+      byBranch,
+      last7,
+      maxDay: Math.max(1, ...last7.map((d) => d.count)),
+    };
+  }, [requests, reqBranch]);
+
+  const filtered = useMemo(() => requests.filter((r) => {
+    const q = query.trim();
+    const branchName = branches.find((b) => b.id === reqBranch[r.id])?.name || "";
+    const matchesQ = !q || [r.name, r.phone, r.business, r.details, branchName]
+      .some((v) => (v || "").includes(q));
+    const matchesStatus = statusFilter === "الكل" || (r.status || "جديد") === statusFilter;
+    const matchesBranch = branchFilter === "الكل"
+      || (branchFilter === "unassigned" ? !reqBranch[r.id] : reqBranch[r.id] === branchFilter);
+    return matchesQ && matchesStatus && matchesBranch;
+  }), [requests, query, statusFilter, branchFilter, branches, reqBranch]);
+
+  function exportCsv() {
+    const head = ["العميل", "رقم التواصل", "النشاط", "الفرع", "الحالة", "التفاصيل", "التاريخ"];
+    const rows = filtered.map((r) => [
+      r.name, r.phone, r.business || "",
+      branches.find((b) => b.id === reqBranch[r.id])?.name || "غير مربوط",
+      r.status || "جديد", (r.details || "").replace(/\s+/g, " "),
+      new Date(r.created_at).toLocaleString("ar-SA"),
+    ]);
+    const csv = "﻿" + [head, ...rows]
+      .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "takween-requests.csv"; a.click();
+    URL.revokeObjectURL(url);
+  }
 
   if (!hasSupabase) {
     return (
@@ -86,7 +209,7 @@ function Admin() {
         <Brand />
         <div className="login-card">
           <ShieldCheck size={36} />
-          <h1>لوحة إدارة تكوين</h1>
+          <h1>لوحة تحكم تكوين</h1>
           <p>لأمان بيانات العملاء، اربط المشروع بقاعدة Supabase أولًا عبر متغيرات البيئة.</p>
           <Link className="btn btn-primary btn-block" to="/">العودة للموقع</Link>
         </div>
@@ -125,13 +248,24 @@ function Admin() {
     );
   }
 
+  const titles = {
+    overview: "نظرة عامة", requests: "طلبات العملاء", branches: "الفروع",
+    sites: "إدارة المعرض", settings: "إعدادات الموقع",
+  };
+
   return (
     <div className="admin-shell">
       <aside className="admin-side">
         <Brand />
-        <div className="admin-label">لوحة الإدارة</div>
+        <div className="admin-label">لوحة تحكم تكوين</div>
+        <button className={tab === "overview" ? "side-link active" : "side-link"} onClick={() => setTab("overview")}>
+          <BarChart3 size={19} /> نظرة عامة
+        </button>
         <button className={tab === "requests" ? "side-link active" : "side-link"} onClick={() => setTab("requests")}>
-          <MessageCircle size={19} /> طلبات العملاء {requests.length > 0 && <em>{requests.length}</em>}
+          <MessageCircle size={19} /> طلبات العملاء {stats.fresh > 0 && <em>{stats.fresh} جديد</em>}
+        </button>
+        <button className={tab === "branches" ? "side-link active" : "side-link"} onClick={() => setTab("branches")}>
+          <Building2 size={19} /> الفروع {branches.length > 0 && <em>{branches.length}</em>}
         </button>
         <button className={tab === "sites" ? "side-link active" : "side-link"} onClick={() => setTab("sites")}>
           <LayoutDashboard size={19} /> نماذج المعرض (بيانات قديمة)
@@ -145,37 +279,211 @@ function Admin() {
       <main className="admin-main">
         <div className="admin-top">
           <div>
-            <span className="eyebrow">TAKWEEN CONTROL</span>
-            <h1>{tab === "requests" ? "طلبات العملاء" : tab === "sites" ? "إدارة المعرض" : "إعدادات الموقع"}</h1>
+            <span className="eyebrow">TAKWEEN CONTROL · كل فرع مربوط، كل طلب محسوب</span>
+            <h1>{titles[tab]}</h1>
           </div>
           <button className="btn btn-ghost" onClick={load}>تحديث البيانات ↻</button>
         </div>
         {notice && <div className="notice">{notice}</div>}
         {loading && <p className="muted">جارٍ تحميل البيانات...</p>}
 
-        {tab === "requests" && (
-          <div className="admin-table-wrap">
-            <table>
-              <thead><tr><th>العميل</th><th>رقم التواصل</th><th>النشاط</th><th>التفاصيل</th><th>الحالة</th><th>التاريخ</th></tr></thead>
-              <tbody>
-                {requests.map((r) => (
-                  <tr key={r.id}>
-                    <td>{r.name}</td>
-                    <td dir="ltr">{r.phone}</td>
-                    <td>{r.business || "—"}</td>
-                    <td>{r.details || "—"}</td>
-                    <td>
-                      <select value={r.status || "جديد"} onChange={(e) => updateStatus(r.id, e.target.value)}>
-                        <option>جديد</option><option>قيد التواصل</option><option>مكتمل</option><option>ملغي</option>
-                      </select>
-                    </td>
-                    <td>{new Date(r.created_at).toLocaleDateString("ar-SA")}</td>
-                  </tr>
+        {tab === "overview" && (
+          <>
+            <div className="stat-grid">
+              <div className="stat-card"><Inbox size={22} /><b>{stats.total}</b><span>إجمالي الطلبات</span></div>
+              <div className="stat-card"><CalendarDays size={22} /><b>{stats.today}</b><span>طلبات اليوم</span></div>
+              <div className="stat-card"><TrendingUp size={22} /><b>{stats.week}</b><span>آخر ٧ أيام</span></div>
+              <div className="stat-card"><MessageCircle size={22} /><b>{stats.fresh}</b><span>جديدة بانتظار الرد</span></div>
+              <div className="stat-card"><CheckCircle2 size={22} /><b>{stats.done}</b><span>مكتملة</span></div>
+              <div className="stat-card"><Building2 size={22} /><b>{branches.length}</b><span>فرع مربوط</span></div>
+            </div>
+
+            <div className="dash-grid">
+              <section className="dash-panel">
+                <h3>طلبات آخر ٧ أيام</h3>
+                <div className="bar-chart" role="img" aria-label="رسم بياني لطلبات آخر سبعة أيام">
+                  {stats.last7.map((d, i) => (
+                    <div className="bar-col" key={i}>
+                      <span className="bar-num">{d.count}</span>
+                      <div className="bar-track">
+                        <div className="bar-fill" style={{ height: `${Math.max(4, (d.count / stats.maxDay) * 100)}%` }} />
+                      </div>
+                      <span className="bar-label">{d.label}</span>
+                    </div>
+                  ))}
+                </div>
+                {!stats.total && <p className="muted">لا طلبات بعد — أول طلب من الموقع سيظهر هنا فورًا.</p>}
+              </section>
+
+              <section className="dash-panel">
+                <h3>طلبات كل فرع</h3>
+                {branches.length === 0 && (
+                  <div className="empty-state small">
+                    لا فروع مربوطة بعد.
+                    <button className="btn btn-primary" onClick={() => setTab("branches")}>اربط أول فرع</button>
+                  </div>
+                )}
+                {branches.map((b) => {
+                  const count = stats.byBranch[b.id] || 0;
+                  const share = stats.total ? Math.round((count / stats.total) * 100) : 0;
+                  return (
+                    <div className="branch-row" key={b.id}>
+                      <div className="branch-row-head">
+                        <b>{b.name}</b>
+                        <span>{count} طلب · {share}%</span>
+                      </div>
+                      <div className="share-track"><div className="share-fill" style={{ width: `${share}%` }} /></div>
+                      <small>{b.city || "—"}{b.active === false ? " · موقوف" : ""}</small>
+                    </div>
+                  );
+                })}
+                {(stats.byBranch.unassigned || 0) > 0 && (
+                  <p className="muted">{stats.byBranch.unassigned} طلب غير مربوط بفرع — اربطه من صفحة الطلبات.</p>
+                )}
+              </section>
+
+              <section className="dash-panel">
+                <h3>الطلبات حسب نوع النشاط</h3>
+                {stats.byBusiness.length === 0 && <p className="muted">لا بيانات بعد.</p>}
+                {stats.byBusiness.map(([name, count]) => (
+                  <div className="branch-row" key={name}>
+                    <div className="branch-row-head"><b>{name}</b><span>{count} طلب</span></div>
+                    <div className="share-track">
+                      <div className="share-fill" style={{ width: `${stats.total ? (count / stats.total) * 100 : 0}%` }} />
+                    </div>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-            {!requests.length && !loading && <div className="empty-state">لا توجد طلبات حتى الآن. أول طلب من عميل سيظهر هنا.</div>}
-          </div>
+              </section>
+
+              <section className="dash-panel">
+                <h3>أحدث الطلبات</h3>
+                {requests.slice(0, 6).map((r) => (
+                  <div className="recent-row" key={r.id}>
+                    <span><b>{r.name}</b><small>{r.business || "نشاط غير محدد"} · {fmtDate(r.created_at)}</small></span>
+                    <em className={`status-pill s-${r.status || "جديد"}`}>{r.status || "جديد"}</em>
+                  </div>
+                ))}
+                {!requests.length && <p className="muted">لا طلبات حتى الآن.</p>}
+                <button className="btn btn-ghost" onClick={() => setTab("requests")}>كل الطلبات ←</button>
+              </section>
+            </div>
+          </>
+        )}
+
+        {tab === "requests" && (
+          <>
+            <div className="admin-toolbar">
+              <label className="search-box">
+                <Search size={17} />
+                <input placeholder="ابحث باسم العميل أو الرقم أو النشاط أو الفرع"
+                  value={query} onChange={(e) => setQuery(e.target.value)} />
+              </label>
+              <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="فلترة بالحالة">
+                <option>الكل</option>
+                {STATUSES.map((s) => <option key={s}>{s}</option>)}
+              </select>
+              <select value={branchFilter} onChange={(e) => setBranchFilter(e.target.value)} aria-label="فلترة بالفرع">
+                <option value="الكل">كل الفروع</option>
+                <option value="unassigned">غير مربوط بفرع</option>
+                {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+              </select>
+              <button className="btn btn-ghost" onClick={exportCsv} disabled={!filtered.length}>
+                <Download size={16} /> تصدير CSV
+              </button>
+            </div>
+            <p className="muted">عرض {filtered.length} من {requests.length} طلب</p>
+            <div className="admin-table-wrap">
+              <table>
+                <thead><tr><th>العميل</th><th>رقم التواصل</th><th>النشاط</th><th>الفرع</th><th>التفاصيل</th><th>الحالة</th><th>التاريخ</th></tr></thead>
+                <tbody>
+                  {filtered.map((r) => (
+                    <tr key={r.id}>
+                      <td>{r.name}</td>
+                      <td>
+                        <a dir="ltr" className="wa-link" target="_blank" rel="noreferrer"
+                          href={`https://wa.me/${String(r.phone).replace(/\D/g, "")}`}>{r.phone}</a>
+                      </td>
+                      <td>{r.business || "—"}</td>
+                      <td>
+                        <select value={reqBranch[r.id] || ""} onChange={(e) => assignBranch(r.id, e.target.value)}
+                          aria-label="ربط الطلب بفرع">
+                          <option value="">غير مربوط</option>
+                          {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                        </select>
+                      </td>
+                      <td>{r.details || "—"}</td>
+                      <td>
+                        <select value={r.status || "جديد"} onChange={(e) => updateStatus(r.id, e.target.value)}>
+                          {STATUSES.map((s) => <option key={s}>{s}</option>)}
+                        </select>
+                      </td>
+                      <td>{new Date(r.created_at).toLocaleDateString("ar-SA")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!filtered.length && !loading && (
+                <div className="empty-state">
+                  {requests.length ? "لا طلبات مطابقة للبحث أو الفلترة." : "لا توجد طلبات حتى الآن. أول طلب من عميل سيظهر هنا."}
+                </div>
+              )}
+            </div>
+          </>
+        )}
+
+        {tab === "branches" && (
+          <>
+            <p className="notice">كل فرع مربوط، وكل طلب محسوب: أضف فروعك هنا، ثم اربط كل طلب بفرعه من صفحة الطلبات، وستعرف من النظرة العامة كم طلب جاء كل فرع من الموقع.</p>
+            <div className="admin-content-grid">
+              <form className="admin-form" onSubmit={saveBranch}>
+                <h3><Plus size={18} /> {editingBranch ? "تعديل فرع" : "إضافة فرع وربطه"}</h3>
+                <label>اسم الفرع
+                  <input required placeholder="مثال: فرع الشمال" value={branchForm.name}
+                    onChange={(e) => setBranchForm({ ...branchForm, name: e.target.value })} />
+                </label>
+                <label>المدينة / الحي
+                  <input placeholder="مثال: صنعاء — حدة" value={branchForm.city}
+                    onChange={(e) => setBranchForm({ ...branchForm, city: e.target.value })} />
+                </label>
+                <label>واتساب الفرع مع مفتاح الدولة
+                  <input dir="ltr" placeholder="9677xxxxxxxx" value={branchForm.whatsapp}
+                    onChange={(e) => setBranchForm({ ...branchForm, whatsapp: e.target.value })} />
+                </label>
+                <label className="check-field">
+                  <input type="checkbox" checked={branchForm.active}
+                    onChange={(e) => setBranchForm({ ...branchForm, active: e.target.checked })} />
+                  فرع نشط
+                </label>
+                <button className="btn btn-primary">{editingBranch ? "حفظ التعديل" : "إضافة الفرع"}</button>
+                {editingBranch && (
+                  <button type="button" className="btn btn-ghost"
+                    onClick={() => { setEditingBranch(null); setBranchForm({ name: "", city: "", whatsapp: "", active: true }); }}>
+                    إلغاء التعديل
+                  </button>
+                )}
+              </form>
+              <div className="admin-list">
+                <h3>الفروع المربوطة ({branches.length})</h3>
+                {branches.map((b) => (
+                  <div className="admin-site" key={b.id}>
+                    <span>
+                      <b>{b.name}</b>
+                      <small>
+                        {b.city || "—"} · {stats.byBranch[b.id] || 0} طلب من الموقع
+                        {b.active === false ? " · موقوف" : ""}
+                        {b.whatsapp ? ` · واتساب ${b.whatsapp}` : ""}
+                      </small>
+                    </span>
+                    <button onClick={() => { setEditingBranch(b.id); setBranchForm({ name: b.name, city: b.city || "", whatsapp: b.whatsapp || "", active: b.active !== false }); }}>
+                      تعديل
+                    </button>
+                    <button onClick={() => removeBranch(b.id)} aria-label="حذف الفرع"><Trash2 size={17} /></button>
+                  </div>
+                ))}
+                {!branches.length && <div className="empty-state small">لا فروع بعد. أضف أول فرع من النموذج بجانبك.</div>}
+              </div>
+            </div>
+          </>
         )}
 
         {tab === "sites" && (
@@ -204,7 +512,7 @@ function Admin() {
                 <h3>النماذج الحالية ({sites.length})</h3>
                 {sites.map((s) => (
                   <div className="admin-site" key={s.id}>
-                    <img src={s.image} alt="" />
+                    <img src={s.image} alt={s.title} />
                     <span><b>{s.title}</b><small>{s.category} · {s.published ? "منشور" : "مسودة"}</small></span>
                     <button onClick={() => removeSite(s.id)} aria-label="حذف"><Trash2 size={17} /></button>
                   </div>
@@ -236,7 +544,7 @@ function Admin() {
 function NotFound() {
   useEffect(() => {
     document.title = "الصفحة غير موجودة | تكوين";
-    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; };
+    return () => { document.title = "تكوين | TAKWEEN — تصميم مواقع ومتاجر للمطاعم والمحلات في اليمن والسعودية"; };
   }, []);
   return (
     <main className="demo-missing">

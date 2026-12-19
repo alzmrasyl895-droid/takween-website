@@ -351,7 +351,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img src={demos[0].image} alt="" width="1040" height="660" fetchPriority="high" />
+                  <img src={demos[0].image} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchPriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
@@ -360,7 +360,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="phone-frame">
-                <img src={demos[3].image} alt="" width="392" height="600" loading="lazy" />
+                <img src={demos[3].image} alt={`${demos[3].name} — نموذج موقع من تكوين`} width="392" height="600" loading="lazy" />
                 <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
               </div>
               <div className="float-chip chip-a"><Sparkles size={16} /> تصميم يليق بعلامتك</div>

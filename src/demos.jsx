@@ -98,7 +98,7 @@ function CartDrawer({ open, close, cart, demo, kind }) {
             <ul className="demo-cart-lines">
               {cart.lines.map(({ key, item, option, qty }) => (
                 <li key={key}>
-                  {item.img && <img src={item.img} alt="" width="54" height="54" loading="lazy" />}
+                  {item.img && <img src={item.img} alt={item.name || ""} width="54" height="54" loading="lazy" />}
                   <div className="demo-cart-info">
                     <b>{item.name}</b>
                     {option && <span>{option}</span>}
