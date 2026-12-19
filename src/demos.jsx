@@ -4,11 +4,25 @@ import {
   ArrowLeft, BadgePercent, CalendarCheck, CheckCircle2, ChevronDown, Clock,
   CreditCard, Flame, Leaf, MapPin, MessageCircle, Minus, Plus, RotateCcw,
   Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star,
-  Trash2, Truck, X,
+  Bike, Car, Store, Trash2, Truck, UtensilsCrossed, X,
 } from "lucide-react";
 import { demoBySlug, waLink } from "./data.js";
 
 const money = (n) => `${Math.round(n)} ر.س`;
+// Brand-style ordering (بيت الشاورما/البيك pattern): order type + nearest branch.
+const BRANCHES = [
+  { name: "فرع الياسمين", area: "حي الياسمين، الرياض", delivery: "25–35 دقيقة", pickup: "جاهز خلال 10 دقائق" },
+  { name: "فرع العليا", area: "حي العليا، الرياض", delivery: "20–30 دقيقة", pickup: "جاهز خلال 8 دقائق" },
+  { name: "فرع ظهرة لبن", area: "ظهرة لبن، الرياض", delivery: "30–40 دقيقة", pickup: "جاهز خلال 12 دقيقة" },
+  { name: "فرع الملقا", area: "حي الملقا، الرياض", delivery: "25–40 دقيقة", pickup: "جاهز خلال 10 دقائق" },
+];
+const ORDER_TYPES = [
+  { id: "delivery", label: "توصيل", icon: Bike },
+  { id: "pickup", label: "استلام من الفرع", icon: Store },
+  { id: "car", label: "استلام من السيارة", icon: Car },
+  { id: "dinein", label: "داخل المطعم", icon: UtensilsCrossed },
+];
+const isFoodDemo = (demo) => ["food", "restaurant", "cafe"].includes(demo.type);
 export const Stars = ({ value, size = 15 }) => (
   <span className="stars" aria-label={`التقييم ${value} من 5`}>
     {[1, 2, 3, 4, 5].map((i) => (
@@ -63,18 +77,25 @@ function useCart() {
   return { lines, count, total, add, setQty, clear: () => setCart({}) };
 }
 
-function CartDrawer({ open, close, cart, demo, kind }) {
+function CartDrawer({ open, close, cart, demo, kind, order }) {
   const [step, setStep] = useState(1); // 1 cart, 2 details, 3 done
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState(false);
   const [couponTried, setCouponTried] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", city: "", pay: "عند الاستلام" });
   const [orderNo, setOrderNo] = useState("");
-  useEffect(() => { if (open) { setStep(1); } }, [open ]);
+  const [track, setTrack] = useState(0);
+  useEffect(() => { if (open) { setStep(1); setTrack(0); } }, [open ]);
+  useEffect(() => {
+    if (step !== 3) return;
+    const id = setInterval(() => setTrack((t) => Math.min(2, t + 1)), 2200);
+    return () => clearInterval(id);
+  }, [step]);
   if (!open) return null;
   const discount = applied ? cart.total * 0.1 : 0;
   const afterDiscount = cart.total - discount;
-  const delivery = cart.total === 0 || afterDiscount >= demo.freeAbove ? 0 : demo.deliveryFee;
+  const isDelivery = !order || order.type === "delivery";
+  const delivery = !isDelivery || cart.total === 0 || afterDiscount >= demo.freeAbove ? 0 : demo.deliveryFee;
   const grand = afterDiscount + delivery;
   const progress = Math.min(100, (afterDiscount / demo.freeAbove) * 100);
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -101,6 +122,17 @@ function CartDrawer({ open, close, cart, demo, kind }) {
             <h4>تم تأكيد طلبك التجريبي يا {form.name || "ضيفنا"}</h4>
             <p className="order-no">رقم الطلب التجريبي: <b dir="ltr">{orderNo}</b></p>
             <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى واتسابك وواتساب العميل فورًا مع تتبع للحالة.</p>
+            {order && isFoodDemo(demo) && (
+              <div className="order-track" aria-label="تتبع حالة الطلب التجريبي">
+                <b>{ORDER_TYPES.find((t) => t.id === order.type)?.label} · {order.branch.name} (تجريبي)</b>
+                <ol>
+                  {["استلمنا طلبك", "يجهز الآن في المطبخ", order.type === "delivery" ? "في الطريق إليك" : order.type === "car" ? "جاهز، نوصله لسيارتك" : order.type === "dinein" ? "جاهز على طاولتك" : "جاهز للاستلام"].map((label, i) => (
+                    <li key={label} className={track >= i ? "on" : ""}><span>{track > i ? "✓" : i + 1}</span>{label}</li>
+                  ))}
+                </ol>
+                <small>{order.type === "delivery" ? `الوصول المتوقع: ${order.branch.delivery}` : order.branch.pickup} · تتبع تجريبي يتحرك أمامك</small>
+              </div>
+            )}
             <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
               href={waLink(`مرحبًا تكوين، جرّبت نموذج ${demo.name} وأكملت طلبًا تجريبيًا (${orderNo}) بقيمة ${money(grand)}. أبغى موقع مشابه لنشاطي.`)}>
               <MessageCircle size={18} /> كلّم تكوين واتساب عن موقع مشابه
@@ -153,7 +185,7 @@ function CartDrawer({ open, close, cart, demo, kind }) {
             <dl className="cart-summary">
               <div><dt>المجموع الفرعي</dt><dd>{money(cart.total)}</dd></div>
               {applied && <div className="save"><dt>خصم TAKWEEN10 ‏(10%)</dt><dd>−{money(discount)}</dd></div>}
-              <div><dt>التوصيل/الشحن</dt><dd>{delivery === 0 ? "مجاني" : money(delivery)}</dd></div>
+              <div><dt>{isDelivery ? "التوصيل/الشحن" : "الاستلام"}</dt><dd>{delivery === 0 ? (isDelivery ? "مجاني" : "بدون رسوم") : money(delivery)}</dd></div>
               <div className="grand"><dt>الإجمالي شامل الضريبة</dt><dd>{money(grand)}</dd></div>
             </dl>
             <p className="demo-note"><ShieldCheck size={15} /> كل التكاليف ظاهرة قبل الدفع، والدفع عند الاستلام وApple Pay متاحان في الموقع الفعلي.</p>
@@ -189,16 +221,26 @@ function CartDrawer({ open, close, cart, demo, kind }) {
   );
 }
 
+const EXTRAS = [
+  { name: "إضافة جبن", price: 6 }, { name: "بطاطس إضافية", price: 9 },
+  { name: "صوص خاص", price: 4 }, { name: "ثومية إضافية", price: 4 },
+];
 function QuickView({ item, demo, close, onAdd }) {
   const [qty, setQty] = useState(1);
   const [option, setOption] = useState(item?.options?.[0] || "");
-  useEffect(() => { setQty(1); setOption(item?.options?.[0] || ""); }, [item]);
+  const [size, setSize] = useState("عادي");
+  const [spicy, setSpicy] = useState("بدون حار");
+  const [extras, setExtras] = useState([]);
+  const food = isFoodDemo(demo);
+  useEffect(() => { setQty(1); setOption(item?.options?.[0] || ""); setSize("عادي"); setSpicy("بدون حار"); setExtras([]); }, [item]);
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [close]);
   if (!item) return null;
+  const unitPrice = item.price + (food && size.startsWith("كبير") ? 8 : 0)
+    + (food ? EXTRAS.filter((x) => extras.includes(x.name)).reduce((sum, x) => sum + x.price, 0) : 0);
   return (
     <div className="demo-drawer-backdrop quick-backdrop" onMouseDown={close}>
       <div className="quick-view" role="dialog" aria-modal="true" aria-label={`تفاصيل ${item.name}`}
@@ -213,7 +255,35 @@ function QuickView({ item, demo, close, onAdd }) {
           <div className="tag-row">
             {(item.tags || []).map((t) => <span key={t}>{t === "حار" ? <Flame size={14} /> : t === "خيار خفيف" ? <Leaf size={14} /> : <CheckCircle2 size={14} />}{t}</span>)}
           </div>
-          {item.options?.length > 0 && (
+          {item.kcal && <p className="kcal-line"><Flame size={15} /> {item.kcal.toLocaleString("ar-SA")} سعرة حرارية (تجريبي)</p>}
+          {food ? (
+            <div className="customize">
+              <div className="field-block"><span>الحجم</span>
+                <div className="option-row" role="group" aria-label="الحجم">
+                  {[["عادي", 0], ["كبير +8", 8]].map(([label]) => (
+                    <button key={label} className={size === label ? "on" : ""} onClick={() => setSize(label)} aria-pressed={size === label}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="field-block"><span>درجة الحار</span>
+                <div className="option-row" role="group" aria-label="درجة الحار">
+                  {["بدون حار", "وسط", "حار 🔥"].map((label) => (
+                    <button key={label} className={spicy === label ? "on" : ""} onClick={() => setSpicy(label)} aria-pressed={spicy === label}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              <div className="field-block"><span>إضافات</span>
+                <div className="option-row" role="group" aria-label="إضافات">
+                  {EXTRAS.map((x) => (
+                    <button key={x.name} className={extras.includes(x.name) ? "on" : ""} aria-pressed={extras.includes(x.name)}
+                      onClick={() => setExtras(extras.includes(x.name) ? extras.filter((e) => e !== x.name) : [...extras, x.name])}>
+                      {x.name} +{x.price}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : item.options?.length > 0 && (
             <div className="option-row" role="group" aria-label="الخيارات">
               {item.options.map((o) => (
                 <button key={o} className={option === o ? "on" : ""} onClick={() => setOption(o)} aria-pressed={option === o}>{o}</button>
@@ -221,7 +291,7 @@ function QuickView({ item, demo, close, onAdd }) {
             </div>
           )}
           <div className="quick-foot">
-            <b>{money(item.price)} {item.oldPrice && <s>{money(item.oldPrice)}</s>}</b>
+            <b>{money(unitPrice)} {item.oldPrice && !food && <s>{money(item.oldPrice)}</s>}</b>
             <span className="demo-qty">
               <button onClick={() => setQty(qty + 1)} aria-label="زيادة"><Plus size={15} /></button>
               <span>{qty}</span>
@@ -229,8 +299,14 @@ function QuickView({ item, demo, close, onAdd }) {
             </span>
           </div>
           <button className="demo-btn demo-btn-accent demo-btn-block"
-            onClick={() => { onAdd(item, qty, option); close(); }}>
-            <ShoppingBag size={18} /> أضف {qty} إلى {demo.type === "shop" ? "السلة" : "الطلب"} · {money(item.price * qty)}
+            onClick={() => {
+              if (food) {
+                const label = [size, spicy, ...extras].join("، ");
+                onAdd({ ...item, price: unitPrice }, qty, label);
+              } else onAdd(item, qty, option);
+              close();
+            }}>
+            <ShoppingBag size={18} /> أضف {qty} إلى {demo.type === "shop" ? "السلة" : "الطلب"} · {money(unitPrice * qty)}
           </button>
           <p className="demo-note"><Truck size={15} /> توصيل/شحن مجاني فوق {money(demo.freeAbove)} · إرجاع خلال 14 يومًا (تجريبي)</p>
         </div>
@@ -252,6 +328,7 @@ const IDENTITY = {
   "nafahat":      { mood:"mystic",   line:"عطور نادرة · حضور لا يُنسى", cta:"اكتشف عطرك" },
   "souq-alyawm":  { mood:"fresh",    line:"كل يوم جديد · توصيل سريع", cta:"تسوّق اليوم" },
   "mandi-aldar":  { mood:"heritage", line:"مندي على أصوله · ضيافة تليق بك", cta:"اطلب وليمتك" },
+  "dar-shawarma": { mood:"bold",     line:"شاورما على السيخ · فروع حولك", cta:"اطلب شاورمتك" },
   "ward-wa-hadaya":{ mood:"romance", line:"ورد اليوم · يُهدى بحب", cta:"أهدِ الآن" },
   "souq-alkhayr": { mood:"swift",    line:"مقاضيك بضغطة · توصيل بنفس اليوم", cta:"اطلب مقاضيك" },
   "salon-lamsa":  { mood:"fine",     line:"كرسيك جاهز · بدون انتظار", cta:"احجز موعدك" },
@@ -440,7 +517,8 @@ function ItemCard({ item, demo, onAdd, onQuick }) {
           <h3>{item.name}</h3>
           {!item.img && item.badge && <span className="demo-badge">{item.badge}</span>}
         </div>
-        <p className="rating-line"><Stars value={item.rating} /> <b>{item.rating}</b> <span>({item.reviews})</span></p>
+        <p className="rating-line"><Stars value={item.rating} /> <b>{item.rating}</b> <span>({item.reviews})</span>
+          {item.kcal && <span className="kcal-chip"><Flame size={13} /> {item.kcal.toLocaleString("ar-SA")} سعرة</span>}</p>
         <p>{item.desc || item.spec}</p>
         <div className="tag-row">
           {(item.tags || []).slice(0, 2).map((t) => <span key={t}>{t}</span>)}
@@ -448,7 +526,7 @@ function ItemCard({ item, demo, onAdd, onQuick }) {
         <div className="demo-dish-foot">
           <b>{money(item.price)} {item.oldPrice && <s>{money(item.oldPrice)}</s>}</b>
           <span className="card-actions">
-            <button className="demo-quick" onClick={() => onQuick(item)}>عرض سريع</button>
+            <button className="demo-quick" onClick={() => onQuick(item)}>{isFoodDemo(demo) ? "خصّص" : "عرض سريع"}</button>
             <button className="demo-add" onClick={() => onAdd(item)} aria-label={`أضف ${item.name}`}>
               <Plus size={16} /> أضف
             </button>
@@ -474,6 +552,32 @@ function BestSellers({ demo, onAdd, onQuick }) {
           <ItemCard key={item.name} item={item} demo={demo} onAdd={onAdd} onQuick={onQuick} />
         ))}
       </div>
+    </section>
+  );
+}
+
+function OrderBar({ order, setOrder }) {
+  const eta = order.type === "delivery" ? `يصل خلال ${order.branch.delivery}`
+    : order.type === "dinein" ? "نجهز طاولتك عند وصولك" : order.branch.pickup;
+  return (
+    <section className="order-bar" aria-label="نوع الطلب والفرع">
+      <div className="order-types" role="group" aria-label="نوع الطلب">
+        {ORDER_TYPES.map(({ id, label, icon: Icon }) => (
+          <button key={id} className={order.type === id ? "on" : ""} aria-pressed={order.type === id}
+            onClick={() => setOrder({ ...order, type: id })}>
+            <Icon size={18} /> {label}
+          </button>
+        ))}
+      </div>
+      <label className="branch-select">
+        <MapPin size={17} />
+        <span>أقرب فرع</span>
+        <select value={order.branch.name} aria-label="اختيار الفرع"
+          onChange={(e) => setOrder({ ...order, branch: BRANCHES.find((b) => b.name === e.target.value) })}>
+          {BRANCHES.map((b) => <option key={b.name} value={b.name}>{b.name} — {b.area}</option>)}
+        </select>
+      </label>
+      <p className="order-eta"><Clock size={16} /> {eta} <small>· فروع وأوقات تجريبية</small></p>
     </section>
   );
 }
@@ -505,17 +609,30 @@ function FoodMenu({ demo, onAdd, onQuick }) {
           <Leaf size={16} /> خيارات خفيفة فقط
         </label>
       </div>
-      <div className="demo-tabs" role="tablist" aria-label="أقسام القائمة">
-        {["الكل", ...sections].map((s) => (
+      <div className="demo-tabs menu-tabs-sticky" role="tablist" aria-label="أقسام القائمة">
+        {["الكل", ...sections].map((s, i) => (
           <button key={s} role="tab" aria-selected={s === active}
-            className={s === active ? "active" : ""} onClick={() => setActive(s)}>{s}</button>
+            className={s === active ? "active" : ""}
+            onClick={() => {
+              setActive(s);
+              if (s !== "الكل") document.getElementById(`menu-sec-${i - 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}>{s}</button>
         ))}
       </div>
       {items.length === 0
         ? <p className="demo-empty">لا نتائج مطابقة، جرّب كلمة أخرى أو ألغِ الفلاتر.</p>
-        : <div className="demo-menu-grid">
-            {items.map((item) => <ItemCard key={item.name} item={item} demo={demo} onAdd={onAdd} onQuick={onQuick} />)}
-          </div>}
+        : active === "الكل" && !query.trim() && !onlyLight
+          ? demo.menu.map((sec, i) => (
+              <div className="menu-group" key={sec.section} id={`menu-sec-${i}`}>
+                <h3 className="menu-group-title">{sec.section}</h3>
+                <div className="demo-menu-grid">
+                  {sec.items.map((item) => <ItemCard key={item.name} item={item} demo={demo} onAdd={onAdd} onQuick={onQuick} />)}
+                </div>
+              </div>
+            ))
+          : <div className="demo-menu-grid">
+              {items.map((item) => <ItemCard key={item.name} item={item} demo={demo} onAdd={onAdd} onQuick={onQuick} />)}
+            </div>}
     </section>
   );
 }
@@ -707,6 +824,7 @@ export default function DemoPage() {
   const [cartOpen, setCartOpen] = useState(false);
   const [quick, setQuick] = useState(null);
   const [toast, setToast] = useState("");
+  const [order, setOrder] = useState({ type: "delivery", branch: BRANCHES[0] });
   const toastTimer = useRef(null);
   const notify = (msg) => {
     setToast(msg);
@@ -756,6 +874,7 @@ export default function DemoPage() {
       <AnnounceBar demo={demo} />
       <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
       <TrustBar demo={demo} />
+      {isFoodDemo(demo) && <OrderBar order={order} setOrder={setOrder} />}
       <BestSellers demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
       <SectionCta demo={demo} />
       {demo.type === "shop"
@@ -876,7 +995,7 @@ export default function DemoPage() {
       </a>
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
       <QuickView item={quick} demo={demo} close={() => setQuick(null)} onAdd={addAndNotify} />
-      <CartDrawer open={cartOpen} close={() => setCartOpen(false)} cart={cart} demo={demo}
+      <CartDrawer open={cartOpen} close={() => setCartOpen(false)} cart={cart} demo={demo} order={order}
         kind={demo.type === "shop" ? "shop" : "food"} />
     </div>
   );
