@@ -17,6 +17,33 @@ export const Stars = ({ value, size = 15 }) => (
   </span>
 );
 
+
+// Lightweight 3D tilt/parallax: CSS variables only, no libraries.
+// Skips touch-only and reduced-motion users so phones stay smooth.
+const finePointer = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(hover:hover) and (pointer:fine)").matches &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tiltHandlers(max = 9) {
+  return {
+    onPointerMove(e) {
+      if (!finePointer()) return;
+      const el = e.currentTarget, r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      el.style.setProperty("--ry", `${(x - .5) * max * 2}deg`);
+      el.style.setProperty("--rx", `${(.5 - y) * max * 2}deg`);
+      el.style.setProperty("--mx", `${x * 100}%`);
+      el.style.setProperty("--my", `${y * 100}%`);
+      el.classList.add("tilting");
+    },
+    onPointerLeave(e) {
+      const el = e.currentTarget;
+      el.classList.remove("tilting");
+      el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg");
+    },
+  };
+}
+
 function useCart() {
   const [cart, setCart] = useState({});
   const add = (item, qty = 1, option = "") => {
@@ -73,7 +100,7 @@ function CartDrawer({ open, close, cart, demo, kind }) {
             <CheckCircle2 size={56} />
             <h4>تم تأكيد طلبك التجريبي يا {form.name || "ضيفنا"}</h4>
             <p className="order-no">رقم الطلب التجريبي: <b dir="ltr">{orderNo}</b></p>
-            <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى لوحة تحكمك وواتساب العميل فورًا مع تتبع للحالة.</p>
+            <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى واتسابك وواتساب العميل فورًا مع تتبع للحالة.</p>
             <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
               href={waLink(`مرحبًا تكوين، جرّبت نموذج ${demo.name} وأكملت طلبًا تجريبيًا (${orderNo}) بقيمة ${money(grand)}. أبغى موقع مشابه لنشاطي.`)}>
               <MessageCircle size={18} /> كلّم تكوين واتساب عن موقع مشابه
@@ -229,10 +256,38 @@ function DemoTopBar({ demo }) {
 }
 
 function DemoHero({ demo, cartCount, onCart }) {
+  const all = demo.type === "shop" ? demo.products : demo.menu.flatMap((x) => x.items);
+  const best = [...all].sort((a, b) => b.reviews - a.reviews)[0];
+  const parallax = {
+    onPointerMove(e) {
+      if (!finePointer()) return;
+      const r = e.currentTarget.getBoundingClientRect();
+      e.currentTarget.style.setProperty("--px", ((e.clientX - r.left) / r.width - .5).toFixed(3));
+      e.currentTarget.style.setProperty("--py", ((e.clientY - r.top) / r.height - .5).toFixed(3));
+    },
+    onPointerLeave(e) {
+      e.currentTarget.style.setProperty("--px", 0);
+      e.currentTarget.style.setProperty("--py", 0);
+    },
+  };
   return (
-    <header className="demo-hero">
+    <header className="demo-hero" {...parallax}>
       <img className="demo-hero-img" src={demo.image} alt={demo.name} width="1600" height="1000" fetchPriority="high" />
       <div className="demo-hero-shade" />
+      <div className="hero-orb orb-a" aria-hidden="true" />
+      <div className="hero-orb orb-b" aria-hidden="true" />
+      <div className="hero-floats" aria-hidden="true">
+        <div className="glass-card float-rating">
+          <Stars value={demo.rating} size={16} />
+          <b>{demo.rating}</b><span>تقييم تجريبي</span>
+        </div>
+        <div className="glass-card float-delivery">
+          <Truck size={20} /><b>توصيل سريع</b><span>مجاني فوق {money(demo.freeAbove)}</span>
+        </div>
+        {best && <div className="glass-card float-best">
+          <Flame size={20} /><b>الأكثر طلبًا</b><span>{best.name}</span>
+        </div>}
+      </div>
       <nav className="demo-nav" aria-label="تنقل النموذج">
         <span className="demo-logo">{demo.name}</span>
         <span className="demo-nav-links">
@@ -286,7 +341,8 @@ function TrustBar({ demo }) {
 
 function ItemCard({ item, demo, onAdd, onQuick }) {
   return (
-    <article className="demo-dish">
+    <article className="demo-dish tilt-card" {...tiltHandlers(7)}>
+      <span className="card-shine" aria-hidden="true" />
       {item.img && (
         <button className="card-img-btn" onClick={() => onQuick(item)} aria-label={`عرض سريع: ${item.name}`}>
           <img src={item.img} alt={item.name} loading="lazy" width="640" height="420" />
@@ -606,7 +662,7 @@ export default function DemoPage() {
           <h2>تجربة مصممة لتُشبه علامتك</h2>
           <p>{demo.desc} في موقعك الفعلي يحكي هذا القسم قصتك بصورك الحقيقية وفريقك، لأن العميل يشتري من علامة يعرفها ويثق بها، لا من صفحة بلا وجه.</p>
           <ul className="demo-features demo-features-dark">
-            <li><ShieldCheck size={17} /> طلبات وحجوزات تصل إلى لوحة تحكمك</li>
+            <li><ShieldCheck size={17} /> طلبات وحجوزات تصلك فورًا</li>
             <li><Truck size={17} /> ربط واتساب وتوصيل حسب نشاطك</li>
             <li><Sparkles size={17} /> تصميم سريع ومتجاوب مع الجوال</li>
           </ul>

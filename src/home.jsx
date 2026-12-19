@@ -3,7 +3,7 @@ import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft, BadgeCheck, Check, ChevronDown, Code2, Eye, Globe2,
   Instagram, Menu, MessageCircle, MonitorSmartphone, Palette, Rocket,
-  Send, ShieldCheck, ShoppingBag, Sparkles, X, Zap,
+  Building2, Send, ShieldCheck, ShoppingBag, Sparkles, Star, X, Zap,
 } from "lucide-react";
 import { hasSupabase, supabase } from "./lib/supabase";
 import { demos, WHATSAPP_NUMBER, waLink } from "./data.js";
@@ -24,6 +24,63 @@ export function useReveal(dep) {
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
   }, [dep]);
+}
+
+// Lightweight 3D tilt/parallax for the main site: CSS variables only, no libraries.
+// Skips touch-only and reduced-motion users so phones stay smooth and uncluttered.
+const finePointer = () =>
+  typeof window !== "undefined" &&
+  window.matchMedia("(hover:hover) and (pointer:fine)").matches &&
+  !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tiltHandlers(max = 7) {
+  return {
+    onPointerMove(e) {
+      if (!finePointer()) return;
+      const el = e.currentTarget, r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+      el.style.setProperty("--ry", `${(x - .5) * max * 2}deg`);
+      el.style.setProperty("--rx", `${(.5 - y) * max * 2}deg`);
+      el.style.setProperty("--mx", `${x * 100}%`);
+      el.style.setProperty("--my", `${y * 100}%`);
+      el.classList.add("tilting");
+    },
+    onPointerLeave(e) {
+      const el = e.currentTarget;
+      el.classList.remove("tilting");
+      el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg");
+    },
+  };
+}
+// Hero parallax: pointer position (-1..1) drives layered depth via --px/--py.
+const heroParallax = {
+  onPointerMove(e) {
+    if (!finePointer()) return;
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    el.style.setProperty("--px", (((e.clientX - r.left) / r.width) - .5) * 2);
+    el.style.setProperty("--py", (((e.clientY - r.top) / r.height) - .5) * 2);
+  },
+  onPointerLeave(e) {
+    e.currentTarget.style.removeProperty("--px");
+    e.currentTarget.style.removeProperty("--py");
+  },
+};
+
+// Magnetic pull for primary CTAs: button leans toward the cursor, springs back on leave.
+function magneticHandlers(strength = .28) {
+  return {
+    onPointerMove(e) {
+      if (!finePointer()) return;
+      const el = e.currentTarget, r = el.getBoundingClientRect();
+      el.style.setProperty("--magx", `${(e.clientX - r.left - r.width / 2) * strength}px`);
+      el.style.setProperty("--magy", `${(e.clientY - r.top - r.height / 2) * strength}px`);
+      el.classList.add("magnetized");
+    },
+    onPointerLeave(e) {
+      const el = e.currentTarget;
+      el.classList.remove("magnetized");
+      el.style.setProperty("--magx", "0px"); el.style.setProperty("--magy", "0px");
+    },
+  };
 }
 
 export function Brand() {
@@ -127,32 +184,32 @@ const services = [
   { icon: MonitorSmartphone, title: "مواقع تعريفية فاخرة", text: "واجهة تليق بعلامتك وتحوّل الزائر إلى عميل.",
     points: ["تصميم خاص بهويتك", "متجاوب مع كل الشاشات", "نموذج طلب وحجز مدمج"] },
   { icon: ShoppingBag, title: "متاجر إلكترونية", text: "منتجات وسلة ودفع، بتجربة شراء سريعة وواضحة.",
-    points: ["سلة وفلاتر وبحث", "ربط واتساب للطلبات", "لوحة تحكم بالمنتجات"] },
+    points: ["سلة وفلاتر وبحث", "ربط واتساب للطلبات", "طلبات منظمة لكل فرع"] },
   { icon: Palette, title: "هوية وتجربة مستخدم", text: "ألوان وخطوط وتفاصيل تصنع انطباعًا لا يُنسى.",
     points: ["هوية بصرية متكاملة", "تجربة استخدام مدروسة", "صور ومحتوى منسجم"] },
-  { icon: Code2, title: "تطوير ولوحات تحكم", text: "طلبات عملائك وإعدادات موقعك من مكان واحد.",
-    points: ["لوحة إدارة خاصة بك", "قاعدة بيانات آمنة", "سرعة وأداء عالٍ"] },
+  { icon: Code2, title: "تطوير وربط الفروع", text: "كل فرع مربوط بموقعك، وكل طلب محسوب على فرعه.",
+    points: ["كل فرع مربوط، وكل طلب محسوب", "قاعدة بيانات آمنة", "سرعة وأداء عالٍ"] },
 ];
 
 const steps = [
   { n: "01", title: "نسمع فكرتك", text: "مكالمة قصيرة نفهم فيها نشاطك وهدفك من الموقع.", time: "يوم واحد" },
   { n: "02", title: "نصمم الواجهة", text: "تصميم خاص بهويتك تراجعه وتطلب تعديلاتك عليه.", time: "2–4 أيام" },
-  { n: "03", title: "نطوّر ونربط", text: "بناء الموقع وربط الطلبات وواتساب ولوحة التحكم.", time: "3–6 أيام" },
-  { n: "04", title: "نطلق وندعم", text: "نشر الموقع على رابطك الرسمي ومتابعة بعد الإطلاق.", time: "إطلاق فوري" },
+  { n: "03", title: "نطوّر ونربط", text: "بناء الموقع وربط الطلبات وواتساب وفروعك، بحيث يُحسب كل طلب على فرعه.", time: "3–6 أيام" },
+  { n: "04", title: "نطلق وندعم", text: "نشر الموقع على رابطك الرسمي ودعم بعد الإطلاق.", time: "إطلاق فوري" },
 ];
 
 const plans = [
   { name: "الانطلاقة", desc: "لنشاط يحتاج حضورًا أنيقًا وسريعًا.", featured: false,
     points: ["صفحة رئيسية غنية بالأقسام", "معرض أعمال أو قائمة خدمات", "نموذج طلب يصلك مباشرة", "ربط واتساب وإنستغرام", "تصميم متجاوب مع الجوال"] },
-  { name: "الاحترافية", desc: "موقع متكامل بلوحة تحكم وطلبات منظمة.", featured: true,
-    points: ["كل مزايا الانطلاقة", "لوحة تحكم خاصة بك", "إدارة طلبات العملاء وحالاتها", "صفحات إضافية حسب نشاطك", "حجز أو طلب أونلاين"] },
+  { name: "الاحترافية", desc: "موقع متكامل بطلبات منظمة لكل فرع.", featured: true,
+    points: ["كل مزايا الانطلاقة", "كل فرع مربوط، وكل طلب محسوب", "طلبات كل فرع وحالاتها ظاهرة لك", "صفحات إضافية حسب نشاطك", "حجز أو طلب أونلاين"] },
   { name: "المتجر", desc: "متجر إلكتروني يبيع على مدار الساعة.", featured: false,
     points: ["كل مزايا الاحترافية", "منتجات وسلة شراء وفلاتر", "إدارة منتجات وأسعار", "عروض وكوبونات خصم", "تقارير طلبات ومبيعات"] },
 ];
 
 const faqs = [
   { q: "كم يستغرق بناء موقعي؟", a: "غالبًا من أسبوع إلى أسبوعين حسب حجم الموقع والمحتوى. نحدد لك جدولًا واضحًا قبل أن نبدأ، ونطلعك على التقدم أولًا بأول." },
-  { q: "هل أقدر أعدّل موقعي بنفسي بعد الإطلاق؟", a: "نعم. لوحة التحكم تتيح لك متابعة طلبات العملاء وتعديل بيانات التواصل، ونعلّمك عليها بخطوات بسيطة. والتعديلات الكبيرة نسويها لك." },
+  { q: "هل أقدر أعدّل موقعي بنفسي بعد الإطلاق؟", a: "نعم، تقدر تشوف طلبات كل فرع وتعدّل بيانات التواصل بنفسك، ونعلّمك بخطوات بسيطة. والتعديلات الكبيرة نسويها لك." },
   { q: "هل النماذج المعروضة مواقع حقيقية؟", a: "هي نماذج تجريبية كاملة بنيناها لعرض مستوى الشغل: ادخل أي نموذج وجرّب القائمة والسلة والحجز بنفسك. موقعك يُصمم خصيصًا لنشاطك وهويتك." },
   { q: "وش تحتاجون مني للبدء؟", a: "اسم نشاطك وشعارك إن وجد، وصور منتجاتك أو أطباقك، وبيانات التواصل. وإن نقصك شيء نساعدك في تجهيزه." },
   { q: "كيف أعرف السعر؟", a: "أرسل طلبك من النموذج ونرجع لك بعرض سعر واضح حسب احتياجك، بدون التزام. السعر يعتمد على عدد الصفحات والمزايا مثل المتجر أو الحجز." },
@@ -174,17 +231,13 @@ function Header({ onRequest }) {
           {links.map(([href, label]) => (
             <a key={href} href={`/${href}`} onClick={() => setOpen(false)}>{label}</a>
           ))}
-          <Link to="/admin" onClick={() => setOpen(false)}
-            style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--lime)", fontWeight: 800 }}>
-            <ShieldCheck size={17} /> دخول لوحة التحكم
-          </Link>
           <button className="btn btn-primary nav-mobile-cta"
             onClick={() => { setOpen(false); onRequest(""); }}>
             اطلب موقعك <ArrowLeft size={16} />
           </button>
         </nav>
         <span className="header-actions">
-          <button className="btn btn-primary nav-cta" onClick={() => onRequest("")}>
+          <button className="btn btn-primary nav-cta magnetic" onClick={() => onRequest("")} {...magneticHandlers(.22)}>
             اطلب موقعك <ArrowLeft size={16} />
           </button>
           <button className="menu-btn" onClick={() => setOpen(!open)}
@@ -248,7 +301,7 @@ function PackageFinder({ onRequest }) {
               ))}
             </div>
           </div>
-          <div className="finder-result" aria-live="polite">
+          <div className="finder-result tilt" aria-live="polite" {...tiltHandlers(5)}>
             <span>اقتراحنا لك</span>
             <h3>نموذج {activity.demoName} + باقة {goal.plan}</h3>
             <p>جرّب النموذج الحي أولًا، وإذا عجبك ننفذ مثله بهوية نشاطك وبياناتك الحقيقية.</p>
@@ -279,7 +332,7 @@ function PackageFinder({ onRequest }) {
               <li><Check size={17} /> قائمة بصور وأسعار وطلب بضغطة</li>
               <li><Check size={17} /> تقييمات وعناصر ثقة ظاهرة</li>
               <li><Check size={17} /> زر واتساب وحجز ثابت على الجوال</li>
-              <li><Check size={17} /> طلبات منظمة في لوحة تحكمك</li>
+              <li><Check size={17} /> طلبات منظمة، كل طلب محسوب على فرعه</li>
               <li><Check size={17} /> سريع ومتجاوب مع كل الشاشات</li>
             </ul>
           </div>
@@ -324,31 +377,30 @@ export default function Home() {
     <>
       <Header onRequest={request} />
       <main>
-        <section className="hero" id="home">
-          <div className="hero-bg" aria-hidden="true"><i /><i /><i /></div>
+        <section className="hero" id="home" {...heroParallax}>
+          <div className="hero-bg" aria-hidden="true"><i /><i /><i /><i /><i /></div>
           <div className="container hero-grid">
             <div className="hero-copy reveal in">
               <span className="eyebrow"><span className="dot" /> استوديو تصميم مواقع عربي</span>
-              <h1>موقعك القادم<br /><em>يُبهر من أول ثانية.</em></h1>
+              <h1><span className="kinetic-line"><span>موقعك القادم</span></span><span className="kinetic-line"><span><em>يُبهر من أول ثانية.</em></span></span></h1>
               <p>
-                نصمم ونطوّر مواقع ومتاجر فاخرة للمطاعم والمقاهي والمتاجر،
-                بلوحة تحكم خاصة بك وطلبات تصلك مباشرة. جرّب نماذجنا الحية بنفسك قبل أن تطلب.
+نصمم مواقع ومتاجر فاخرة للمطاعم والمقاهي والمتاجر — كل فرع مربوط، وكل طلب محسوب.
               </p>
               <div className="hero-actions">
-                <button className="btn btn-primary btn-lg" onClick={() => request("")}>
+                <button className="btn btn-primary btn-lg magnetic" onClick={() => request("")} {...magneticHandlers()}>
                   اطلب موقعك الآن <ArrowLeft size={19} />
                 </button>
-                <a className="btn btn-ghost btn-lg" href="#gallery">
+                <a className="btn btn-quiet" href="#gallery">
                   <Eye size={19} /> جرّب النماذج الحية
                 </a>
-                <a className="btn btn-whatsapp btn-lg" href={wa} target="_blank" rel="noreferrer">
+                <a className="btn btn-quiet btn-quiet-wa" href={wa} target="_blank" rel="noreferrer">
                   <MessageCircle size={19} /> اطلب عبر واتساب
                 </a>
               </div>
               <ul className="hero-proof">
                 <li><BadgeCheck size={18} /> نماذج تجريبية كاملة تتصفحها الآن</li>
                 <li><Zap size={18} /> إطلاق سريع على رابطك الرسمي</li>
-                <li><ShieldCheck size={18} /> لوحة تحكم وطلبات محمية</li>
+                <li><ShieldCheck size={18} /> بياناتك وطلباتك محمية</li>
               </ul>
             </div>
             <div className="hero-visual reveal in" aria-hidden="true">
@@ -367,8 +419,9 @@ export default function Home() {
                 <img src={demos[3].image} alt={`${demos[3].name} — نموذج موقع من تكوين`} width="392" height="600" loading="lazy" />
                 <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
               </div>
-              <div className="float-chip chip-a"><Sparkles size={16} /> تصميم يليق بعلامتك</div>
-              <div className="float-chip chip-b"><MessageCircle size={16} /> طلب جديد وصل لوحتك</div>
+              <div className="float-chip chip-a"><MessageCircle size={16} /> طلب جديد — محسوب على فرعه</div>
+              <div className="float-chip chip-b"><Building2 size={16} /> كل فرع مربوط، وكل طلب محسوب</div>
+              <div className="float-chip chip-c"><Star size={16} /> تقييمات تبني الثقة</div>
             </div>
           </div>
           <div className="marquee" aria-hidden="true">
@@ -394,7 +447,7 @@ export default function Home() {
             </div>
             <div className="sites-grid">
               {filtered.map((d) => (
-                <article className="site-card reveal" key={d.slug}>
+                <article className="site-card reveal tilt" key={d.slug} {...tiltHandlers(7)}>
                   <div className="site-image">
                     <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" width="800" height="520" />
                     <span className="site-tag">{d.tag}</span>
@@ -426,7 +479,7 @@ export default function Home() {
               desc="من أول فكرة إلى الإطلاق والدعم، فريق واحد يهتم بالتفاصيل كلها." />
             <div className="services-grid">
               {services.map((s) => (
-                <article className="service-card reveal" key={s.title}>
+                <article className="service-card reveal tilt" key={s.title} {...tiltHandlers(6)}>
                   <span className="service-icon"><s.icon size={26} /></span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
@@ -443,7 +496,7 @@ export default function Home() {
               desc="عملية واضحة بلا تعقيد، تعرف فيها وين وصلنا في كل مرحلة." />
             <div className="steps-grid">
               {steps.map((s) => (
-                <article className="step-card reveal" key={s.n}>
+                <article className="step-card reveal tilt" key={s.n} {...tiltHandlers(5)}>
                   <span className="step-num">{s.n}</span>
                   <h3>{s.title}</h3>
                   <p>{s.text}</p>
@@ -456,12 +509,12 @@ export default function Home() {
                 <h3>ليش تكوين؟</h3>
                 <p>
                   لأننا لا نسلّمك قالبًا جاهزًا، بل موقعًا مصممًا لنشاطك،
-                  مع لوحة تحكم تتابع فيها طلبات عملائك بنفسك، ودعم يرد عليك بعد الإطلاق.
+                  وفروعك مربوطة بموقعك: كل فرع مربوط، وكل طلب محسوب، ودعم يرد عليك بعد الإطلاق.
                 </p>
               </div>
               <ul>
                 <li><Check size={18} /> تصميم خاص، لا قوالب مكررة</li>
-                <li><Check size={18} /> طلبات وحجوزات تصل لوحتك مباشرة</li>
+                <li><Check size={18} /> طلبات وحجوزات تصلك مباشرة، محسوبة على فروعها</li>
                 <li><Check size={18} /> سرعة تحميل وتجربة جوال ممتازة</li>
                 <li><Check size={18} /> تعديلات ودعم بعد الإطلاق</li>
               </ul>
@@ -475,7 +528,7 @@ export default function Home() {
               desc="السعر النهائي يعتمد على احتياجك، اطلب عرض سعر ونرجع لك برقم واضح بلا مفاجآت." />
             <div className="plans-grid">
               {plans.map((p) => (
-                <article className={`plan-card reveal ${p.featured ? "featured" : ""}`} key={p.name}>
+                <article className={`plan-card reveal tilt ${p.featured ? "featured" : ""}`} key={p.name} {...tiltHandlers(p.featured ? 8 : 6)}>
                   {p.featured && <span className="plan-badge">الأكثر طلبًا</span>}
                   <h3>{p.name}</h3>
                   <p>{p.desc}</p>
@@ -512,7 +565,7 @@ export default function Home() {
               <span className="eyebrow"><Rocket size={15} /> الخطوة الأولى تبدأ هنا</span>
               <h2>جاهز يشوف عملاؤك موقعًا<br />يليق بطموحك؟</h2>
               <p>أرسل طلبك اليوم، ونرجع لك بخطة وعرض سعر خلال يوم عمل واحد.</p>
-              <button className="btn btn-primary btn-lg" onClick={() => request("")}>
+              <button className="btn btn-primary btn-lg magnetic" onClick={() => request("")} {...magneticHandlers()}>
                 ابدأ مشروعك الآن <ArrowLeft size={19} />
               </button>
             </div>
@@ -532,7 +585,7 @@ export default function Home() {
                   <span><Globe2 size={20} /> مواقع عربية RTL مصممة لعملائك</span>
                 </div>
               </div>
-              <div className="contact-card reveal">
+              <div className="contact-card reveal tilt" {...tiltHandlers(5)}>
                 <span className="eyebrow">طلب سريع</span>
                 <h3>كل فكرة كبيرة تبدأ برسالة.</h3>
                 <p>أربع خانات فقط، وبعدها علينا الباقي: خطة، تصميم، تطوير، وإطلاق.</p>
