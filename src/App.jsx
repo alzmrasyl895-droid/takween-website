@@ -37,6 +37,7 @@ function Admin() {
   const [showPass, setShowPass] = useState(false);
   const [loginStep, setLoginStep] = useState("password"); // password -> email code
   const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState("overview");
   const [requests, setRequests] = useState([]);
@@ -67,7 +68,9 @@ function Admin() {
         setSession(null);
       } else setSession(data.session);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_e, s) => {
+    if (window.location.hash.includes("type=recovery")) setLoginStep("reset");
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "PASSWORD_RECOVERY") { setLoginStep("reset"); setSession(null); return; }
       setSession(sessionVerified(s) ? s : null);
     });
     return () => subscription.unsubscribe();
@@ -142,6 +145,26 @@ function Admin() {
     }
     setCode("");
     setSession(data.session);
+  }
+  async function forgotPassword() {
+    if (!email.trim()) { setNotice("اكتب بريدك أولًا، ثم اضغط نسيت كلمة المرور."); return; }
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      redirectTo: `${window.location.origin}/admin`,
+    });
+    setBusy(false);
+    setNotice(error ? "تعذر إرسال رابط التغيير الآن، حاول بعد دقيقة."
+      : `أرسلنا رابط تغيير كلمة المرور إلى ${email.trim()} — افتحه من بريدك.`);
+  }
+  async function resetPassword(e) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setBusy(false);
+    if (error) { setNotice("تعذر تغيير كلمة المرور. اختر كلمة أطول وحاول من جديد."); return; }
+    await supabase.auth.signOut();
+    setNewPassword(""); setLoginStep("password");
+    setNotice("تم تغيير كلمة مرور اللوحة ✅ سجّل الدخول بالجديدة، وسيصلك كود التأكيد.");
   }
   async function resendCode() {
     setBusy(true);
@@ -286,6 +309,28 @@ function Admin() {
     );
   }
 
+  if (loginStep === "reset") {
+    return (
+      <div className="login-screen">
+        <Brand />
+        <form className="login-card" onSubmit={resetPassword}>
+          <span className="eyebrow">أمان اللوحة</span>
+          <h1>كلمة مرور جديدة</h1>
+          <p>اختر كلمة مرور جديدة للوحة التحكم، لا تشاركها مع أحد ولا تكتبها في المحادثات.</p>
+          <label>كلمة المرور الجديدة
+            <input type="password" value={newPassword} required minLength={8}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="٨ أحرف على الأقل" autoComplete="new-password" dir="ltr" />
+          </label>
+          <button className="btn btn-primary btn-block" disabled={busy || newPassword.length < 8}>
+            {busy ? "جارٍ الحفظ…" : "حفظ كلمة المرور الجديدة"} <ShieldCheck size={17} />
+          </button>
+          {notice && <div className="notice">{notice}</div>}
+        </form>
+      </div>
+    );
+  }
+
   if (!session && loginStep === "code") {
     return (
       <div className="login-screen">
@@ -345,6 +390,10 @@ function Admin() {
             {busy ? "جارٍ الإرسال…" : "إرسال رسالة التأكيد"} <ArrowLeft size={17} />
           </button>
           {notice && <div className="notice">{notice}</div>}
+          <button type="button" className="back-home" onClick={forgotPassword} disabled={busy}
+            style={{ background: "none", border: "none", cursor: "pointer", font: "inherit" }}>
+            نسيت كلمة المرور / أبغى أغيّرها
+          </button>
           <Link className="back-home" to="/">← العودة للموقع</Link>
         </form>
       </div>
