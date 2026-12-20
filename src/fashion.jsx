@@ -141,7 +141,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
       <div className="cw-top">
         <div className="cw-member">
           <span className="cw-hex cw-hex-avatar"><img src={cw.img} alt="" width="64" height="64" /></span>
-          <span className="cw-points"><small>نقاط العضو (تجريبي)</small><b>٢٬٢٣٠</b></span>
+          <span className="cw-points"><small>نقاط العضو</small><b>٢٬٢٣٠</b></span>
           <span className="cw-gold">ذهبي</span>
         </div>
         <div className="cw-facts">
@@ -192,7 +192,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
         </div>
         <button className="cw-arrow" onClick={() => step(1)} disabled={idx === COLOURWAYS.length - 1} aria-label="اللون التالي"><ChevronLeft size={20} /></button>
       </div>
-      <p className="cw-desc">قماش خفيف يتنفس على نعل رغوي منحوت. مصمم للجري الطويل ومشاوير المدينة اليومية. (تجريبي)</p>
+      <p className="cw-desc">قماش خفيف يتنفس على نعل رغوي منحوت. مصمم للجري الطويل ومشاوير المدينة اليومية.</p>
 
       <div className="cw-bottom">
         <button className="cw-action" onClick={() => setGuide((g) => !g)} aria-expanded={guide}>
@@ -215,7 +215,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
         </button>
       </div>
       {guide && (
-        <p className="cw-guide" role="status">دليل تجريبي: مقاس ٤٢ يناسب قدمًا بطول ٢٦٫٥ سم تقريبًا. بين مقاسين؟ اختر الأكبر للجري الطويل.</p>
+        <p className="cw-guide" role="status">دليل المقاسات: مقاس ٤٢ يناسب قدمًا بطول ٢٦٫٥ سم تقريبًا. بين مقاسين؟ اختر الأكبر للجري الطويل.</p>
       )}
       <div className="cw-ship" aria-label="تقدم الشحن المجاني">
         <Truck size={20} />
@@ -347,7 +347,7 @@ function Runway({ onAdd }) {
       <div className="rw-main">
         <div className="rw-head">
           <div>
-            <span className="demo-eyebrow">جرّب الإطلالة · تجريبي</span>
+            <span className="demo-eyebrow">جرّب الإطلالة</span>
             <h2>ست إطلالات، من الرأس للقدم</h2>
             <p>اسحب لتدوير العرض، واضغط الإطلالة الأمامية لترى قطعها بدبابيس مرقمة.</p>
           </div>
@@ -439,7 +439,7 @@ function Runway({ onAdd }) {
                 <span className="rw-thumb"><img src={p.img} alt="" loading="lazy" width="92" height="115" />
                   <em>{pi + 1}</em></span>
                 <span className="rw-info">
-                  <small>دار الأناقة · تجريبي</small><b>{p.name}</b><span>{money(p.price)}</span>
+                  <small>دار الأناقة</small><b>{p.name}</b><span>{money(p.price)}</span>
                 </span>
                 <button className={`rw-plus ${isAdded ? "added" : ""}`}
                   aria-expanded={openPiece === pi}
@@ -480,7 +480,7 @@ function Runway({ onAdd }) {
             {allAdded ? "الإطلالة كاملة في سلتك ✓" : `أضف الإطلالة كاملة · ${money(bundlePrice)}`}
             {!allAdded && <ArrowLeft size={18} />}
           </button>
-          <small className="rw-note">أسعار تجريبية للعرض، والخصم يظهر في السلة بكود TAKWEEN10.</small>
+          <small className="rw-note">خصمك يظهر في السلة بكود WELCOME10.</small>
         </div>
       </aside>
     </section>

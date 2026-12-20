@@ -461,7 +461,7 @@ export default function Home() {
                     <p>{d.desc}</p>
                     <span className="site-argument">✦ {cardArgument[d.category]}</span>
                     <div className="site-actions">
-                      <Link className="btn btn-primary" to={`/demo/${d.slug}`}>
+                      <Link className="btn btn-primary" to={`/demo/${d.slug}`} target="_blank" rel="noreferrer">
                         <Eye size={15} /> جرّب النموذج
                       </Link>
                       <button className="btn btn-ghost"

@@ -2120,3 +2120,13 @@ input,select,textarea{font-size:16px}
 @media(max-width:860px){.wa-float{bottom:158px}.home-wa-float{bottom:96px}}
 
 .menu-tabs-sticky{top:64px}
+
+/* Independent store page: own sticky header, no Takween frame */
+.store-header{position:sticky;top:0;z-index:60;background:var(--d-bg);border-bottom:1px solid color-mix(in srgb,var(--d-accent) 22%,transparent)}
+.store-nav{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:1180px;margin:auto;padding:12px 20px}
+.store-logo{font-family:var(--font-display,inherit);font-weight:800;font-size:21px;color:var(--d-text)}
+.store-nav-links{display:flex;gap:24px;font-size:15px;color:var(--d-muted)}
+.store-nav-links a:hover{color:var(--d-accent)}
+.store-nav-cta{border:1px solid var(--d-accent);color:var(--d-accent);border-radius:999px;padding:8px 16px;font-weight:700}
+.store-nav-cta:hover{background:var(--d-accent);color:#171106}
+@media(max-width:760px){.store-nav-links{display:none}.store-nav-cta{display:none}.store-logo{font-size:18px}}

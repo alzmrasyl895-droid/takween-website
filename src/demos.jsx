@@ -127,12 +127,12 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
         {step === 3 ? (
           <div className="demo-done">
             <CheckCircle2 size={56} />
-            <h4>تم تأكيد طلبك التجريبي يا {form.name || "ضيفنا"}</h4>
-            <p className="order-no">رقم الطلب التجريبي: <b dir="ltr">{orderNo}</b></p>
+            <h4>تم تأكيد طلبك يا {form.name || "ضيفنا"}</h4>
+            <p className="order-no">رقم الطلب: <b dir="ltr">{orderNo}</b></p>
             <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى واتسابك وواتساب العميل فورًا مع تتبع للحالة.</p>
             {(
-              <div className="order-track" aria-label="تتبع حالة الطلب التجريبي">
-                <b>{order && isFoodDemo(demo) ? `${ORDER_TYPES.find((t) => t.id === order.type)?.label} · ${order.branch.name}` : `${form.branch} · ${form.slot}`} (تجريبي)</b>
+              <div className="order-track" aria-label="تتبع حالة الطلب">
+                <b>{order && isFoodDemo(demo) ? `${ORDER_TYPES.find((t) => t.id === order.type)?.label} · ${order.branch.name}` : `${form.branch} · ${form.slot}`}</b>
                 <ol>
                   {(order && isFoodDemo(demo)
                     ? ["استلمنا طلبك", "يجهز الآن في المطبخ", order.type === "delivery" ? "في الطريق إليك" : order.type === "car" ? "جاهز، نوصله لسيارتك" : order.type === "dinein" ? "جاهز على طاولتك" : "جاهز للاستلام"]
@@ -140,12 +140,12 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
                     <li key={label} className={track >= i ? "on" : ""}><span>{track > i ? "✓" : i + 1}</span>{label}</li>
                   ))}
                 </ol>
-                <small>{order && isFoodDemo(demo) ? (order.type === "delivery" ? `الوصول المتوقع: ${order.branch.delivery}` : order.branch.pickup) : `موعدك: ${form.slot} · محسوب على ${form.branch}`} · تتبع تجريبي يتحرك أمامك</small>
+                <small>{order && isFoodDemo(demo) ? (order.type === "delivery" ? `الوصول المتوقع: ${order.branch.delivery}` : order.branch.pickup) : `موعدك: ${form.slot} · محسوب على ${form.branch}`} · تتبع مباشر لحالة طلبك</small>
               </div>
             )}
             <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
-              href={waLink(`مرحبًا تكوين، جرّبت نموذج ${demo.name} وأكملت طلبًا تجريبيًا (${orderNo}) بقيمة ${money(grand)}. أبغى موقع مشابه لنشاطي.`)}>
-              <MessageCircle size={18} /> كلّم تكوين واتساب عن موقع مشابه
+              href={waLink(`مرحبًا ${demo.name}، أكملت طلبًا (${orderNo}) بقيمة ${money(grand)}.`)}>
+              <MessageCircle size={18} /> أكّد طلبك واتساب
             </a>
             <button className="demo-btn demo-btn-ghost" onClick={() => { cart.clear(); close(); }}>متابعة التصفح</button>
           </div>
@@ -185,18 +185,18 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
                 </li>
               ))}
             </ul>
-            <form className="coupon" onSubmit={(e) => { e.preventDefault(); setCouponTried(true); setApplied(coupon.trim().toUpperCase() === "TAKWEEN10"); }}>
-              <label htmlFor="coupon-input"><BadgePercent size={17} /> كود خصم تجريبي: جرّب TAKWEEN10</label>
+            <form className="coupon" onSubmit={(e) => { e.preventDefault(); setCouponTried(true); setApplied(coupon.trim().toUpperCase() === "WELCOME10"); }}>
+              <label htmlFor="coupon-input"><BadgePercent size={17} /> كود خصم: WELCOME10</label>
               <span>
-                <input id="coupon-input" value={coupon} onChange={(e) => { setCoupon(e.target.value); setCouponTried(false); setApplied(false); }} placeholder="TAKWEEN10" dir="ltr" />
+                <input id="coupon-input" value={coupon} onChange={(e) => { setCoupon(e.target.value); setCouponTried(false); setApplied(false); }} placeholder="WELCOME10" dir="ltr" />
                 <button type="submit">تطبيق</button>
               </span>
               {applied && <em>تم خصم 10% بنجاح</em>}
-              {couponTried && !applied && <em className="bad">الكود غير صحيح، جرّب TAKWEEN10</em>}
+              {couponTried && !applied && <em className="bad">الكود غير صحيح، جرّب WELCOME10</em>}
             </form>
             <dl className="cart-summary">
               <div><dt>المجموع الفرعي</dt><dd>{money(cart.total)}</dd></div>
-              {applied && <div className="save"><dt>خصم TAKWEEN10 ‏(10%)</dt><dd>−{money(discount)}</dd></div>}
+              {applied && <div className="save"><dt>خصم WELCOME10 ‏(10%)</dt><dd>−{money(discount)}</dd></div>}
               <div><dt>{isDelivery ? "التوصيل/الشحن" : "الاستلام"}</dt><dd>{delivery === 0 ? (isDelivery ? "مجاني" : "بدون رسوم") : money(delivery)}</dd></div>
               <div className="grand"><dt>الإجمالي شامل الضريبة</dt><dd>{money(grand)}</dd></div>
             </dl>
@@ -221,7 +221,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
               </select>
             </label>
             <fieldset>
-              <legend><CreditCard size={16} /> طريقة الدفع (تجريبية)</legend>
+              <legend><CreditCard size={16} /> طريقة الدفع</legend>
               {["عند الاستلام", "Apple Pay", "مدى / Visa"].map((p) => (
                 <label key={p} className="pay-option">
                   <input type="radio" name="pay" value={p} checked={form.pay === p} onChange={set("pay")} /> {p}
@@ -234,7 +234,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
               <div><dt>التوصيل</dt><dd>{delivery === 0 ? "مجاني" : money(delivery)}</dd></div>
               <div className="grand"><dt>الإجمالي</dt><dd>{money(grand)}</dd></div>
             </dl>
-            <button className="demo-btn demo-btn-accent demo-btn-block" type="submit">تأكيد الطلب التجريبي · {money(grand)}</button>
+            <button className="demo-btn demo-btn-accent demo-btn-block" type="submit">تأكيد الطلب · {money(grand)}</button>
             <button className="demo-btn demo-btn-ghost demo-btn-block" type="button" onClick={() => setStep(1)}>رجوع للسلة</button>
           </form>
         )}
@@ -272,12 +272,12 @@ function QuickView({ item, demo, close, onAdd }) {
         <div className="quick-body">
           {item.badge && <span className="demo-badge">{item.badge}</span>}
           <h3>{item.name}</h3>
-          <p className="rating-line"><Stars value={item.rating} /> <b>{item.rating}</b> ({item.reviews} تقييم تجريبي)</p>
+          <p className="rating-line"><Stars value={item.rating} /> <b>{item.rating}</b> ({item.reviews} تقييم)</p>
           <p>{item.longDesc}</p>
           <div className="tag-row">
             {(item.tags || []).map((t) => <span key={t}>{t === "حار" ? <Flame size={14} /> : t === "خيار خفيف" ? <Leaf size={14} /> : <CheckCircle2 size={14} />}{t}</span>)}
           </div>
-          {item.kcal && <p className="kcal-line"><Flame size={15} /> {item.kcal.toLocaleString("ar-SA")} سعرة حرارية (تجريبي)</p>}
+          {item.kcal && <p className="kcal-line"><Flame size={15} /> {item.kcal.toLocaleString("ar-SA")} سعرة حرارية</p>}
           {food ? (
             <div className="customize">
               <div className="field-block"><span>الحجم</span>
@@ -330,7 +330,7 @@ function QuickView({ item, demo, close, onAdd }) {
             }}>
             <ShoppingBag size={18} /> أضف {qty} إلى {demo.type === "shop" ? "السلة" : "الطلب"} · {money(unitPrice * qty)}
           </button>
-          <p className="demo-note"><Truck size={15} /> توصيل/شحن مجاني فوق {money(demo.freeAbove)} · إرجاع خلال 14 يومًا (تجريبي)</p>
+          <p className="demo-note"><Truck size={15} /> توصيل/شحن مجاني فوق {money(demo.freeAbove)} · إرجاع خلال 14 يومًا</p>
         </div>
       </div>
     </div>
@@ -365,10 +365,10 @@ const identityOf = (demo) => IDENTITY[demo.slug] || { mood:"fine", line:demo.tag
 
 function AnnounceBar({ demo }) {
   const id = identityOf(demo);
-  const items = [id.line, `توصيل مجاني فوق ${money(demo.freeAbove)}`, demo.hours, demo.location, "محتوى تجريبي للعرض"];
+  const items = [id.line, `توصيل مجاني فوق ${money(demo.freeAbove)}`, demo.hours, demo.location, "اطلب أونلاين بضغطة"];
   const row = [...items, ...items];
   return (
-    <div className="demo-announce" aria-label="إعلانات النموذج">
+    <div className="demo-announce" aria-label="عروض المتجر">
       <div className="demo-announce-track">
         {row.map((t, i) => <span key={i}>{t}<i aria-hidden="true">✦</i></span>)}
       </div>
@@ -389,22 +389,6 @@ function SectionCta({ demo }) {
   );
 }
 
-function DemoTopBar({ demo }) {
-  return (
-    <div className="demo-topbar">
-      <span><Sparkles size={16} /> هذا نموذج تجريبي من <b>تكوين TAKWEEN</b> — الأسعار والطلبات للعرض فقط</span>
-      <span className="demo-topbar-actions">
-        <Link to="/#gallery" className="demo-topbar-link">كل النماذج</Link>
-        <a className="demo-topbar-link" target="_blank" rel="noreferrer"
-          href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} وأبغى موقع مشابه.`)}>واتساب</a>
-        <Link to={`/?request=${encodeURIComponent(demo.category + " — مثل " + demo.name)}`} className="demo-topbar-cta">
-          أريد موقعًا مشابهًا <ArrowLeft size={15} />
-        </Link>
-      </span>
-    </div>
-  );
-}
-
 function OfferCountdown() {
   const [left, setLeft] = useState("");
   useEffect(() => {
@@ -416,9 +400,33 @@ function OfferCountdown() {
     };
     tick(); const id = setInterval(tick, 1000); return () => clearInterval(id);
   }, []);
-  return <span className="offer-count" dir="ltr" aria-label="الوقت المتبقي على عرض اليوم التجريبي">{left}</span>;
+  return <span className="offer-count" dir="ltr" aria-label="الوقت المتبقي على عرض اليوم">{left}</span>;
 }
 const stockLeft = (item) => 3 + (item.name.length * 7 + item.reviews) % 9;
+
+function StoreHeader({ demo, cartCount, onCart }) {
+  const reserve = demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service";
+  return (
+    <div className="store-header">
+      <nav className="store-nav" aria-label="تنقل المتجر">
+        <span className="store-logo">{demo.name}</span>
+        <span className="store-nav-links">
+          <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : demo.type === "service" ? "الخدمات" : "القائمة"}</a>
+          <a href="#demo-reviews">التقييمات</a>
+          <a href="#demo-about">قصتنا</a>
+          <a href="#demo-visit">زرنا</a>
+        </span>
+        <a className="store-nav-cta" href={(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "#demo-reserve" : "#demo-menu"}>
+          {(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "احجز" : identityOf(demo).cta}
+        </a>
+        <button className="demo-cart-btn" onClick={onCart} aria-label="فتح السلة">
+          <ShoppingBag size={19} /> <span>{demo.type === "shop" ? "السلة" : "طلبي"}</span>
+          {cartCount > 0 && <em>{cartCount}</em>}
+        </button>
+      </nav>
+    </div>
+  );
+}
 
 function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
   const all = demo.type === "shop" ? demo.products : demo.menu.flatMap((x) => x.items);
@@ -444,7 +452,7 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
       <div className="hero-floats" aria-hidden="true">
         <div className="glass-card float-rating">
           <Stars value={demo.rating} size={16} />
-          <b>{demo.rating}</b><span>تقييم تجريبي</span>
+          <b>{demo.rating}</b><span>تقييم العملاء</span>
         </div>
         <div className="glass-card float-delivery">
           <Truck size={20} /><b>توصيل سريع</b><span>مجاني فوق {money(demo.freeAbove)}</span>
@@ -453,39 +461,23 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
           <Flame size={20} /><b>الأكثر طلبًا</b><span>{best.name}</span>
         </div>}
       </div>
-      <nav className="demo-nav" aria-label="تنقل النموذج">
-        <span className="demo-logo">{demo.name}</span>
-        <span className="demo-nav-links">
-          <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : demo.type === "service" ? "الخدمات" : "القائمة"}</a>
-          <a href="#demo-reviews">التقييمات</a>
-          <a href="#demo-about">قصتنا</a>
-          <a href="#demo-visit">زرنا</a>
-        </span>
-        <a className="demo-nav-cta" href={(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "#demo-reserve" : "#demo-menu"}>
-          {(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "احجز" : identityOf(demo).cta}
-        </a>
-        <button className="demo-cart-btn" onClick={onCart} aria-label="فتح السلة">
-          <ShoppingBag size={19} /> <span>{demo.type === "shop" ? "السلة" : "طلبي"}</span>
-          {cartCount > 0 && <em>{cartCount}</em>}
-        </button>
-      </nav>
       <div className="demo-hero-copy">
-        <span className="demo-eyebrow">{identityOf(demo).line} · نموذج تجريبي</span>
+        <span className="demo-eyebrow">{identityOf(demo).line}</span>
         <p className="demo-hero-meta"><MapPin size={15} /> {demo.location} <i aria-hidden="true">·</i> <Clock size={15} /> {demo.hours}</p>
         <h1>{demo.heroTitle}</h1>
         <p>{demo.heroText}</p>
         <p className="rating-line hero-rating">
           <Stars value={demo.rating} size={18} /> <b>{demo.rating}</b>
-          <span>من {demo.reviewsCount.toLocaleString("ar-SA")} تقييم (محتوى تجريبي)</span>
+          <span>من {demo.reviewsCount.toLocaleString("ar-SA")} تقييم</span>
         </p>
-        {demo.offer && <p className="offer-pill"><BadgePercent size={17} /> {demo.offer} <span className="offer-today">عرض اليوم التجريبي ينتهي خلال <OfferCountdown /></span></p>}
+        {demo.offer && <p className="offer-pill"><BadgePercent size={17} /> {demo.offer} <span className="offer-today">عرض اليوم ينتهي خلال <OfferCountdown /></span></p>}
         {best && (
           <div className="hero-best">
             {best.img && <img src={best.img} alt={best.name} width="84" height="84" loading="lazy" />}
             <div>
-              <span><Flame size={15} /> الأكثر طلبًا اليوم (تجريبي)</span>
+              <span><Flame size={15} /> الأكثر طلبًا اليوم</span>
               <b>{best.name}</b>
-              <small>{best.reviews.toLocaleString("ar-SA")} طلب تجريبي · <Stars value={best.rating} size={13} /> {best.rating}</small>
+              <small>{best.reviews.toLocaleString("ar-SA")} طلب · <Stars value={best.rating} size={13} /> {best.rating}</small>
             </div>
             <div className="hero-best-buy">
               <b>{money(best.price)}{best.oldPrice && <s>{money(best.oldPrice)}</s>}</b>
@@ -513,23 +505,23 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
 // MotionSites-inspired signature: one memorable motion idea + one hard
 // argument per category (style inspired, no copied assets/prompts).
 const SIGNATURE = {
-  "مطعم": { motion:"stack", eyebrow:"طبقة فوق طبقة", title:"عميلك يبني وجبته… ويطلب بدون ما يراسلك",
-    text:"يختار، يخصّص الحجم والحرارة والإضافات، يشوف السعر النهائي، ويتتبع طلبه من أقرب فرع. كل طلب محسوب على فرعه.",
+  "مطعم": { motion:"stack", eyebrow:"طبقة فوق طبقة", title:"ابنِ وجبتك طبقة فوق طبقة… واطلب بضغطة",
+    text:"اختر وخصّص الحجم والحرارة والإضافات، شوف السعر النهائي، وتتبع طلبك من أقرب فرع إليك.",
     steps:["اختر وجبتك","خصّصها على ذوقك","تتبّعها حتى بابك"], cta:"ابدأ طلبك" },
   "كافيه": { motion:"spiral", eyebrow:"دوّامة القهوة", title:"كوبك يدور… وركنك ينتظرك",
-    text:"يطلب مسبقًا، يختار حليبه وسكره، ويحجز ركنه ووقته. يوصل يلقى كل شي جاهز، بدون طابور وبدون انتظار رد.",
+    text:"اطلب مسبقًا، اختر حليبك وسكرك، واحجز ركنك ووقتك. توصل تلقى كل شي جاهز، بدون طابور.",
     steps:["اختر مشروبك","اضبطه على ذوقك","احجز ركنك"], cta:"اطلب قهوتك" },
   "مخبز": { motion:"rooms", eyebrow:"جولة المخبز", title:"من الفرن… إلى صندوقك وهو دافئ",
-    text:"يشوف مخبوزات اليوم، يطلب قبل ما تخلص، ويختار موعد الاستلام والتغليف. طلب الصباح يجهز قبل ما يوصل.",
+    text:"شوف مخبوزات اليوم، اطلب قبل ما تخلص، واختر موعد الاستلام والتغليف.",
     steps:["شوف فرن اليوم","املأ صندوقك","استلم وهو دافئ"], cta:"اطلب مخبوزاتك" },
-  "ملابس": { motion:"look", eyebrow:"اشترِ الطقم كامل", title:"ما يشتري قطعة… يشتري الإطلالة",
-    text:"يشوف القطع متناسقة بأسعارها، يختار مقاسه، ويضيف الطقم كامل بضغطة. إرجاع واضح وشحن مجاني فوق الحد.",
+  "ملابس": { motion:"look", eyebrow:"اشترِ الطقم كامل", title:"لا تشترِ قطعة… اشترِ الإطلالة",
+    text:"شوف القطع متناسقة بأسعارها، اختر مقاسك، وأضف الطقم كامل بضغطة.",
     steps:["شوف الإطلالة","اختر مقاسك","أضف الطقم كامل"], cta:"تسوّق الإطلالة", set:true },
-  "بقالة": { motion:"route", eyebrow:"مقاضي على الطريق", title:"مقاضي الأسبوع… بدون ما يطلع من بيته",
-    text:"يبحث ويفلتر، يختار البديل عند النفاد، ويحدد موعد التوصيل من أقرب فرع. السعر النهائي ظاهر من أول لحظة.",
+  "بقالة": { motion:"route", eyebrow:"مقاضي على الطريق", title:"مقاضي الأسبوع… بدون ما تطلع من بيتك",
+    text:"ابحث وفلتر، اختر البديل عند النفاد، وحدد موعد التوصيل من أقرب فرع. السعر النهائي ظاهر من أول لحظة.",
     steps:["اجمع مقاضيك","اختر البديل والموعد","توصل طازجة لبابك"], cta:"ابدأ مقاضيك", set:true },
-  "ورود": { motion:"bloom", eyebrow:"باقة تُنسَّق قدامه", title:"هديته توصل اليوم… وبطاقته باسمه",
-    text:"يختار الباقة وحجمها، يضيف بطاقة الإهداء، ويحدد موعد التوصيل. مناسبة ما تنتظر، وطلبها ما ياخذ دقيقة.",
+  "ورود": { motion:"bloom", eyebrow:"باقة تُنسَّق قدامه", title:"هديتك توصل اليوم… وبطاقتك باسمك",
+    text:"اختر الباقة وحجمها، أضف بطاقة الإهداء، وحدد موعد التوصيل. مناسبتك ما تنتظر.",
     steps:["اختر باقتك","أضف بطاقة الإهداء","توصل اليوم"], cta:"أهدِ الآن", set:true },
 };
 function Signature({ demo, onAdd }) {
@@ -556,7 +548,7 @@ function Signature({ demo, onAdd }) {
         <b className="sig-badge">{sig.steps[step]}</b>
       </div>
       <div className="sig-copy">
-        <span className="demo-eyebrow"><Sparkles size={15} /> {sig.eyebrow} · تجريبي</span>
+        <span className="demo-eyebrow"><Sparkles size={15} /> {sig.eyebrow}</span>
         <h2>{sig.title}</h2>
         <p>{sig.text}</p>
         <ol className="sig-steps">
@@ -601,7 +593,7 @@ function ItemCard({ item, demo, onAdd, onQuick }) {
           <img src={item.img} alt={item.name} loading="lazy" width="640" height="420" />
           {item.badge && <span className="demo-badge demo-badge-float">{item.badge}</span>}
           {item.oldPrice && <span className="discount-badge">وفّر {Math.round((1 - item.price / item.oldPrice) * 100)}%</span>}
-          <span className="stock-badge">بقي {stockLeft(item)} فقط · تجريبي</span>
+          <span className="stock-badge">بقي {stockLeft(item)} فقط</span>
         </button>
       )}
       <div className="demo-dish-body">
@@ -669,7 +661,7 @@ function OrderBar({ order, setOrder }) {
           {BRANCHES.map((b) => <option key={b.name} value={b.name}>{b.name} — {b.area}</option>)}
         </select>
       </label>
-      <p className="order-eta"><Clock size={16} /> {eta} <small>· فروع وأوقات تجريبية</small></p>
+      <p className="order-eta"><Clock size={16} /> {eta} <small>· اختر الأقرب إليك</small></p>
     </section>
   );
 }
@@ -689,7 +681,7 @@ function FoodMenu({ demo, onAdd, onQuick }) {
       <div className="demo-section-head">
         <span className="demo-eyebrow">{demo.type === "service" ? "الخدمات والأسعار" : "القائمة"}</span>
         <h2>{demo.type === "service" ? "خدمات واضحة بأسعارها، احجز بضغطة" : "قائمة حقيقية، لا ملف PDF"}</h2>
-        <p>صور وأسعار ووصف واضح، وطلب بضغطة واحدة من جوالك. الأسعار تجريبية لعرض التجربة.</p>
+        <p>صور وأسعار ووصف واضح، وطلب بضغطة واحدة من جوالك. اختر وخصّص واطلب بضغطة.</p>
       </div>
       <div className="shop-tools">
         <label className="search-box">
@@ -746,7 +738,7 @@ function ShopGrid({ demo, onAdd, onQuick }) {
       <div className="demo-section-head">
         <span className="demo-eyebrow">المنتجات</span>
         <h2>تشكيلة {demo.name}</h2>
-        <p>ابحث وفلتر ورتّب، وافتح العرض السريع لأي منتج. الأسعار تجريبية والسلة تعمل فعليًا.</p>
+        <p>ابحث وفلتر ورتّب، وافتح العرض السريع لأي منتج. السلة تعمل فعليًا من أول ضغطة.</p>
       </div>
       <div className="shop-tools">
         <label className="search-box">
@@ -805,7 +797,7 @@ function Reservation({ demo }) {
       {step === 3 ? (
         <div className="demo-done demo-done-card">
           <CheckCircle2 size={56} />
-          <h4>تم تأكيد حجزك التجريبي يا {form.name || "ضيفنا"}</h4>
+          <h4>تم تأكيد حجزك يا {form.name || "ضيفنا"}</h4>
           <div className="reserve-ticket">
             <span>الضيوف<b>{form.guests}</b></span>
             <span>التاريخ<b>{form.date || "اليوم"}</b></span>
@@ -855,7 +847,7 @@ function Reservation({ demo }) {
           <p className="reserve-summary">
             {form.guests} ضيوف · {form.date || "اليوم"} · الساعة {form.time} — تأكيد فوري وتذكير قبل الموعد.
           </p>
-          <button className="demo-btn demo-btn-accent demo-btn-block" type="submit">تأكيد الحجز التجريبي</button>
+          <button className="demo-btn demo-btn-accent demo-btn-block" type="submit">تأكيد الحجز</button>
           <button className="demo-btn demo-btn-ghost demo-btn-block" type="button" onClick={() => setStep(1)}>رجوع للموعد</button>
         </form>
       )}
@@ -869,14 +861,14 @@ function Reviews({ demo }) {
       <div className="demo-section-head">
         <span className="demo-eyebrow"><Star size={15} /> آراء الزبائن</span>
         <h2>{demo.rating} من 5 — {demo.reviewsCount.toLocaleString("ar-SA")} تقييم</h2>
-        <p>محتوى تجريبي يعرض مكان التقييمات الحقيقية في موقعك، لأن العميل يثق بآراء غيره قبل الشراء.</p>
+        <p>آراء عملائنا كما هي، لأن ثقتك تبدأ من تجربة غيرك.</p>
       </div>
       <div className="reviews-grid">
         {demo.reviews.map((r) => (
           <blockquote className="review-card" key={r.name}>
             <Stars value={r.stars} />
             <p>“{r.text}”</p>
-            <footer><b>{r.name}</b><span>زبون موثّق · تقييم تجريبي</span></footer>
+            <footer><b>{r.name}</b><span>عميل موثّق</span></footer>
           </blockquote>
         ))}
       </div>
@@ -937,12 +929,12 @@ export default function DemoPage() {
   }, [slug]);
   useEffect(() => {
     window.scrollTo(0, 0);
-    document.title = demo ? `${demo.name} — نموذج تجريبي من تكوين` : "نموذج غير موجود | تكوين";
+    document.title = demo ? `${demo.name} | ${demo.tag}` : "نموذج غير موجود | تكوين";
     const setMeta = (sel, val) => { const el = document.querySelector(sel); if (el && val) el.setAttribute("content", val); };
     const canon = document.querySelector('link[rel="canonical"]');
     if (demo) {
-      setMeta('meta[name="description"]', `${demo.name} — نموذج ${demo.category} تجريبي من تكوين: جرّب التصفح والسلة والحجز بنفسك.`);
-      setMeta('meta[property="og:title"]', `${demo.name} — نموذج تجريبي من تكوين`);
+      setMeta('meta[name="description"]', `${demo.name} — ${demo.desc}`);
+      setMeta('meta[property="og:title"]', `${demo.name} | ${demo.tag}`);
       setMeta('meta[property="og:url"]', `https://takween-website-murex.vercel.app/demo/${demo.slug}`);
       if (canon) canon.setAttribute("href", `https://takween-website-murex.vercel.app/demo/${demo.slug}`);
     }
@@ -967,8 +959,8 @@ export default function DemoPage() {
   const isReserve = demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service";
   return (
     <div className={`demo demo--${demo.slug} mood-${identityOf(demo).mood}`} style={style}>
-      <DemoTopBar demo={demo} />
       <AnnounceBar demo={demo} />
+      <StoreHeader demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} />
       <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
       <TrustBar demo={demo} />
       {isFoodDemo(demo) && <OrderBar order={order} setOrder={setOrder} />}
@@ -987,12 +979,12 @@ export default function DemoPage() {
       <section className="demo-section demo-about" id="demo-about">
         <div>
           <span className="demo-eyebrow">قصتنا</span>
-          <h2>تجربة مصممة لتُشبه علامتك</h2>
-          <p>{demo.desc} في موقعك الفعلي يحكي هذا القسم قصتك بصورك الحقيقية وفريقك، لأن العميل يشتري من علامة يعرفها ويثق بها، لا من صفحة بلا وجه.</p>
+          <h2>حكاية {demo.name}</h2>
+          <p>{demo.desc} نصنع تجربتك بعناية من أول زيارة حتى يصلك طلبك، ونحافظ على الجودة التي عرفتنا بها.</p>
           <ul className="demo-features demo-features-dark">
-            <li><ShieldCheck size={17} /> طلبات وحجوزات تصلك فورًا</li>
-            <li><Truck size={17} /> ربط واتساب وتوصيل حسب نشاطك</li>
-            <li><Sparkles size={17} /> تصميم سريع ومتجاوب مع الجوال</li>
+            <li><ShieldCheck size={17} /> جودة ثابتة في كل طلب</li>
+            <li><Truck size={17} /> توصيل سريع من أقرب فرع</li>
+            <li><Sparkles size={17} /> خدمة تليق بذوقك</li>
           </ul>
         </div>
         <img src={demo.image} alt={demo.name} loading="lazy" width="900" height="700" />
@@ -1008,41 +1000,21 @@ export default function DemoPage() {
               href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(demo.location)}`}>
               <MapPin size={17} /> افتح الموقع في الخرائط
             </a>
-            <Link className="demo-btn demo-btn-accent"
-              to={`/?request=${encodeURIComponent(demo.category + " — مثل " + demo.name)}`}>
-              أريد موقعًا مثل هذا من تكوين <ArrowLeft size={16} />
-            </Link>
             <a className="demo-btn demo-btn-ghost" target="_blank" rel="noreferrer"
-              href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} (${demo.tag}) وأبغى موقع مشابه لنشاطي.`)}>
+              href={waLink(`مرحبًا ${demo.name}، أبغى أطلب من عندكم.`)}>
               <MessageCircle size={17} /> اطلب عبر واتساب
             </a>
           </div>
         </div>
-      </section>
-      <section className="demo-section demo-final-cta">
-        <span className="demo-eyebrow"><Sparkles size={15} /> من تكوين TAKWEEN</span>
-        <h2>عجبك نموذج {demo.name}؟ نسوّي لك مثله</h2>
-        <p>نفس التجربة بهوية نشاطك وصورك وأسعارك: عميلك يشوف ويطلب ويحجز بضغطة، وكل طلب يصلك محسوبًا على فرعه. جرّبت بنفسك، والحين دور نشاطك.</p>
-        <div className="visit-actions">
-          <a className="demo-btn demo-btn-accent demo-btn-big" target="_blank" rel="noreferrer"
-            href={waLink(`مرحبًا تكوين، عجبني نموذج ${demo.name} (${demo.tag}) وأبغى موقع مثله لنشاطي.`)}>
-            <MessageCircle size={19} /> اطلب موقعك عبر واتساب
-          </a>
-          <Link className="demo-btn demo-btn-ghost demo-btn-big"
-            to={`/?request=${encodeURIComponent(demo.category + " — مثل " + demo.name)}`}>
-            عبّئ نموذج الطلب <ArrowLeft size={17} />
-          </Link>
-        </div>
-        <small>رد سريع · بدون التزام · الأسعار والطلبات في هذا النموذج تجريبية للعرض</small>
       </section>
       <footer className="demo-footer-full">
         <div className="demo-footer-grid">
           <div>
             <b className="demo-logo">{demo.name}</b>
             <p>{demo.desc}</p>
-            <p className="rating-line"><Stars value={demo.rating} /> {demo.rating} ({demo.reviewsCount.toLocaleString("ar-SA")} تقييم تجريبي)</p>
+            <p className="rating-line"><Stars value={demo.rating} /> {demo.rating} ({demo.reviewsCount.toLocaleString("ar-SA")} تقييم)</p>
           </div>
-          <nav aria-label="روابط النموذج">
+          <nav aria-label="روابط المتجر">
             <b>تصفح</b>
             <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : demo.type === "service" ? "الخدمات" : "القائمة"}</a>
             <a href="#demo-reviews">التقييمات</a>
@@ -1050,7 +1022,7 @@ export default function DemoPage() {
             <a href="#demo-visit">الموقع والساعات</a>
           </nav>
           <div>
-            <b>الدفع والتوصيل (تجريبي)</b>
+            <b>الدفع والتوصيل</b>
             <span>الدفع عند الاستلام · مدى · Apple Pay</span>
             <span>شحن/توصيل مجاني فوق {money(demo.freeAbove)}</span>
             <span>{demo.type === "shop" ? "إرجاع واستبدال خلال 14 يومًا" : "طلبك يُحضَّر طازجًا عند تأكيده"}</span>
@@ -1060,13 +1032,13 @@ export default function DemoPage() {
             <span>{demo.location}</span>
             <span>{demo.hours}</span>
             <a className="footer-wa" target="_blank" rel="noreferrer"
-              href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} وأبغى موقع مشابه لنشاطي.`)}>
-              <MessageCircle size={16} /> اطلب موقعًا مشابهًا عبر واتساب
+              href={waLink(`مرحبًا ${demo.name}، أبغى أطلب من عندكم.`)}>
+              <MessageCircle size={16} /> تواصل واتساب
             </a>
           </div>
         </div>
         <div className="demo-footer-bottom">
-          <span>© {new Date().getFullYear()} {demo.name} — نموذج تجريبي، الأسعار والطلبات للعرض</span>
+          <span>© {new Date().getFullYear()} {demo.name} · نسخة عرض، الأسعار والطلبات تجريبية</span>
           <Link to="/">صُنع بواسطة تكوين TAKWEEN</Link>
         </div>
       </footer>
@@ -1089,8 +1061,8 @@ export default function DemoPage() {
         </button>
       </div>
       <a className="wa-float" target="_blank" rel="noreferrer"
-        aria-label="تواصل مع تكوين عبر واتساب عن هذا النموذج"
-        href={waLink(`مرحبًا تكوين، شفت نموذج ${demo.name} وأبغى موقع مشابه لنشاطي.`)}>
+        aria-label="تواصل مع المتجر عبر واتساب"
+        href={waLink(`مرحبًا ${demo.name}، أبغى أطلب من عندكم.`)}>
         <MessageCircle size={27} />
       </a>
       {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
