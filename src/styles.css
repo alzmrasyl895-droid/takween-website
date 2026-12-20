@@ -2574,3 +2574,21 @@ input,select,textarea,
   .ai-fab{bottom:calc(70px + env(safe-area-inset-bottom))}
   .ai-chat{bottom:calc(126px + env(safe-area-inset-bottom));height:min(520px,calc(100dvh - 150px))}
 }
+
+/* mobile full-audit polish 2026-12-20: no overlap, no crowding */
+@media(max-width:760px){
+  .float-chip{display:none!important}
+  .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .hero-actions .btn-primary{grid-column:1/-1}
+  .hero-actions .btn{min-height:50px;padding:12px 10px;font-size:15px;justify-content:center;white-space:nowrap}
+  .cta-actions{grid-template-columns:1fr 1fr}
+  .cta-actions .btn-primary{grid-column:auto}
+  .ghost-word{opacity:.35;font-size:22vw}
+  .section{overflow:hidden}
+  .hero{overflow:hidden}
+}
+@media(max-width:760px){
+  .toast{bottom:calc(208px + env(safe-area-inset-bottom))}
+  .install-bar{bottom:calc(134px + env(safe-area-inset-bottom))}
+  .ai-chat{bottom:calc(132px + env(safe-area-inset-bottom))}
+}
