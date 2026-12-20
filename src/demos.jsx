@@ -968,14 +968,14 @@ export default function DemoPage() {
         ? <FashionShowcase demo={demo} cartTotal={cart.total} onAdd={addAndNotify} />
         : <Signature demo={demo} onAdd={addAndNotify} />}
       <BestSellers demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
-      <SectionCta demo={demo} />
       {demo.type === "shop"
         ? <ShopGrid demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
         : <FoodMenu demo={demo} onAdd={addAndNotify} onQuick={setQuick} />}
-      {isReserve && <Reservation demo={demo} />}
-      <SectionCta demo={demo} />
-      <Reviews demo={demo} />
-      <SectionCta demo={demo} />
+      <div className={`demo-pair${isReserve ? "" : " demo-pair-single"}`}>
+        {isReserve && <Reservation demo={demo} />}
+        <Reviews demo={demo} />
+      </div>
+      <div className="demo-pair">
       <section className="demo-section demo-about" id="demo-about">
         <div>
           <span className="demo-eyebrow">قصتنا</span>
@@ -990,6 +990,7 @@ export default function DemoPage() {
         <img src={demo.image} alt={demo.name} loading="lazy" width="900" height="700" />
       </section>
       <DemoFaq demo={demo} />
+      </div>
       <section className="demo-section demo-visit" id="demo-visit">
         <div className="demo-visit-card">
           <h2>زرنا أو اطلب أونلاين</h2>
