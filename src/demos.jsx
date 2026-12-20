@@ -7,6 +7,7 @@ import {
   Bike, Car, Store, Trash2, Truck, UtensilsCrossed, X,
 } from "lucide-react";
 import { demoBySlug, waLink } from "./data.js";
+import FashionShowcase from "./fashion.jsx";
 
 const money = (n) => `${Math.round(n)} ر.س`;
 // Brand-style ordering (بيت الشاورما/البيك pattern): order type + nearest branch.
@@ -957,7 +958,9 @@ export default function DemoPage() {
       <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
       <TrustBar demo={demo} />
       {isFoodDemo(demo) && <OrderBar order={order} setOrder={setOrder} />}
-      <Signature demo={demo} onAdd={addAndNotify} />
+      {demo.slug === "dar-anaqa"
+        ? <FashionShowcase demo={demo} cartTotal={cart.total} onAdd={addAndNotify} />
+        : <Signature demo={demo} onAdd={addAndNotify} />}
       <BestSellers demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
       <SectionCta demo={demo} />
       {demo.type === "shop"
