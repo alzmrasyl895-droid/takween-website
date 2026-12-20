@@ -296,6 +296,8 @@ const motionCats = [
   { id: "flowers", title: "محل ورود", text: "ينسّق باقته وبطاقة إهدائه وتوصل اليوم",
     demo: "/demo/ward-wa-hadaya", action: "جرّب نموذج محل ورود" },
 ];
+const cardArgument = { "مطعم":"يبني وجبته ويتتبعها", "كافيه":"يطلب ويحجز ركنه", "مخبز":"يطلب قبل ما يخلص الفرن",
+  "ملابس":"يشتري الإطلالة كاملة", "بقالة":"مقاضيه توصل بموعدها", "ورود":"هديته توصل اليوم" };
 function MotionShowcase({ onRequest }) {
   return (
     <section className="section motion-section" id="motion">
@@ -454,6 +456,7 @@ export default function Home() {
                   <div className="site-info">
                     <h3>{d.name}</h3>
                     <p>{d.desc}</p>
+                    <span className="site-argument">✦ {cardArgument[d.category]}</span>
                     <div className="site-actions">
                       <Link className="btn btn-primary" to={`/demo/${d.slug}`}>
                         <Eye size={15} /> جرّب النموذج

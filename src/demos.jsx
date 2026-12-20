@@ -500,6 +500,70 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
   );
 }
 
+// MotionSites-inspired signature: one memorable motion idea + one hard
+// argument per category (style inspired, no copied assets/prompts).
+const SIGNATURE = {
+  "مطعم": { motion:"stack", eyebrow:"طبقة فوق طبقة", title:"عميلك يبني وجبته… ويطلب بدون ما يراسلك",
+    text:"يختار، يخصّص الحجم والحرارة والإضافات، يشوف السعر النهائي، ويتتبع طلبه من أقرب فرع. كل طلب محسوب على فرعه.",
+    steps:["اختر وجبتك","خصّصها على ذوقك","تتبّعها حتى بابك"], cta:"ابدأ طلبك" },
+  "كافيه": { motion:"spiral", eyebrow:"دوّامة القهوة", title:"كوبك يدور… وركنك ينتظرك",
+    text:"يطلب مسبقًا، يختار حليبه وسكره، ويحجز ركنه ووقته. يوصل يلقى كل شي جاهز، بدون طابور وبدون انتظار رد.",
+    steps:["اختر مشروبك","اضبطه على ذوقك","احجز ركنك"], cta:"اطلب قهوتك" },
+  "مخبز": { motion:"rooms", eyebrow:"جولة المخبز", title:"من الفرن… إلى صندوقك وهو دافئ",
+    text:"يشوف مخبوزات اليوم، يطلب قبل ما تخلص، ويختار موعد الاستلام والتغليف. طلب الصباح يجهز قبل ما يوصل.",
+    steps:["شوف فرن اليوم","املأ صندوقك","استلم وهو دافئ"], cta:"اطلب مخبوزاتك" },
+  "ملابس": { motion:"look", eyebrow:"اشترِ الطقم كامل", title:"ما يشتري قطعة… يشتري الإطلالة",
+    text:"يشوف القطع متناسقة بأسعارها، يختار مقاسه، ويضيف الطقم كامل بضغطة. إرجاع واضح وشحن مجاني فوق الحد.",
+    steps:["شوف الإطلالة","اختر مقاسك","أضف الطقم كامل"], cta:"تسوّق الإطلالة", set:true },
+  "بقالة": { motion:"route", eyebrow:"مقاضي على الطريق", title:"مقاضي الأسبوع… بدون ما يطلع من بيته",
+    text:"يبحث ويفلتر، يختار البديل عند النفاد، ويحدد موعد التوصيل من أقرب فرع. السعر النهائي ظاهر من أول لحظة.",
+    steps:["اجمع مقاضيك","اختر البديل والموعد","توصل طازجة لبابك"], cta:"ابدأ مقاضيك", set:true },
+  "ورود": { motion:"bloom", eyebrow:"باقة تُنسَّق قدامه", title:"هديته توصل اليوم… وبطاقته باسمه",
+    text:"يختار الباقة وحجمها، يضيف بطاقة الإهداء، ويحدد موعد التوصيل. مناسبة ما تنتظر، وطلبها ما ياخذ دقيقة.",
+    steps:["اختر باقتك","أضف بطاقة الإهداء","توصل اليوم"], cta:"أهدِ الآن", set:true },
+};
+function Signature({ demo, onAdd }) {
+  const sig = SIGNATURE[demo.category];
+  const [step, setStep] = useState(0);
+  if (!sig) return null;
+  const all = demo.type === "shop" ? demo.products : demo.menu.flatMap((x) => x.items);
+  const picks = [...all].sort((a, b) => b.reviews - a.reviews).slice(0, 3);
+  const setTotal = picks.reduce((sum, x) => sum + x.price, 0);
+  return (
+    <section className={`signature sig-${sig.motion}`} aria-label={`تجربة ${demo.category} المميزة`}>
+      <div className="sig-visual" aria-hidden="true">
+        <span className="sig-ring" /><span className="sig-ring sig-ring2" />
+        {picks.map((x, i) => x.img && (
+          <img key={x.name} src={x.img} alt="" loading="lazy" width="220" height="220"
+            className={`sig-card sig-card-${i} ${step === i ? "on" : ""}`} />
+        ))}
+        <b className="sig-badge">{sig.steps[step]}</b>
+      </div>
+      <div className="sig-copy">
+        <span className="demo-eyebrow"><Sparkles size={15} /> {sig.eyebrow} · تجريبي</span>
+        <h2>{sig.title}</h2>
+        <p>{sig.text}</p>
+        <ol className="sig-steps">
+          {sig.steps.map((t, i) => (
+            <li key={t}>
+              <button aria-pressed={step === i} className={step === i ? "on" : ""}
+                onClick={() => setStep(i)}><span>{i + 1}</span>{t}</button>
+            </li>
+          ))}
+        </ol>
+        {sig.set ? (
+          <button className="demo-btn demo-btn-accent"
+            onClick={() => picks.forEach((x) => onAdd(x))}>
+            <ShoppingBag size={17} /> أضف المختارات الثلاثة · {money(setTotal)}
+          </button>
+        ) : (
+          <a className="demo-btn demo-btn-accent" href="#demo-menu">{sig.cta} <ArrowLeft size={16} /></a>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function TrustBar({ demo }) {
   const icons = [Truck, CreditCard, RotateCcw, ShieldCheck];
   return (
@@ -887,6 +951,7 @@ export default function DemoPage() {
       <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
       <TrustBar demo={demo} />
       {isFoodDemo(demo) && <OrderBar order={order} setOrder={setOrder} />}
+      <Signature demo={demo} onAdd={addAndNotify} />
       <BestSellers demo={demo} onAdd={addAndNotify} onQuick={setQuick} />
       <SectionCta demo={demo} />
       {demo.type === "shop"
