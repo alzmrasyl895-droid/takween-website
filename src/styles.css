@@ -2283,3 +2283,9 @@ html,body{overflow-x:clip}
   .demo .demo-drawer{width:min(360px,94vw);padding:18px 16px}
   .demo .order-bar{margin-inline:10px}
 }
+.install-bar{position:fixed;bottom:14px;inset-inline:14px;z-index:200;display:flex;align-items:center;gap:12px;background:#0a2418;color:#eaffea;border:1px solid rgba(200,241,105,.4);border-radius:18px;padding:12px 14px;box-shadow:0 18px 44px rgba(0,0,0,.45);max-width:460px;margin-inline:auto}
+.install-bar img{border-radius:11px}
+.install-bar span{flex:1;display:flex;flex-direction:column;line-height:1.4}
+.install-bar small{color:#b9c8bd}
+.install-bar button{background:#c8f169;color:#0a1f14;border:0;border-radius:12px;padding:11px 20px;font:inherit;font-weight:900;min-height:44px;cursor:pointer}
+.install-bar .install-x{background:transparent;color:#b9c8bd;padding:8px;font-size:20px}
