@@ -129,7 +129,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
             <CheckCircle2 size={56} />
             <h4>تم تأكيد طلبك يا {form.name || "ضيفنا"}</h4>
             <p className="order-no">رقم الطلب: <b dir="ltr">{orderNo}</b></p>
-            <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى واتسابك وواتساب العميل فورًا مع تتبع للحالة.</p>
+            <p>المجموع {money(grand)} · الدفع {form.pay}. سيصلك تأكيد الطلب على واتساب فورًا، وتقدر تتابع حالته من هنا.</p>
             {(
               <div className="order-track" aria-label="تتبع حالة الطلب">
                 <b>{order && isFoodDemo(demo) ? `${ORDER_TYPES.find((t) => t.id === order.type)?.label} · ${order.branch.name}` : `${form.branch} · ${form.slot}`}</b>
@@ -629,7 +629,7 @@ function BestSellers({ demo, onAdd, onQuick }) {
       <div className="demo-section-head">
         <span className="demo-eyebrow"><Flame size={15} /> الأكثر طلبًا</span>
         <h2>اختيارات عملائنا الأولى</h2>
-        <p>الأصناف الأعلى تقييمًا وطلبًا، كما ستظهر في موقعك الفعلي من بيانات مبيعاتك.</p>
+        <p>الأصناف الأعلى تقييمًا والأكثر طلبًا من عملائنا.</p>
       </div>
       <div className="best-row">
         {best.map((item) => (
@@ -680,8 +680,8 @@ function FoodMenu({ demo, onAdd, onQuick }) {
     <section className="demo-section" id="demo-menu">
       <div className="demo-section-head">
         <span className="demo-eyebrow">{demo.type === "service" ? "الخدمات والأسعار" : "القائمة"}</span>
-        <h2>{demo.type === "service" ? "خدمات واضحة بأسعارها، احجز بضغطة" : "قائمة حقيقية، لا ملف PDF"}</h2>
-        <p>صور وأسعار ووصف واضح، وطلب بضغطة واحدة من جوالك. اختر وخصّص واطلب بضغطة.</p>
+        <h2>{demo.type === "service" ? "خدمات واضحة بأسعارها، احجز بضغطة" : "قائمتنا"}</h2>
+        <p>اختر صنفك، خصّصه على ذوقك، واطلب بضغطة واحدة.</p>
       </div>
       <div className="shop-tools">
         <label className="search-box">
@@ -861,7 +861,7 @@ function Reviews({ demo }) {
       <div className="demo-section-head">
         <span className="demo-eyebrow"><Star size={15} /> آراء الزبائن</span>
         <h2>{demo.rating} من 5 — {demo.reviewsCount.toLocaleString("ar-SA")} تقييم</h2>
-        <p>آراء عملائنا كما هي، لأن ثقتك تبدأ من تجربة غيرك.</p>
+        <p>هذا ما يقوله عملاؤنا عن تجربتهم معنا.</p>
       </div>
       <div className="reviews-grid">
         {demo.reviews.map((r) => (
@@ -1039,7 +1039,7 @@ export default function DemoPage() {
           </div>
         </div>
         <div className="demo-footer-bottom">
-          <span>© {new Date().getFullYear()} {demo.name} · نسخة عرض، الأسعار والطلبات تجريبية</span>
+          <span>© {new Date().getFullYear()} {demo.name} · جميع الحقوق محفوظة</span>
           <Link to="/">صُنع بواسطة تكوين TAKWEEN</Link>
         </div>
       </footer>
