@@ -162,7 +162,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
       </div>
 
       <div className="cw-stage">
-        <h2 className="cw-giant" key={cw.name} aria-hidden="true">
+        <h2 className="cw-giant" aria-hidden="true"><span key={cw.name} className="cw-giant-in">
           {cw.name.split(" ").map((w, wi) => (
             <span className="cw-word-mask" key={wi}>
               {[...w].map((ch, ci) => (
@@ -170,6 +170,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
               ))}
             </span>
           ))}
+          </span>
         </h2>
         <span className="cw-shadow" aria-hidden="true" />
         <img ref={shoeRef} key={cw.name} src={cw.img} alt={`حذاء ${cw.name} — ${cw.color}`}
