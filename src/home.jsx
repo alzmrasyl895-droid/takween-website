@@ -312,44 +312,55 @@ const motionSteps = [
   { n: "01", title: "فكرتك", text: "نشاطك ومنتجاتك وفروعك، نسمعها ونرسم الخطة." },
   { n: "02", title: "التصميم يتحرك", text: "واجهة فخمة بهويتك، صور وأسعار وزر طلب واضح." },
   { n: "03", title: "العميل يطلب بضغطة", text: "يختار أقرب فرع ويطلب، بدون انتظار رد." },
-  { n: "04", title: "متجر يبيع عنك", text: "كل فرع مربوط، وكل طلب محسوب على فرعه." },
+  { n: "04", title: "موقع يبيع عنك", text: "كل فرع مربوط، وكل طلب محسوب على فرعه." },
+];
+// Four category browsing clips: a real customer scrolling each business
+// site, choosing, and ordering. Short muted loops, play only on screen.
+const motionCats = [
+  { id: "food", title: "مطاعم وأكل", text: "يختار وجبته ويطلب من أقرب فرع",
+    demo: "/demo/dar-shawarma", action: "جرّب نموذج مطعم" },
+  { id: "fashion", title: "ملابس وأزياء", text: "يتصفح التشكيلة ويضيف للسلة",
+    demo: "/demo/dar-anaqa", action: "جرّب نموذج متجر ملابس" },
+  { id: "company", title: "شركات وخدمات", text: "يختار الخدمة ويطلب عرض سعر",
+    request: "موقع شركة", action: "أبغى موقع شركتي كذا" },
+  { id: "factory", title: "مصانع وتصنيع", text: "يطلب توريد لمشروعه بضغطة",
+    request: "موقع مصنع", action: "أبغى موقع مصنعي كذا" },
 ];
 function MotionShowcase({ onRequest }) {
   return (
     <section className="section motion-section" id="motion">
       <div className="container">
-        <SectionHead center eyebrow="شوفها تتحرك" title="من فكرة… إلى متجر يبيع"
-          desc="كذا يُصمم متجرك وكذا يطلع لعميلك: حركة فخمة، طلب بضغطة، وفروع مربوطة." />
-        <div className="motion-grid">
-          <div className="motion-phone reveal">
-            <LazyVideo src="/videos/store-design.mp4" poster="/videos/store-design.jpg"
-              label="فيديو متحرك يعرض تصميم متجر تكوين" />
-            <span className="motion-live"><i /> عرض متحرك</span>
-          </div>
-          <ol className="motion-steps">
-            {motionSteps.map((s) => (
-              <li className="reveal" key={s.n}>
-                <span>{s.n}</span>
-                <div><h3>{s.title}</h3><p>{s.text}</p></div>
-              </li>
-            ))}
-            <li className="motion-cta reveal">
-              <button className="btn btn-primary btn-lg" onClick={() => onRequest("متجر إلكتروني")}>
-                أبغى متجري كذا <ArrowLeft size={18} />
-              </button>
-            </li>
-          </ol>
-        </div>
-        <div className="motion-strip">
-          {[
-            ["/videos/store-order.mp4", "/videos/store-order.jpg", "طلب بضغطة وحدة", "منيو وأسعار واختيار أقرب فرع"],
-            ["/videos/store-branches.mp4", "/videos/store-branches.jpg", "كل فرع مربوط", "وكل طلب محسوب على فرعه"],
-          ].map(([src, poster, title, text]) => (
-            <figure className="motion-card reveal" key={src}>
-              <LazyVideo src={src} poster={poster} label={title} />
-              <figcaption><b>{title}</b><span>{text}</span></figcaption>
+        <SectionHead center eyebrow="شوفها تتحرك" title="زبونك يتصفح… ويطلب بضغطة"
+          desc="أربع فئات، وكل وحدة كأن زبون حقيقي داخل موقع نشاطه: يمرّر، يختار، ويطلب — وموقعك يبيع عنه." />
+        <div className="motion-cats">
+          {motionCats.map((c) => (
+            <figure className="motion-cat reveal" key={c.id}>
+              <div className="motion-phone">
+                <LazyVideo src={`/videos/cat-${c.id}.mp4`} poster={`/videos/cat-${c.id}.jpg`}
+                  label={`فيديو زبون يتصفح موقع ${c.title} ويطلب`} />
+                <span className="motion-live"><i /> {c.title}</span>
+              </div>
+              <figcaption>
+                <b>{c.title}</b><span>{c.text}</span>
+                {c.demo
+                  ? <Link className="motion-cat-link" to={c.demo}>{c.action} <ArrowLeft size={15} /></Link>
+                  : <button className="motion-cat-link" onClick={() => onRequest(c.request)}>{c.action} <ArrowLeft size={15} /></button>}
+              </figcaption>
             </figure>
           ))}
+        </div>
+        <ol className="motion-steps">
+          {motionSteps.map((s) => (
+            <li className="reveal" key={s.n}>
+              <span>{s.n}</span>
+              <div><h3>{s.title}</h3><p>{s.text}</p></div>
+            </li>
+          ))}
+        </ol>
+        <div className="motion-cta reveal">
+          <button className="btn btn-primary btn-lg" onClick={() => onRequest("موقع يبيع عني")}>
+            أبغى موقعي يبيع كذا <ArrowLeft size={18} />
+          </button>
         </div>
       </div>
     </section>
