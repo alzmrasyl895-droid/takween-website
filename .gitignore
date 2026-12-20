@@ -3,3 +3,5 @@ dist/
 .env
 
 public/videos/
+public/og.png
+public/apple-touch-icon.png

@@ -321,7 +321,7 @@ td select{background:#061a13;color:var(--ink);border:1px solid var(--line2);bord
 .demo-nav-links a:hover{color:var(--d-accent)}
 .demo-cart-btn{position:relative;display:inline-flex;align-items:center;gap:9px;background:var(--d-accent);
   color:#14100a;border:0;border-radius:13px;padding:12px 20px;font-size:15px;font-weight:800}
-.demo-cart-btn em{position:absolute;top:-9px;inset-inline-start:-9px;background:#ff5a47;color:#fff;font-style:normal;
+.demo-cart-btn em{position:absolute;top:-9px;inset-inline-start:-9px;background:#d63a2a;color:#fff;font-style:normal;
   font-size:12.5px;font-weight:800;min-width:24px;height:24px;border-radius:999px;display:grid;place-items:center;padding:0 6px}
 .demo-hero-copy{position:relative;z-index:2;width:min(1180px,calc(100% - 44px));margin-inline:auto;
   padding:64px 0 110px;max-width:1180px}
@@ -507,7 +507,7 @@ td select{background:#061a13;color:var(--ink);border:1px solid var(--line2);bord
 .card-img-btn{position:relative;border:0;padding:0;background:none;display:block;width:100%;cursor:pointer}
 .card-img-btn img{width:100%;height:185px;object-fit:cover;display:block}
 .demo-shop-grid .card-img-btn img,.best-row .card-img-btn img{height:210px}
-.discount-badge{position:absolute;bottom:12px;inset-inline-end:12px;background:#ff5a47;color:#fff;
+.discount-badge{position:absolute;bottom:12px;inset-inline-end:12px;background:#d63a2a;color:#fff;
   font-size:13px;font-weight:800;padding:5px 11px;border-radius:999px}
 .tag-row{display:flex;flex-wrap:wrap;gap:7px}
 .tag-row span{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700;
@@ -553,7 +553,7 @@ td select{background:#061a13;color:var(--ink);border:1px solid var(--line2);bord
 .demo-footer-grid b{font-size:16px}
 .demo-footer-grid p,.demo-footer-grid span,.demo-footer-grid a{color:var(--d-muted);font-size:14.5px;margin:0}
 .demo-footer-grid a:hover{color:var(--d-accent)}
-.footer-wa{display:inline-flex;align-items:center;gap:8px;background:#1faa55;color:#fff;border:0;
+.footer-wa{display:inline-flex;align-items:center;gap:8px;background:#128c4a;color:#fff;border:0;
   border-radius:11px;padding:10px 16px;font-size:14px;font-weight:800}
 .demo-footer-bottom{width:min(1180px,calc(100% - 44px));margin-inline:auto;padding:18px 0 92px;
   border-top:1px solid rgba(255,255,255,.09);display:flex;justify-content:space-between;gap:14px;
@@ -561,7 +561,7 @@ td select{background:#061a13;color:var(--ink);border:1px solid var(--line2);bord
 .demo-footer-bottom a:hover{color:var(--d-accent)}
 .mobile-action-bar{display:none}
 .wa-float{position:fixed;bottom:24px;inset-inline-end:22px;z-index:65;width:58px;height:58px;border-radius:50%;
-  border:0;background:#1faa55;color:#fff;display:grid;place-items:center;
+  border:0;background:#128c4a;color:#fff;display:grid;place-items:center;
   box-shadow:0 16px 36px rgba(0,0,0,.45);transition:transform .2s}
 .wa-float:hover{transform:scale(1.07)}
 .toast{position:fixed;bottom:96px;inset-inline-start:50%;transform:translateX(50%);z-index:95;
@@ -696,7 +696,7 @@ td select{background:#061a13;color:var(--ink);border:1px solid var(--line2);bord
 }
 
 /* whatsapp + QA fixes */
-.btn-whatsapp{background:#1faa55;color:#fff;box-shadow:0 10px 28px rgba(31,170,85,.28)}
+.btn-whatsapp{background:#128c4a;color:#fff;box-shadow:0 10px 28px rgba(31,170,85,.28)}
 .btn-whatsapp:hover{background:#178a45;transform:translateY(-2px)}
 .footer-links a{display:inline-flex;align-items:center;gap:7px}
 .footer-links a:hover{color:var(--lime)}
@@ -2111,3 +2111,10 @@ p{text-wrap:pretty}
   .demo-section{padding-top:40px}
   .mood-fine .demo-section,.mood-mystic .demo-section,.mood-editorial .demo-section{padding-top:44px}
 }
+
+/* audit fixes 2026-12-20: touch targets, iOS zoom, floating overlap */
+input,select,textarea{font-size:16px}
+.demo-qty button{min-width:44px;min-height:44px}
+.demo-trash{min-width:44px;min-height:44px}
+.demo-icon-btn{min-width:44px;min-height:44px}
+@media(max-width:860px){.wa-float{bottom:158px}.home-wa-float{bottom:96px}}

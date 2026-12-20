@@ -1,7 +1,7 @@
 // Curated demo models. The public gallery intentionally uses this local data
 // (not the Supabase `sites` table) so old stock photos never come back.
 // Supabase is still used for project requests + contact settings.
-const img = (id) => `https://images.unsplash.com/photo-${id}?w=1200&q=82&auto=format&fit=crop`;
+const img = (id) => `https://images.unsplash.com/photo-${id}?w=800&q=80&auto=format&fit=crop`;
 
 // Studio WhatsApp (public business number provided by the owner).
 // Supabase site_settings.whatsapp can override it when filled in the admin.
@@ -516,11 +516,11 @@ export const demos = [
 
 // Gallery shows ONLY the six categories the studio builds:
 // مطعم، كافيه، مخبز، ملابس، بقالة، ورود. Other demo data stays so old
-// direct links keep working, but nothing links to them from the site.
+// direct links return the not-found page; only the six categories exist.
 export const VISIBLE_SLUGS = ["mazaq","dar-shawarma","burger-house","mandi-aldar",
   "cafe-rukn","cafe-layl","lawz-bakery","dar-anaqa","souq-alkhayr","ward-wa-hadaya"];
 export const visibleDemos = VISIBLE_SLUGS.map((slug) => demos.find((d) => d.slug === slug)).filter(Boolean);
-export const demoBySlug = (slug) => demos.find((d) => d.slug === slug);
+export const demoBySlug = (slug) => visibleDemos.find((d) => d.slug === slug);
 
 // --- Enrichment: ratings, reviews, trust, offers (all demo content, labeled as such in UI) ---
 const reviewSets = {

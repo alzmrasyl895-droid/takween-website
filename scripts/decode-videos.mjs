@@ -10,3 +10,10 @@ for (const name of readdirSync("assets-src/videos")) {
   const data = Buffer.from(readFileSync(`assets-src/videos/${name}`, "utf8"), "base64");
   writeFileSync(`public/videos/${name.slice(0, -4)}`, data);
 }
+
+mkdirSync("public", { recursive: true });
+for (const name of readdirSync("assets-src/images")) {
+  if (!name.endsWith(".b64")) continue;
+  const data = Buffer.from(readFileSync(`assets-src/images/${name}`, "utf8"), "base64");
+  writeFileSync(`public/${name.slice(0, -4)}`, data);
+}

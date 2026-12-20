@@ -88,6 +88,13 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
   const [track, setTrack] = useState(0);
   useEffect(() => { if (open) { setStep(1); setTrack(0); } }, [open ]);
   useEffect(() => {
+    if (!open) return;
+    const onKey = (e) => e.key === "Escape" && close();
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = ""; };
+  }, [open, close]);
+  useEffect(() => {
     if (step !== 3) return;
     const id = setInterval(() => setTrack((t) => Math.min(2, t + 1)), 2200);
     return () => clearInterval(id);
@@ -107,7 +114,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
   };
   return (
     <div className="demo-drawer-backdrop" onMouseDown={close}>
-      <aside className="demo-drawer" onMouseDown={(e) => e.stopPropagation()} aria-label="السلة وإتمام الطلب">
+      <aside className="demo-drawer" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()} aria-label="السلة وإتمام الطلب">
         <div className="demo-drawer-head">
           <h3><ShoppingBag size={20} /> {kind === "shop" ? "سلة التسوق" : "طلبك"}</h3>
           <button className="demo-icon-btn" onClick={close} aria-label="إغلاق"><X /></button>
@@ -932,7 +939,15 @@ export default function DemoPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
     document.title = demo ? `${demo.name} — نموذج تجريبي من تكوين` : "نموذج غير موجود | تكوين";
-    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; };
+    const setMeta = (sel, val) => { const el = document.querySelector(sel); if (el && val) el.setAttribute("content", val); };
+    const canon = document.querySelector('link[rel="canonical"]');
+    if (demo) {
+      setMeta('meta[name="description"]', `${demo.name} — نموذج ${demo.category} تجريبي من تكوين: جرّب التصفح والسلة والحجز بنفسك.`);
+      setMeta('meta[property="og:title"]', `${demo.name} — نموذج تجريبي من تكوين`);
+      setMeta('meta[property="og:url"]', `https://takween-website-murex.vercel.app/demo/${demo.slug}`);
+      if (canon) canon.setAttribute("href", `https://takween-website-murex.vercel.app/demo/${demo.slug}`);
+    }
+    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; if (canon) canon.setAttribute("href", "https://takween-website-murex.vercel.app/"); };
   }, [slug, demo]);
   if (!demo) {
     return (
