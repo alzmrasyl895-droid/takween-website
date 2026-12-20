@@ -1,7 +1,14 @@
-import { createClient } from "@supabase/supabase-js";
-
+// Supabase loads on demand only (settings fetch / request submit),
+// so phones never download it just to view the site.
 const url = import.meta.env.VITE_SUPABASE_URL;
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-
 export const hasSupabase = Boolean(url && key && !url.includes("YOUR_PROJECT") && !key.includes("YOUR_SUPABASE"));
-export const supabase = hasSupabase ? createClient(url, key) : null;
+let client = null;
+export async function getSupabase() {
+  if (!hasSupabase) return null;
+  if (!client) {
+    const { createClient } = await import("@supabase/supabase-js");
+    client = createClient(url, key);
+  }
+  return client;
+}

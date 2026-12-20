@@ -5,7 +5,7 @@ import {
   Instagram, Menu, MessageCircle, Rocket,
   Building2, Send, ShieldCheck, Sparkles, X, Zap,
 } from "lucide-react";
-import { hasSupabase, supabase } from "./lib/supabase";
+import { hasSupabase, getSupabase } from "./lib/supabase";
 import { visibleDemos as demos, WHATSAPP_NUMBER, waLink } from "./data.js";
 
 export function useReveal(dep) {
@@ -116,9 +116,12 @@ function RequestModal({ open, close, preset }) {
     }
   }, [open, preset]);
   useEffect(() => {
+    if (!open) return;
     const onKey = (e) => e.key === "Escape" && close();
-    if (open) window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [open, close]);
   if (!open) return null;
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
@@ -126,6 +129,7 @@ function RequestModal({ open, close, preset }) {
     e.preventDefault(); setBusy(true); setMessage("");
     try {
       if (hasSupabase) {
+        const supabase = await getSupabase();
         const { error } = await supabase.from("requests").insert([{ ...form, status: "جديد" }]);
         if (error) throw error;
         setMessage("وصل طلبك بنجاح! نرد عليك عادة خلال يوم عمل واحد.");
@@ -158,10 +162,10 @@ function RequestModal({ open, close, preset }) {
           </div>
         ) : (
           <form onSubmit={submit} className="form-grid">
-            <label>الاسم <em>*</em>
-              <input required autoFocus name="name" value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
+            <label><span>الاسم <em>*</em></span>
+              <input required autoFocus={typeof window !== "undefined" && window.matchMedia("(hover:hover) and (pointer:fine)").matches} name="name" value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
             </label>
-            <label>رقم التواصل (واتساب) <em>*</em>
+            <label><span>رقم التواصل (واتساب) <em>*</em></span>
               <input required name="phone" value={form.phone} onChange={update}
                 placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" />
             </label>
@@ -269,18 +273,20 @@ function LazyVideo({ src, poster, label, className = "" }) {
     const v = ref.current;
     if (!v) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (navigator.connection?.saveData) return;
     const io = new IntersectionObserver(
       (es) => es.forEach((e) => {
         if (e.isIntersecting) { v.play().catch(() => {}); } else { v.pause(); }
       }),
-      { threshold: 0.25 }
+      { threshold: 0.15, rootMargin: "260px 0px" }
     );
     io.observe(v);
     return () => io.disconnect();
   }, []);
   return (
     <video ref={ref} className={className} src={src} poster={poster}
-      muted loop playsInline preload="none" aria-label={label} />
+      muted loop playsInline preload="metadata" aria-label={label}
+      onClick={(e) => { const v = e.currentTarget; v.paused ? v.play().catch(() => {}) : v.pause(); }} />
   );
 }
 
@@ -371,14 +377,16 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (hasSupabase) {
-      supabase.from("site_settings").select("key,value").then(({ data }) => {
+      getSupabase().then((supabase) => supabase && supabase.from("site_settings").select("key,value").then(({ data }) => {
         if (data) { const s = {}; data.forEach((x) => { if (x.value) s[x.key] = x.value; }); setSettings((prev) => ({ ...prev, ...s })); }
-      }).catch(() => {});
+      })).catch(() => {});
     }
   }, []);
   const categories = ["الكل", "مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
   const filtered = filter === "الكل" ? demos : demos.filter((d) => d.category === filter);
   const request = (business) => { setPreset(business || ""); setModal(true); };
+  const standalone = typeof window !== "undefined" &&
+    (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone);
   const waNumber = (settings.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, "");
   const wa = waLink("مرحبًا تكوين، أبغى أطلب موقع لنشاطي وأعرف التفاصيل وعرض السعر.", waNumber);
 
@@ -452,7 +460,7 @@ export default function Home() {
               {filtered.map((d, i) => (
                 <article className="site-card reveal tilt" key={d.slug} style={{ "--i": i % 6 }} {...tiltHandlers(7)}>
                   <div className="site-image">
-                    <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" decoding="async" width="800" height="520" />
+                    <img src={d.image.replace("w=800", "w=520")} alt={`${d.name} — ${d.tag}`} loading="lazy" decoding="async" width="800" height="520" />
                     <span className="site-tag">{d.tag}</span>
                     <span className="site-demo-badge">نموذج تجريبي</span>
                   </div>
@@ -461,7 +469,8 @@ export default function Home() {
                     <p>{d.desc}</p>
                     <span className="site-argument">✦ {cardArgument[d.category]}</span>
                     <div className="site-actions">
-                      <Link className="btn btn-primary" to={`/demo/${d.slug}`} target="_blank" rel="noreferrer">
+                      <Link className="btn btn-primary" to={`/demo/${d.slug}`}
+                        {...(standalone ? {} : { target: "_blank", rel: "noreferrer" })}>
                         <Eye size={15} /> جرّب النموذج
                       </Link>
                       <button className="btn btn-ghost"

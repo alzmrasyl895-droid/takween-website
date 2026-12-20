@@ -5,7 +5,7 @@ import {
   ArrowLeft, BadgePercent, CalendarCheck, CheckCircle2, ChevronDown, Clock,
   CreditCard, Flame, Leaf, MapPin, MessageCircle, Minus, Plus, RotateCcw,
   Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star,
-  Bike, Car, Store, Trash2, Truck, UtensilsCrossed, X, Home, LayoutGrid, User,
+  Bike, Car, Store, Trash2, Truck, UtensilsCrossed, X, Home, LayoutGrid, ArrowRight,
 } from "lucide-react";
 import { demoBySlug, waLink } from "./data.js";
 import FashionShowcase from "./fashion.jsx";
@@ -145,7 +145,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
               </div>
             )}
             <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
-              href={waLink(`مرحبًا ${demo.name}، أكملت طلبًا (${orderNo}) بقيمة ${money(grand)}.`)}>
+              href={waLink(`مرحبًا ${demo.name}، أكملت طلبًا (${orderNo}):\n${cart.lines.map((l) => `• ${l.item.name}${l.option ? ` (${l.option})` : ""} × ${l.qty} — ${money(l.item.price * l.qty)}`).join("\n")}\nالفرع: ${order && isFoodDemo(demo) ? order.branch.name : form.branch} · ${order && isFoodDemo(demo) ? ORDER_TYPES.find((t) => t.id === order.type)?.label : form.slot}\nالدفع: ${form.pay} · الإجمالي: ${money(grand)}`)}>
               <MessageCircle size={18} /> أكّد طلبك واتساب
             </a>
             <button className="demo-btn demo-btn-ghost" onClick={() => { cart.clear(); close(); }}>متابعة التصفح</button>
@@ -202,9 +202,11 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
               <div className="grand"><dt>الإجمالي شامل الضريبة</dt><dd>{money(grand)}</dd></div>
             </dl>
             <p className="demo-note"><ShieldCheck size={15} /> كل التكاليف ظاهرة قبل الدفع، والدفع عند الاستلام وApple Pay متاحان في الموقع الفعلي.</p>
-            <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => setStep(2)}>
-              إتمام الطلب كضيف — بدون إنشاء حساب
-            </button>
+            <div className="cart-foot">
+              <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => setStep(2)}>
+                إتمام الطلب كضيف — بدون إنشاء حساب · {money(grand)}
+              </button>
+            </div>
           </>
         ) : (
           <form className="checkout-form" onSubmit={confirm}>
@@ -235,8 +237,10 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
               <div><dt>التوصيل</dt><dd>{delivery === 0 ? "مجاني" : money(delivery)}</dd></div>
               <div className="grand"><dt>الإجمالي</dt><dd>{money(grand)}</dd></div>
             </dl>
-            <button className="demo-btn demo-btn-accent demo-btn-block" type="submit">تأكيد الطلب · {money(grand)}</button>
-            <button className="demo-btn demo-btn-ghost demo-btn-block" type="button" onClick={() => setStep(1)}>رجوع للسلة</button>
+            <div className="cart-foot">
+              <button className="demo-btn demo-btn-accent demo-btn-block" type="submit">تأكيد الطلب · {money(grand)}</button>
+              <button className="demo-btn demo-btn-ghost demo-btn-block" type="button" onClick={() => setStep(1)}>رجوع للسلة</button>
+            </div>
           </form>
         )}
       </aside>
@@ -257,10 +261,13 @@ function QuickView({ item, demo, close, onAdd }) {
   const food = isFoodDemo(demo);
   useEffect(() => { setQty(1); setOption(item?.options?.[0] || ""); setSize("عادي"); setSpicy("بدون حار"); setExtras([]); }, [item]);
   useEffect(() => {
+    if (!item) return;
     const onKey = (e) => e.key === "Escape" && close();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [close]);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
+  }, [close, item]);
   if (!item) return null;
   const unitPrice = item.price + (food && size.startsWith("كبير") ? 8 : 0)
     + (food ? EXTRAS.filter((x) => extras.includes(x.name)).reduce((sum, x) => sum + x.price, 0) : 0);
@@ -321,7 +328,7 @@ function QuickView({ item, demo, close, onAdd }) {
               <button onClick={() => setQty(Math.max(1, qty - 1))} aria-label="إنقاص"><Minus size={15} /></button>
             </span>
           </div>
-          <button className="demo-btn demo-btn-accent demo-btn-block"
+          <button className="demo-btn demo-btn-accent demo-btn-block quick-add"
             onClick={() => {
               if (food) {
                 const label = [size, spicy, ...extras].join("، ");
@@ -410,6 +417,9 @@ function StoreHeader({ demo, cartCount, onCart }) {
   return (
     <div className="store-header">
       <nav className="store-nav" aria-label="تنقل المتجر">
+        <Link className="store-back" to="/#gallery" aria-label="رجوع إلى نماذج تكوين">
+          <ArrowRight size={17} /> النماذج
+        </Link>
         <span className="store-logo">{demo.name}</span>
         <span className="store-nav-links">
           <a href="#demo-menu">{demo.type === "shop" ? "المنتجات" : demo.type === "service" ? "الخدمات" : "القائمة"}</a>
@@ -586,12 +596,15 @@ function TrustBar({ demo }) {
 }
 
 function ItemCard({ item, demo, onAdd, onQuick }) {
+  const [imgOk, setImgOk] = useState(Boolean(item.img));
   return (
     <article className="demo-dish tilt-card" {...tiltHandlers(7)}>
       <span className="card-shine" aria-hidden="true" />
-      {item.img && (
+      {(
         <button className="card-img-btn" onClick={() => onQuick(item)} aria-label={`عرض سريع: ${item.name}`}>
-          <img src={item.img} alt={item.name} loading="lazy" width="640" height="420" />
+          {imgOk
+            ? <img src={item.img.replace("w=800", "w=520")} alt={item.name} loading="lazy" decoding="async" width="640" height="420" onError={() => setImgOk(false)} />
+            : <span className="img-ph" aria-hidden="true"><b>{item.name.trim()[0]}</b></span>}
           {item.badge && <span className="demo-badge demo-badge-float">{item.badge}</span>}
           {item.oldPrice && <span className="discount-badge">وفّر {Math.round((1 - item.price / item.oldPrice) * 100)}%</span>}
           <span className="stock-badge">بقي {stockLeft(item)} فقط</span>
@@ -778,11 +791,12 @@ function ShopGrid({ demo, onAdd, onQuick }) {
 
 function Reservation({ demo }) {
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState({ name: "", phone: "", guests: 2, date: new Date().toISOString().slice(0, 10), time: "20:00", note: "" });
+  const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const [form, setForm] = useState({ name: "", phone: "", guests: 2, date: localToday(), time: "20:00", note: "" });
   const set = (k, v) => setForm({ ...form, [k]: v });
   const times = demo.slug === "cafe-layl" ? ["16:00","18:00","20:00","22:00","00:00","01:00","02:00"] : demo.slug === "cafe-rukn" ? ["08:00","10:00","13:00","16:00","19:00","21:00"] : ["13:00","15:00","17:00","19:00","20:00","21:00","22:00"];
   const fullTimes = ["19:00", "22:00"]; // تجريبي: يعرض كيف تظهر الأوقات الممتلئة
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localToday();
   return (
     <section className="demo-section demo-reserve" id="demo-reserve">
       <div className="demo-section-head">
@@ -805,6 +819,10 @@ function Reservation({ demo }) {
             <span>الوقت<b dir="ltr">{form.time}</b></span>
           </div>
           <p>{form.note ? `ملاحظتك: ${form.note}. ` : ""}في الموقع الفعلي يصلك تأكيد واتساب وتذكير قبل الموعد، ويصل الحجز لإدارة {demo.name} مباشرة.</p>
+          <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
+            href={waLink(`مرحبًا ${demo.name}، أكّدت حجزًا: ${form.guests} ضيوف، ${form.date} الساعة ${form.time}${form.note ? `، ملاحظة: ${form.note}` : ""}.`)}>
+            <MessageCircle size={18} /> أكّد حجزك واتساب
+          </a>
           <button className="demo-btn demo-btn-ghost" onClick={() => setStep(1)}>حجز آخر</button>
         </div>
       ) : step === 1 ? (
@@ -903,7 +921,8 @@ export default function DemoPage() {
   const { slug } = useParams();
   const demo = demoBySlug(slug);
   const cart = useCart();
-  const [cartOpen, setCartOpen] = useState(false);
+  const [cartOpen, setCartOpenRaw] = useState(false);
+  const setCartOpen = (v) => { if (v) setToast(""); setCartOpenRaw(v); };
   const [quick, setQuick] = useState(null);
   const [toast, setToast] = useState("");
   const [order, setOrder] = useState({ type: "delivery", branch: BRANCHES[0] });
@@ -915,6 +934,7 @@ export default function DemoPage() {
   };
   const addAndNotify = (item, qty = 1, option = "") => {
     cart.add(item, qty, option);
+    try { navigator.vibrate?.(12); } catch {}
     notify(`أُضيف «${item.name}» إلى ${demo?.type === "shop" ? "السلة" : "طلبك"}`);
   };
   useEffect(() => {
@@ -931,6 +951,8 @@ export default function DemoPage() {
   useEffect(() => {
     window.scrollTo(0, 0);
     document.title = demo ? `${demo.name} | ${demo.tag}` : "نموذج غير موجود | تكوين";
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta && demo) themeMeta.setAttribute("content", demo.theme.bg);
     const setMeta = (sel, val) => { const el = document.querySelector(sel); if (el && val) el.setAttribute("content", val); };
     const canon = document.querySelector('link[rel="canonical"]');
     if (demo) {
@@ -939,7 +961,8 @@ export default function DemoPage() {
       setMeta('meta[property="og:url"]', `https://takween-website-murex.vercel.app/demo/${demo.slug}`);
       if (canon) canon.setAttribute("href", `https://takween-website-murex.vercel.app/demo/${demo.slug}`);
     }
-    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; if (canon) canon.setAttribute("href", "https://takween-website-murex.vercel.app/"); };
+    return () => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; if (canon) canon.setAttribute("href", "https://takween-website-murex.vercel.app/");
+      const tm = document.querySelector('meta[name="theme-color"]'); if (tm) tm.setAttribute("content", "#04120e"); };
   }, [slug, demo]);
   if (!demo) {
     return (
@@ -959,7 +982,7 @@ export default function DemoPage() {
   };
   const isReserve = demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service";
   return (
-    <div className={`demo demo--${demo.slug} mood-${identityOf(demo).mood}`} style={style}>
+    <div className={`demo demo--${demo.slug} mood-${identityOf(demo).mood}${cart.count > 0 ? " has-cart" : ""}`} style={style}>
       <AnnounceBar demo={demo} />
       <StoreHeader demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} />
       <DemoHero demo={demo} cartCount={cart.count} onCart={() => setCartOpen(true)} onAdd={addAndNotify} onQuick={setQuick} />
@@ -1063,14 +1086,19 @@ export default function DemoPage() {
           <ShoppingBag size={21} /><span>السلة</span>
           {cart.count > 0 && <em>{cart.count}</em>}
         </button>
-        <a href="#demo-visit"><User size={21} /><span>حسابي</span></a>
+        <Link to="/#gallery"><ArrowRight size={21} /><span>رجوع للنماذج</span></Link>
       </nav>
       <a className="wa-float" target="_blank" rel="noreferrer"
         aria-label="تواصل مع المتجر عبر واتساب"
         href={waLink(`مرحبًا ${demo.name}، أبغى أطلب من عندكم.`)}>
         <MessageCircle size={27} />
       </a>
-      {toast && <div className="toast" role="status" aria-live="polite">{toast}</div>}
+      {toast && (
+        <div className="toast" role="status" aria-live="polite">
+          <span>{toast}</span>
+          <button onClick={() => { setToast(""); setCartOpen(true); }}>عرض السلة</button>
+        </div>
+      )}
       <QuickView item={quick} demo={demo} close={() => setQuick(null)} onAdd={addAndNotify} />
       <CartDrawer open={cartOpen} close={() => setCartOpen(false)} cart={cart} demo={demo} order={order}
         kind={demo.type === "shop" ? "shop" : "food"} />

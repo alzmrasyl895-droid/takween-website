@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
-import { Routes, Route, Link } from "react-router-dom";
+import { Routes, Route, Link, useLocation } from "react-router-dom";
 import Home from "./home.jsx";
 const DemoPage = lazy(() => import("./demos.jsx"));
 
@@ -19,33 +19,92 @@ function NotFound() {
   );
 }
 
+const isStandalone = () =>
+  window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
 
 function InstallApp() {
   const [prompt, setPrompt] = useState(null);
+  const [iosHint, setIosHint] = useState(false);
   const [hide, setHide] = useState(() => localStorage.getItem("takween-install-hide") === "1");
   useEffect(() => {
+    if (isStandalone()) return;
     const on = (e) => { e.preventDefault(); setPrompt(e); };
     window.addEventListener("beforeinstallprompt", on);
-    return () => window.removeEventListener("beforeinstallprompt", on);
+    // iOS Safari has no install prompt: show the share-sheet steps instead.
+    const ua = navigator.userAgent;
+    const isIos = /iPhone|iPad|iPod/.test(ua) && !/CriOS|FxiOS/.test(ua);
+    let timer;
+    if (isIos) timer = setTimeout(() => setIosHint(true), 3500);
+    const onInstalled = () => { setPrompt(null); setIosHint(false); };
+    window.addEventListener("appinstalled", onInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", on);
+      window.removeEventListener("appinstalled", onInstalled);
+      clearTimeout(timer);
+    };
   }, []);
-  if (!prompt || hide || window.matchMedia("(display-mode: standalone)").matches) return null;
+  if (hide || isStandalone() || (!prompt && !iosHint)) return null;
+  const dismiss = () => { localStorage.setItem("takween-install-hide", "1"); setHide(true); };
   return (
     <div className="install-bar" role="region" aria-label="تثبيت تطبيق تكوين">
       <img src="/icon-192.png" width="40" height="40" alt="" />
-      <span><b>ثبّت تطبيق تكوين</b><small>على شاشتك الرئيسية</small></span>
-      <button onClick={async () => { prompt.prompt(); await prompt.userChoice; setPrompt(null); }}>تثبيت</button>
-      <button className="install-x" aria-label="إغلاق" onClick={() => { localStorage.setItem("takween-install-hide","1"); setHide(true); }}>×</button>
+      {prompt ? (
+        <>
+          <span><b>ثبّت تطبيق تكوين</b><small>على شاشتك الرئيسية، يفتح بضغطة</small></span>
+          <button onClick={async () => {
+            prompt.prompt();
+            const choice = await prompt.userChoice;
+            setPrompt(null);
+            if (choice?.outcome !== "accepted") dismiss();
+          }}>تثبيت</button>
+        </>
+      ) : (
+        <span><b>ثبّت تطبيق تكوين</b><small>اضغط زر المشاركة ⬆ ثم «إضافة إلى الشاشة الرئيسية»</small></span>
+      )}
+      <button className="install-x" aria-label="إغلاق" onClick={dismiss}>×</button>
     </div>
   );
 }
 
+// Remember home scroll so returning from a demo lands where you left.
+function useHomeScrollRestore() {
+  const loc = useLocation();
+  useEffect(() => {
+    if (loc.pathname !== "/") return;
+    if (loc.hash) return; // anchor navigation handles itself
+    const saved = Number(sessionStorage.getItem("takween-home-scroll") || 0);
+    if (saved > 0) {
+      const t = setTimeout(() => window.scrollTo(0, saved), 60);
+      return () => clearTimeout(t);
+    }
+  }, [loc.pathname, loc.hash]);
+  useEffect(() => {
+    if (loc.pathname !== "/") return;
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        sessionStorage.setItem("takween-home-scroll", String(Math.round(scrollY)));
+      });
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    return () => removeEventListener("scroll", onScroll);
+  }, [loc.pathname]);
+}
+
 export default function App() {
+  const loc = useLocation();
+  useHomeScrollRestore();
   return (<>
     <InstallApp />
-    <Routes>
-      <Route path="/" element={<Home />} />
-      <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج التجريبي...</p></main>}><DemoPage /></Suspense>} />
-      <Route path="*" element={<NotFound />} />
-    </Routes></>
-  );
+    <div className="page-enter" key={loc.pathname}>
+      <Routes location={loc}>
+        <Route path="/" element={<Home />} />
+        <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج...</p></main>}><DemoPage /></Suspense>} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </div>
+  </>);
 }
