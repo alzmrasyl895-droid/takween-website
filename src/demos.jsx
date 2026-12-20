@@ -525,6 +525,12 @@ const SIGNATURE = {
 function Signature({ demo, onAdd }) {
   const sig = SIGNATURE[demo.category];
   const [step, setStep] = useState(0);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!sig || touched || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(() => setStep((v) => (v + 1) % 3), 2800);
+    return () => clearInterval(id);
+  }, [sig, touched]);
   if (!sig) return null;
   const all = demo.type === "shop" ? demo.products : demo.menu.flatMap((x) => x.items);
   const picks = [...all].sort((a, b) => b.reviews - a.reviews).slice(0, 3);
@@ -547,7 +553,7 @@ function Signature({ demo, onAdd }) {
           {sig.steps.map((t, i) => (
             <li key={t}>
               <button aria-pressed={step === i} className={step === i ? "on" : ""}
-                onClick={() => setStep(i)}><span>{i + 1}</span>{t}</button>
+                onClick={() => { setStep(i); setTouched(true); }}><span>{i + 1}</span>{t}</button>
             </li>
           ))}
         </ol>
