@@ -6,7 +6,7 @@ import {
   Building2, Send, ShieldCheck, ShoppingBag, Sparkles, Star, X, Zap,
 } from "lucide-react";
 import { hasSupabase, supabase } from "./lib/supabase";
-import { demos, WHATSAPP_NUMBER, waLink } from "./data.js";
+import { visibleDemos as demos, WHATSAPP_NUMBER, waLink } from "./data.js";
 
 export function useReveal(dep) {
   useEffect(() => {
@@ -167,7 +167,7 @@ function RequestModal({ open, close, preset }) {
             </label>
             <label className="full">نوع النشاط أو الموقع المطلوب
               <input name="business" value={form.business} onChange={update}
-                placeholder="مثال: مطعم، مقهى مختص، متجر عطور..." />
+                placeholder="مثال: مطعم، كافيه، مخبز، ملابس، بقالة، ورود..." />
             </label>
             <label className="full">تفاصيل إضافية
               <textarea name="details" rows="3" value={form.details} onChange={update}
@@ -317,13 +317,13 @@ const motionSteps = [
 // Four category browsing clips: a real customer scrolling each business
 // site, choosing, and ordering. Short muted loops, play only on screen.
 const motionCats = [
-  { id: "food", title: "مطاعم وأكل", text: "يختار وجبته ويطلب من أقرب فرع",
+  { id: "food", title: "مطاعم وأكل", text: "يطلب وجبته ويتتبعها حتى باب بيته",
     demo: "/demo/dar-shawarma", action: "جرّب نموذج مطعم" },
-  { id: "fashion", title: "ملابس وأزياء", text: "يتصفح التشكيلة ويضيف للسلة",
+  { id: "fashion", title: "ملابس وأزياء", text: "إعلان تشكيلة، يختار مقاسه ويشتري",
     demo: "/demo/dar-anaqa", action: "جرّب نموذج متجر ملابس" },
-  { id: "company", title: "شركات وخدمات", text: "يختار الخدمة ويطلب عرض سعر",
+  { id: "company", title: "شركات وخدمات", text: "يحجز اجتماعه بيوم ووقت يناسبه",
     request: "موقع شركة", action: "أبغى موقع شركتي كذا" },
-  { id: "factory", title: "مصانع وتصنيع", text: "يطلب توريد لمشروعه بضغطة",
+  { id: "factory", title: "مصانع وتصنيع", text: "يختار الكمية ويطلب التوريد بضغطة",
     request: "موقع مصنع", action: "أبغى موقع مصنعي كذا" },
 ];
 function MotionShowcase({ onRequest }) {
@@ -334,7 +334,7 @@ function MotionShowcase({ onRequest }) {
           desc="أربع فئات، وكل وحدة كأن زبون حقيقي داخل موقع نشاطه: يمرّر، يختار، ويطلب — وموقعك يبيع عنه." />
         <div className="motion-cats">
           {motionCats.map((c) => (
-            <figure className="motion-cat reveal" key={c.id}>
+            <figure className={`motion-cat motion-${c.id} reveal`} key={c.id}>
               <div className="motion-phone">
                 <LazyVideo src={`/videos/cat-${c.id}.mp4`} poster={`/videos/cat-${c.id}.jpg`}
                   label={`فيديو زبون يتصفح موقع ${c.title} ويطلب`} />
@@ -380,13 +380,12 @@ function SectionHead({ eyebrow, title, desc, center }) {
 
 const finderOptions = {
   activity: [
-    { id: "مطاعم", label: "مطعم", demo: "mazaq", demoName: "مطعم مذاق" },
-    { id: "مقاهي", label: "مقهى", demo: "cafe-rukn", demoName: "كافيه رُكن" },
-    { id: "متاجر", label: "متجر", demo: "dar-anaqa", demoName: "دار الأناقة" },
-    { id: "مطاعم", label: "مندي ومأكولات شعبية", demo: "mandi-aldar", demoName: "مندي الدار" },
-    { id: "متاجر", label: "ورد وهدايا", demo: "ward-wa-hadaya", demoName: "ورد وهدايا" },
-    { id: "متاجر", label: "سوبرماركت وبقالة", demo: "souq-alkhayr", demoName: "سوبرماركت الخير" },
-    { id: "خدمات", label: "نشاط خدمي", demo: "cafe-layl", demoName: "مقهى ليل" },
+    { id: "مطعم", label: "مطعم", demo: "dar-shawarma", demoName: "دار الشاورما" },
+    { id: "كافيه", label: "كافيه", demo: "cafe-rukn", demoName: "كافيه رُكن" },
+    { id: "مخبز", label: "مخبز", demo: "lawz-bakery", demoName: "مخبز لوز" },
+    { id: "ملابس", label: "ملابس", demo: "dar-anaqa", demoName: "دار الأناقة" },
+    { id: "بقالة", label: "بقالة", demo: "souq-alkhayr", demoName: "سوبرماركت الخير" },
+    { id: "ورود", label: "ورود", demo: "ward-wa-hadaya", demoName: "ورد وهدايا" },
   ],
   goal: [
     { id: "حضور", label: "حضور أنيق يجلب عملاء", plan: "الانطلاقة" },
@@ -484,7 +483,7 @@ export default function Home() {
       });
     }
   }, []);
-  const categories = ["الكل", "مطاعم", "مقاهي", "متاجر", "خدمات"];
+  const categories = ["الكل", "مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
   const filtered = filter === "الكل" ? demos : demos.filter((d) => d.category === filter);
   const request = (business) => { setPreset(business || ""); setModal(true); };
   const waNumber = (settings.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, "");
@@ -507,7 +506,7 @@ export default function Home() {
               <span className="eyebrow"><span className="dot" /> استوديو تصميم مواقع عربي</span>
               <h1><span className="kinetic-line"><span>موقعك القادم</span></span><span className="kinetic-line"><span><em>يُبهر من أول ثانية.</em></span></span></h1>
               <p>
-نصمم مواقع ومتاجر فاخرة للمطاعم والمقاهي والمتاجر — كل فرع مربوط، وكل طلب محسوب.
+نصمم مواقع فاخرة لست فئات نتقنها: مطعم، كافيه، مخبز، ملابس، بقالة، ورود — كل فرع مربوط، وكل طلب محسوب.
               </p>
               <div className="hero-actions">
                 <button className="btn btn-primary btn-lg magnetic" onClick={() => request("")} {...magneticHandlers()}>
@@ -531,7 +530,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img src={demos[0].image} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchPriority="high" />
+                  <img src={demos[0].image.replace("w=1200","w=1600")} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchPriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
@@ -552,7 +551,7 @@ export default function Home() {
             <div className="marquee-track">
               {[0, 1].map((n) => (
                 <span key={n}>
-                  مطاعم فاخرة ✦ مندي يمني ✦ مقاهي مختصة ✦ متاجر أزياء ✦ عطور ✦ ورد وهدايا ✦ سوبرماركت ✦ إلكترونيات ✦ مخابز وحلويات ✦ برجر ✦&nbsp;
+                  مطاعم فاخرة ✦ شاورما ومشاوي ✦ كافيهات مختصة ✦ مخابز وحلويات ✦ ملابس وأزياء ✦ بقالة وتوصيل ✦ ورود وهدايا ✦ مندي يمني ✦ برجر ✦&nbsp;
                 </span>
               ))}
             </div>
@@ -565,7 +564,7 @@ export default function Home() {
           <span className="ghost-word" aria-hidden="true">نماذج</span>
           <div className="container">
             <SectionHead eyebrow="النماذج التجريبية الحية" title="ادخل الموقع، لا تتفرج على صورة"
-              desc="كل نموذج موقع تجريبي كامل بهوية مختلفة: تصفح القائمة، أضف للسلة، واحجز طاولة. هكذا سيبدو موقعك، لكن بهويتك أنت." />
+              desc="١٠ نماذج حية في ٦ فئات فقط نتقنها: مطعم، كافيه، مخبز، ملابس، بقالة، ورود. كل نموذج موقع كامل بهوية مختلفة: تصفح، اختر فرعك، خصّص طلبك، وتتبعه. هكذا سيبدو موقعك، لكن بهويتك أنت." />
             <div className="filters" role="tablist" aria-label="تصفية النماذج">
               {categories.map((c) => (
                 <button key={c} role="tab" aria-selected={filter === c}

@@ -1650,3 +1650,21 @@ body{background:#020b08}
 @media(max-width:560px){.motion-cats{grid-template-columns:1fr;max-width:330px;gap:30px}
   .motion-steps{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.motion-live i{animation:none}}
+
+/* Category identity accents for the motion showcase cards */
+.motion-food .motion-phone{border-color:rgba(255,122,26,.55);box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 34px rgba(255,92,26,.22)}
+.motion-food .motion-live{color:#ffb020}.motion-food .motion-live i{background:#ff5c1a}
+.motion-food .motion-cat-link{color:#ff9a3d}
+.motion-fashion .motion-phone{border-color:rgba(212,175,105,.6);box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 34px rgba(212,175,105,.2)}
+.motion-fashion .motion-live{color:#e8cf9a}.motion-fashion .motion-live i{background:#d4af69}
+.motion-fashion .motion-cat-link{color:#e0c084}
+.motion-company .motion-phone{border-color:rgba(64,160,255,.55);box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 34px rgba(32,140,240,.22)}
+.motion-company .motion-live{color:#8ec9ff}.motion-company .motion-live i{background:#208cf0}
+.motion-company .motion-cat-link{color:#6db9ff}
+.motion-factory .motion-phone{border-color:rgba(255,196,0,.55);box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 34px rgba(255,196,0,.18)}
+.motion-factory .motion-live{color:#ffd84d}.motion-factory .motion-live i{background:#ffc400}
+.motion-factory .motion-cat-link{color:#ffd84d}
+.checkout-form select{background:rgba(0,0,0,.3);border:1.5px solid rgba(255,255,255,.18);
+  border-radius:12px;padding:13px 15px;color:var(--d-text);outline:none;font-size:15.5px;font-family:inherit}
+.checkout-form select:focus{border-color:var(--d-accent)}
+.checkout-form select option{color:#111}

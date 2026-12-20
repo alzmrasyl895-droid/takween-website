@@ -1,7 +1,7 @@
 // Curated demo models. The public gallery intentionally uses this local data
 // (not the Supabase `sites` table) so old stock photos never come back.
 // Supabase is still used for project requests + contact settings.
-const img = (id) => `https://images.unsplash.com/photo-${id}?w=800&q=80&auto=format&fit=crop`;
+const img = (id) => `https://images.unsplash.com/photo-${id}?w=1200&q=82&auto=format&fit=crop`;
 
 // Studio WhatsApp (public business number provided by the owner).
 // Supabase site_settings.whatsapp can override it when filled in the admin.
@@ -13,7 +13,7 @@ export const demos = [
   {
     slug: "mazaq",
     name: "مطعم مذاق",
-    category: "مطاعم",
+    category: "مطعم",
     type: "restaurant",
     tag: "مطعم فاخر",
     desc: "تجربة عشاء راقية: قائمة موسمية، أطباق مميزة، وحجز طاولة مباشر.",
@@ -44,7 +44,7 @@ export const demos = [
   {
     slug: "burger-house",
     name: "برجر هاوس",
-    category: "مطاعم",
+    category: "مطعم",
     type: "food",
     tag: "برغر جريء",
     desc: "هوية صاخبة وقائمة سريعة التصفح مع طلب وسلة تفاعلية.",
@@ -75,7 +75,7 @@ export const demos = [
   {
     slug: "lawz-bakery",
     name: "مخبز لوز",
-    category: "مطاعم",
+    category: "مخبز",
     type: "food",
     tag: "مخبز وحلويات",
     desc: "مخبوزات صباحية وحلويات شرقية وغربية مع طلب مسبق للمناسبات.",
@@ -102,7 +102,7 @@ export const demos = [
   {
     slug: "cafe-rukn",
     name: "كافيه رُكن",
-    category: "مقاهي",
+    category: "كافيه",
     type: "cafe",
     tag: "مقهى مختص",
     desc: "قهوة مختصة وأجواء هادئة للعمل واللقاءات، مع حجز ركن خاص.",
@@ -129,7 +129,7 @@ export const demos = [
   {
     slug: "cafe-layl",
     name: "مقهى ليل",
-    category: "مقاهي",
+    category: "كافيه",
     type: "cafe",
     tag: "مقهى ليلي",
     desc: "أجواء ليلية دافئة، مشروبات موسمية، وجلسات خارجية حتى الفجر.",
@@ -155,7 +155,7 @@ export const demos = [
   {
     slug: "dar-anaqa",
     name: "دار الأناقة",
-    category: "متاجر",
+    category: "ملابس",
     type: "shop",
     tag: "أزياء",
     desc: "متجر أزياء بتشكيلات موسمية وسلة شراء وفلاتر حسب المقاس واللون.",
@@ -245,7 +245,7 @@ export const demos = [
   {
     slug: "mandi-aldar",
     name: "مندي الدار",
-    category: "مطاعم",
+    category: "مطعم",
     type: "restaurant",
     tag: "مندي يمني أصيل",
     desc: "مندي لحم ودجاج على أصوله، جلسات عائلية، وطلبات ولائم ومناسبات.",
@@ -278,7 +278,7 @@ export const demos = [
   {
     slug: "ward-wa-hadaya",
     name: "ورد وهدايا",
-    category: "متاجر",
+    category: "ورود",
     type: "shop",
     tag: "ورد وهدايا",
     desc: "باقات ورد طازجة وهدايا مغلفة بعناية، مع بطاقة إهداء وتوصيل بنفس اليوم.",
@@ -301,7 +301,7 @@ export const demos = [
   {
     slug: "souq-alkhayr",
     name: "سوبرماركت الخير",
-    category: "متاجر",
+    category: "بقالة",
     type: "shop",
     tag: "سوبرماركت توصيل",
     desc: "مواد غذائية وخضار طازجة ومنتجات بيت، توصيل سريع لباب بيتك بأسعار واضحة.",
@@ -454,7 +454,7 @@ export const demos = [
   {
     slug: "dar-shawarma",
     name: "دار الشاورما",
-    category: "مطاعم",
+    category: "مطعم",
     type: "food",
     tag: "شاورما ومشاوي · برند",
     desc: "سلسلة شاورما ومشاوي بفروع في أحياء الرياض: اطلب توصيلًا أو استلم من الفرع أو من سيارتك، وتتبع طلبك خطوة بخطوة.",
@@ -514,6 +514,12 @@ export const demos = [
 
 ];
 
+// Gallery shows ONLY the six categories the studio builds:
+// مطعم، كافيه، مخبز، ملابس، بقالة، ورود. Other demo data stays so old
+// direct links keep working, but nothing links to them from the site.
+export const VISIBLE_SLUGS = ["mazaq","dar-shawarma","burger-house","mandi-aldar",
+  "cafe-rukn","cafe-layl","lawz-bakery","dar-anaqa","souq-alkhayr","ward-wa-hadaya"];
+export const visibleDemos = VISIBLE_SLUGS.map((slug) => demos.find((d) => d.slug === slug)).filter(Boolean);
 export const demoBySlug = (slug) => demos.find((d) => d.slug === slug);
 
 // --- Enrichment: ratings, reviews, trust, offers (all demo content, labeled as such in UI) ---
@@ -605,8 +611,13 @@ demos.forEach((d, di) => {
     if (!item.badge && i === 3) item.badge = "الأكثر مبيعًا";
     if (d.type !== "shop" && d.type !== "service") item.kcal = item.kcal || Math.round((item.price * 26 + (item.name.length * 37) % 180) / 10) * 10;
     item.tags = item.tags || (d.type === "shop" ? ["أصلي", "ضمان"] : i % 3 === 0 ? ["الأكثر طلبًا"] : i % 3 === 1 ? ["حار"] : ["خيار خفيف"]);
-    item.options = item.options || (d.type === "shop"
-      ? (d.slug === "dar-anaqa" ? ["S", "M", "L", "XL"] : d.slug === "ward-wa-hadaya" ? ["صغيرة", "متوسطة", "كبيرة", "مع بطاقة إهداء"] : ["القياسي", "الأكبر"])
+    item.options = item.options || (
+      d.slug === "dar-anaqa" ? ["S", "M", "L", "XL"]
+      : d.slug === "ward-wa-hadaya" ? ["صغيرة", "متوسطة", "كبيرة", "مع بطاقة إهداء", "توصيل اليوم"]
+      : d.slug === "souq-alkhayr" ? ["القياسي", "وزن أكبر", "بديل مشابه عند النفاد", "بدون بديل"]
+      : d.slug === "lawz-bakery" ? ["حجم عادي", "حجم كبير", "تغليف هدية", "مع رسالة إهداء"]
+      : d.type === "cafe" ? ["وسط", "كبير", "حليب شوفان", "بدون سكر", "ثلج أقل"]
+      : d.type === "shop" ? ["القياسي", "الأكبر"]
       : ["بدون إضافات", "إضافة جبن +6", "حار أكثر", "بدون بصل"]);
     item.longDesc = item.longDesc || `${item.desc || item.spec || item.name} — يُحضّر/يُجهّز بعناية ويصلك كما في الصورة تمامًا. هذا وصف تجريبي يعرض كيف تظهر تفاصيل المنتج لعميلك قبل الشراء، مع التقييم والخيارات والسعر النهائي الواضح.`;
     return item;

@@ -82,7 +82,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
   const [coupon, setCoupon] = useState("");
   const [applied, setApplied] = useState(false);
   const [couponTried, setCouponTried] = useState(false);
-  const [form, setForm] = useState({ name: "", phone: "", city: "", pay: "عند الاستلام" });
+  const [form, setForm] = useState({ name: "", phone: "", city: "", pay: "عند الاستلام", branch: BRANCHES[0].name, slot: "اليوم — خلال ساعتين" });
   const [orderNo, setOrderNo] = useState("");
   const [track, setTrack] = useState(0);
   useEffect(() => { if (open) { setStep(1); setTrack(0); } }, [open ]);
@@ -122,15 +122,17 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
             <h4>تم تأكيد طلبك التجريبي يا {form.name || "ضيفنا"}</h4>
             <p className="order-no">رقم الطلب التجريبي: <b dir="ltr">{orderNo}</b></p>
             <p>المجموع {money(grand)} · الدفع {form.pay}. هذا تأكيد داخل النموذج فقط دون دفع حقيقي؛ في موقعك الفعلي يصل الطلب إلى واتسابك وواتساب العميل فورًا مع تتبع للحالة.</p>
-            {order && isFoodDemo(demo) && (
+            {(
               <div className="order-track" aria-label="تتبع حالة الطلب التجريبي">
-                <b>{ORDER_TYPES.find((t) => t.id === order.type)?.label} · {order.branch.name} (تجريبي)</b>
+                <b>{order && isFoodDemo(demo) ? `${ORDER_TYPES.find((t) => t.id === order.type)?.label} · ${order.branch.name}` : `${form.branch} · ${form.slot}`} (تجريبي)</b>
                 <ol>
-                  {["استلمنا طلبك", "يجهز الآن في المطبخ", order.type === "delivery" ? "في الطريق إليك" : order.type === "car" ? "جاهز، نوصله لسيارتك" : order.type === "dinein" ? "جاهز على طاولتك" : "جاهز للاستلام"].map((label, i) => (
+                  {(order && isFoodDemo(demo)
+                    ? ["استلمنا طلبك", "يجهز الآن في المطبخ", order.type === "delivery" ? "في الطريق إليك" : order.type === "car" ? "جاهز، نوصله لسيارتك" : order.type === "dinein" ? "جاهز على طاولتك" : "جاهز للاستلام"]
+                    : ["استلمنا طلبك", demo.category === "ورود" ? "يُنسَّق وردك الآن" : demo.category === "بقالة" ? "تُجهَّز مقاضيك طازجة" : demo.category === "ملابس" ? "يُجهَّز طلبك ويُغلَّف" : "يُجهَّز طلبك الآن", "خرج للتوصيل إليك"]).map((label, i) => (
                     <li key={label} className={track >= i ? "on" : ""}><span>{track > i ? "✓" : i + 1}</span>{label}</li>
                   ))}
                 </ol>
-                <small>{order.type === "delivery" ? `الوصول المتوقع: ${order.branch.delivery}` : order.branch.pickup} · تتبع تجريبي يتحرك أمامك</small>
+                <small>{order && isFoodDemo(demo) ? (order.type === "delivery" ? `الوصول المتوقع: ${order.branch.delivery}` : order.branch.pickup) : `موعدك: ${form.slot} · محسوب على ${form.branch}`} · تتبع تجريبي يتحرك أمامك</small>
               </div>
             )}
             <a className="demo-btn demo-btn-accent" target="_blank" rel="noreferrer"
@@ -198,6 +200,16 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
             <label>الاسم *<input required value={form.name} onChange={set("name")} placeholder="اسمك" autoComplete="name" /></label>
             <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={set("phone")} placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
             <label>المدينة / الحي<input value={form.city} onChange={set("city")} placeholder="مثال: الرياض — حي الياسمين" /></label>
+            <label>الفرع الأقرب إليك
+              <select value={form.branch} onChange={set("branch")}>
+                {BRANCHES.map((b) => <option key={b.name} value={b.name}>{b.name} — {b.area}</option>)}
+              </select>
+            </label>
+            <label>موعد التوصيل / الاستلام
+              <select value={form.slot} onChange={set("slot")}>
+                {["اليوم — خلال ساعتين", "اليوم — المساء", "بكرة — الصباح", "بكرة — المساء"].map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
+            </label>
             <fieldset>
               <legend><CreditCard size={16} /> طريقة الدفع (تجريبية)</legend>
               {["عند الاستلام", "Apple Pay", "مدى / Visa"].map((p) => (
