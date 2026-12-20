@@ -2554,3 +2554,23 @@ input,select,textarea,
   .ai-chat{bottom:calc(164px + env(safe-area-inset-bottom));height:min(520px,calc(100dvh - 190px))}
 }
 @media(prefers-reduced-motion:reduce){.ai-fab,.ai-chat,.ai-typing i{animation:none}}
+
+/* home floating actions: only WhatsApp + AI, small and neat */
+.ai-fab{bottom:calc(70px + env(safe-area-inset-bottom));inset-inline-start:16px;width:112px;min-height:46px;
+  padding:0;justify-content:center;gap:7px;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 0 1px rgba(200,241,105,.45)}
+.ai-fab svg{width:20px;height:20px}
+.home-wa-float{display:flex!important;align-items:center;justify-content:center;gap:7px;
+  bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-start:16px;inset-inline-end:auto;
+  width:112px;height:46px;border-radius:999px;z-index:210;background:#128c4a;color:#fff;
+  font-size:14px;font-weight:900;text-decoration:none;box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 0 1px rgba(37,211,102,.4)}
+.home-wa-float:hover{transform:translateY(-2px)}
+.ai-chat{bottom:calc(126px + env(safe-area-inset-bottom));height:min(540px,calc(100dvh - 150px))}
+.install-bar{bottom:calc(126px + env(safe-area-inset-bottom))}
+@media(max-width:860px){
+  .footer{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+  html{scroll-padding-bottom:140px}
+}
+@media(max-width:760px){
+  .ai-fab{bottom:calc(70px + env(safe-area-inset-bottom))}
+  .ai-chat{bottom:calc(126px + env(safe-area-inset-bottom));height:min(520px,calc(100dvh - 150px))}
+}

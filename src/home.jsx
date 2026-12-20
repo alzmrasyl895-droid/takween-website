@@ -544,14 +544,9 @@ export default function Home() {
           <span>جميع الحقوق محفوظة — صُنع بعناية في تكوين</span>
         </div>
       </footer>
-      <div className="home-sticky-cta">
-        <button className="btn btn-primary" onClick={() => request("")}>اطلب موقعك <ArrowLeft size={16} /></button>
-        <a className="btn btn-whatsapp" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> واتساب</a>
-        <a className="btn btn-ghost" href="#gallery"><Eye size={16} /> النماذج</a>
-      </div>
       <a className="wa-float home-wa-float" href={wa} target="_blank" rel="noreferrer"
         aria-label="تواصل مع تكوين عبر واتساب">
-        <MessageCircle size={27} />
+        <MessageCircle size={20} /><span>واتساب</span>
       </a>
       <RequestModal open={modal} close={() => setModal(false)} preset={preset} />
     </>
