@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft, BadgePercent, CalendarCheck, CheckCircle2, ChevronDown, Clock,
   CreditCard, Flame, Leaf, MapPin, MessageCircle, Minus, Plus, RotateCcw,
   Search, ShieldCheck, ShoppingBag, SlidersHorizontal, Sparkles, Star,
-  Bike, Car, Store, Trash2, Truck, UtensilsCrossed, X,
+  Bike, Car, Store, Trash2, Truck, UtensilsCrossed, X, Home, LayoutGrid, User,
 } from "lucide-react";
 import { demoBySlug, waLink } from "./data.js";
 import FashionShowcase from "./fashion.jsx";
@@ -112,8 +113,8 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
     setOrderNo(`TK-${Math.floor(100000 + Math.random() * 900000)}`);
     setStep(3);
   };
-  return (
-    <div className="demo-drawer-backdrop" onMouseDown={close}>
+  return createPortal(
+    <div className="demo demo-portal demo-drawer-backdrop" style={{"--d-bg":demo.theme.bg,"--d-surface":demo.theme.surface,"--d-accent":demo.theme.accent,"--d-accent2":demo.theme.accent2,"--d-text":demo.theme.text,"--d-muted":demo.theme.muted}} onMouseDown={close}>
       <aside className="demo-drawer" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()} aria-label="السلة وإتمام الطلب">
         <div className="demo-drawer-head">
           <h3><ShoppingBag size={20} /> {kind === "shop" ? "سلة التسوق" : "طلبك"}</h3>
@@ -239,7 +240,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
           </form>
         )}
       </aside>
-    </div>
+    </div>, document.body
   );
 }
 
@@ -263,8 +264,8 @@ function QuickView({ item, demo, close, onAdd }) {
   if (!item) return null;
   const unitPrice = item.price + (food && size.startsWith("كبير") ? 8 : 0)
     + (food ? EXTRAS.filter((x) => extras.includes(x.name)).reduce((sum, x) => sum + x.price, 0) : 0);
-  return (
-    <div className="demo-drawer-backdrop quick-backdrop" onMouseDown={close}>
+  return createPortal(
+    <div className="demo demo-portal demo-drawer-backdrop quick-backdrop" style={{"--d-bg":demo.theme.bg,"--d-surface":demo.theme.surface,"--d-accent":demo.theme.accent,"--d-accent2":demo.theme.accent2,"--d-text":demo.theme.text,"--d-muted":demo.theme.muted}} onMouseDown={close}>
       <div className="quick-view" role="dialog" aria-modal="true" aria-label={`تفاصيل ${item.name}`}
         onMouseDown={(e) => e.stopPropagation()}>
         <button className="demo-icon-btn quick-close" onClick={close} aria-label="إغلاق"><X /></button>
@@ -333,7 +334,7 @@ function QuickView({ item, demo, close, onAdd }) {
           <p className="demo-note"><Truck size={15} /> توصيل/شحن مجاني فوق {money(demo.freeAbove)} · إرجاع خلال 14 يومًا</p>
         </div>
       </div>
-    </div>
+    </div>, document.body
   );
 }
 
@@ -1053,14 +1054,17 @@ export default function DemoPage() {
           <strong>إتمام · {money(cart.total)}</strong>
         </button>
       )}
-      <div className="mobile-action-bar" aria-label="إجراءات سريعة">
-        {isReserve
-          ? <a href="#demo-reserve" className="demo-btn demo-btn-accent"><CalendarCheck size={18} /> احجز الآن</a>
-          : <a href="#demo-menu" className="demo-btn demo-btn-accent"><ShoppingBag size={18} /> {demo.type === "shop" ? "تسوّق الآن" : "اطلب الآن"}</a>}
-        <button className="demo-btn demo-btn-ghost" onClick={() => setCartOpen(true)}>
-          <ShoppingBag size={18} /> السلة{cart.count > 0 ? ` (${cart.count}) · ${money(cart.total)}` : ""}
+      <nav className="app-bottom-nav" aria-label="تنقل التطبيق">
+        <a href="#top" className="on" onClick={(e) => { e.preventDefault(); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+          <Home size={21} /><span>الرئيسية</span>
+        </a>
+        <a href="#demo-menu"><LayoutGrid size={21} /><span>الأقسام</span></a>
+        <button onClick={() => setCartOpen(true)} aria-label="فتح السلة">
+          <ShoppingBag size={21} /><span>السلة</span>
+          {cart.count > 0 && <em>{cart.count}</em>}
         </button>
-      </div>
+        <a href="#demo-visit"><User size={21} /><span>حسابي</span></a>
+      </nav>
       <a className="wa-float" target="_blank" rel="noreferrer"
         aria-label="تواصل مع المتجر عبر واتساب"
         href={waLink(`مرحبًا ${demo.name}، أبغى أطلب من عندكم.`)}>

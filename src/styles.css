@@ -2289,3 +2289,76 @@ html,body{overflow-x:clip}
 .install-bar small{color:#b9c8bd}
 .install-bar button{background:#c8f169;color:#0a1f14;border:0;border-radius:12px;padding:11px 20px;font:inherit;font-weight:900;min-height:44px;cursor:pointer}
 .install-bar .install-x{background:transparent;color:#b9c8bd;padding:8px;font-size:20px}
+
+/* App-style tidy mobile stores 2026-12-20 (user reference: black/gold app) */
+.app-bottom-nav{display:none}
+@media(max-width:760px){
+  .demo{padding-bottom:76px}
+  .mobile-action-bar{display:none!important}
+  .floating-cart{bottom:86px!important;inset-inline:12px;justify-content:space-between;padding:11px 14px;font-size:13px;border-radius:16px}
+  .wa-float{bottom:150px!important;width:48px;height:48px}
+  .app-bottom-nav{position:fixed;bottom:0;inset-inline:0;z-index:80;display:grid;grid-template-columns:repeat(4,1fr);
+    background:color-mix(in srgb,var(--d-bg) 92%,#000);border-top:1px solid rgba(255,255,255,.12);
+    padding:7px 8px calc(7px + env(safe-area-inset-bottom));backdrop-filter:blur(10px)}
+  .app-bottom-nav a,.app-bottom-nav button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;
+    background:none;border:0;color:var(--d-muted);font:inherit;font-size:11px;font-weight:700;padding:5px 0;min-height:48px;justify-content:center}
+  .app-bottom-nav .on{color:var(--d-accent)}
+  .app-bottom-nav em{position:absolute;top:0;inset-inline-start:calc(50% - 22px);background:#d63a2a;color:#fff;
+    font-style:normal;font-size:10.5px;font-weight:800;min-width:19px;height:19px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
+  /* tidy small product cards, 2 cols */
+  .demo .demo-menu-grid,.demo .demo-shop-grid,.demo .best-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .demo .demo-dish{border-radius:16px;background:var(--d-surface)}
+  .demo .card-img-btn img{height:104px}
+  .demo .demo-shop-grid .card-img-btn img,.demo .best-row .card-img-btn img{height:112px}
+  .demo .demo-dish-body{padding:9px 10px 11px;gap:3px}
+  .demo .demo-dish h3{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.9em}
+  .demo .demo-dish p{font-size:11.5px;line-height:1.55;-webkit-line-clamp:2}
+  .demo .rating-line{font-size:11.5px;gap:4px}
+  .demo .tag-row{display:none}
+  .demo .demo-dish-foot{flex-direction:column;align-items:stretch;gap:7px;margin-top:7px}
+  .demo .demo-dish-foot b{font-size:15px}
+  .demo .demo-dish-foot b s{font-size:12px}
+  .demo .card-actions{display:grid;grid-template-columns:1fr auto;gap:6px}
+  .demo .demo-add{min-height:40px;justify-content:center;font-size:12.5px;border-radius:10px}
+  .demo .demo-quick{min-height:40px;font-size:11.5px;border-radius:10px;padding:8px}
+  .demo .discount-badge{font-size:10.5px;padding:3px 8px;border-radius:999px}
+  .demo .stock-badge{display:none}
+  /* search + category chips tidy */
+  .demo .shop-tools{gap:8px}
+  .demo .search-box{border-radius:14px;padding:4px 12px}
+  .demo .search-box input{font-size:14px;padding:10px 0}
+  .demo .demo-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;scrollbar-width:none;margin-bottom:14px}
+  .demo .demo-tabs::-webkit-scrollbar{display:none}
+  .demo .demo-tabs button{flex:0 0 auto;min-height:40px;padding:8px 16px;font-size:13px}
+  /* compact tidy cart drawer */
+  .demo .demo-drawer{width:min(400px,100vw);padding:16px 14px calc(20px + env(safe-area-inset-bottom));font-size:14px}
+  .demo .demo-drawer-head{margin-bottom:12px}
+  .demo .demo-drawer-head h3{font-size:17px}
+  .demo .checkout-steps{margin-bottom:14px;font-size:12px}
+  .demo .free-ship{padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+  .demo .demo-cart-lines{gap:9px}
+  .demo .demo-cart-lines li{padding:9px 10px;gap:9px;border-radius:14px;align-items:center}
+  .demo .demo-cart-lines img{width:46px;height:46px;border-radius:10px}
+  .demo .demo-cart-info b{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .demo .demo-cart-info span{font-size:11.5px}
+  .demo .demo-qty{gap:5px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px}
+  .demo .demo-qty button{width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.08)}
+  .demo .demo-qty span{min-width:16px;text-align:center;font-size:13px;font-weight:800}
+  .demo .demo-cart-sum{font-size:13.5px}
+  .demo .demo-trash{padding:4px}
+  .demo .coupon{padding:11px 12px;font-size:13px}
+  .demo .coupon input{font-size:14px;padding:9px 11px}
+  .demo .cart-summary{font-size:13.5px;gap:7px}
+  .demo .demo-note{font-size:12px}
+  .demo .demo-btn{min-height:46px}
+  .demo .quick-view{max-height:92dvh;overflow:auto}
+}
+@media(max-width:760px){.demo-drawer-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
+.demo-drawer-backdrop{height:100dvh;max-height:100dvh}
+.demo-drawer{height:100dvh;max-height:100dvh}
+.demo-portal{min-height:0;padding-bottom:0!important;background:rgba(0,0,0,.66)}
+@media(max-width:760px){
+  .demo .demo-cart-lines li{flex-wrap:wrap}
+  .demo .demo-cart-info{flex:1 1 120px}
+  .demo .demo-qty button{width:26px;height:26px}
+}
