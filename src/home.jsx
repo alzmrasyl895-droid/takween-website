@@ -285,6 +285,77 @@ function Header({ onRequest }) {
   );
 }
 
+// Lightweight motion video: loads/plays only when on screen, pauses off
+// screen, poster-only for reduced-motion. Muted loop, no audio track.
+function LazyVideo({ src, poster, label, className = "" }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const io = new IntersectionObserver(
+      (es) => es.forEach((e) => {
+        if (e.isIntersecting) { v.play().catch(() => {}); } else { v.pause(); }
+      }),
+      { threshold: 0.25 }
+    );
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <video ref={ref} className={className} src={src} poster={poster}
+      muted loop playsInline preload="none" aria-label={label} />
+  );
+}
+
+const motionSteps = [
+  { n: "01", title: "فكرتك", text: "نشاطك ومنتجاتك وفروعك، نسمعها ونرسم الخطة." },
+  { n: "02", title: "التصميم يتحرك", text: "واجهة فخمة بهويتك، صور وأسعار وزر طلب واضح." },
+  { n: "03", title: "العميل يطلب بضغطة", text: "يختار أقرب فرع ويطلب، بدون انتظار رد." },
+  { n: "04", title: "متجر يبيع عنك", text: "كل فرع مربوط، وكل طلب محسوب على فرعه." },
+];
+function MotionShowcase({ onRequest }) {
+  return (
+    <section className="section motion-section" id="motion">
+      <div className="container">
+        <SectionHead center eyebrow="شوفها تتحرك" title="من فكرة… إلى متجر يبيع"
+          desc="كذا يُصمم متجرك وكذا يطلع لعميلك: حركة فخمة، طلب بضغطة، وفروع مربوطة." />
+        <div className="motion-grid">
+          <div className="motion-phone reveal">
+            <LazyVideo src="/videos/store-design.mp4" poster="/videos/store-design.jpg"
+              label="فيديو متحرك يعرض تصميم متجر تكوين" />
+            <span className="motion-live"><i /> عرض متحرك</span>
+          </div>
+          <ol className="motion-steps">
+            {motionSteps.map((s) => (
+              <li className="reveal" key={s.n}>
+                <span>{s.n}</span>
+                <div><h3>{s.title}</h3><p>{s.text}</p></div>
+              </li>
+            ))}
+            <li className="motion-cta reveal">
+              <button className="btn btn-primary btn-lg" onClick={() => onRequest("متجر إلكتروني")}>
+                أبغى متجري كذا <ArrowLeft size={18} />
+              </button>
+            </li>
+          </ol>
+        </div>
+        <div className="motion-strip">
+          {[
+            ["/videos/store-order.mp4", "/videos/store-order.jpg", "طلب بضغطة وحدة", "منيو وأسعار واختيار أقرب فرع"],
+            ["/videos/store-branches.mp4", "/videos/store-branches.jpg", "كل فرع مربوط", "وكل طلب محسوب على فرعه"],
+          ].map(([src, poster, title, text]) => (
+            <figure className="motion-card reveal" key={src}>
+              <LazyVideo src={src} poster={poster} label={title} />
+              <figcaption><b>{title}</b><span>{text}</span></figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function SectionHead({ eyebrow, title, desc, center }) {
   return (
     <div className={`section-head reveal ${center ? "center" : ""}`}>
@@ -476,6 +547,8 @@ export default function Home() {
             </div>
           </div>
         </section>
+
+        <MotionShowcase onRequest={request} />
 
         <section className="section has-ghost" id="gallery">
           <span className="ghost-word" aria-hidden="true">نماذج</span>
