@@ -159,7 +159,7 @@ function RequestModal({ open, close, preset }) {
         ) : (
           <form onSubmit={submit} className="form-grid">
             <label>الاسم <em>*</em>
-              <input required name="name" value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
+              <input required autoFocus name="name" value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
             </label>
             <label>رقم التواصل (واتساب) <em>*</em>
               <input required name="phone" value={form.phone} onChange={update}
@@ -184,7 +184,7 @@ function RequestModal({ open, close, preset }) {
               <ShieldCheck size={15} /> بياناتك لا تُشارك مع أي طرف ثالث، وتُستخدم فقط للرد على طلبك.
               نرد عادة خلال يوم عمل واحد.
             </p>
-            {message && <div className="notice full">{message}</div>}
+            {message && <div className="notice full" role="status" aria-live="polite">{message}</div>}
           </form>
         )}
       </div>
@@ -303,8 +303,8 @@ function MotionShowcase({ onRequest }) {
         <SectionHead center eyebrow="شوفها تتحرك" title="زبونك يتصفح… ويطلب بضغطة"
           desc="مطعم، ملابس، بقالة، ورود — زبونك يتصفح ويطلب، وكل فرع مربوط وكل طلب محسوب." />
         <div className="motion-cats">
-          {motionCats.map((c) => (
-            <figure className={`motion-cat motion-${c.id} reveal`} key={c.id}>
+          {motionCats.map((c, i) => (
+            <figure className={`motion-cat motion-${c.id} reveal`} key={c.id} style={{ "--i": i }}>
               <div className="motion-phone">
                 <LazyVideo src={`/videos/cat-${c.id}.mp4`} poster={`/videos/cat-${c.id}.jpg`}
                   label={`فيديو زبون يتصفح موقع ${c.title} ويطلب`} />
@@ -343,6 +343,17 @@ export default function Home() {
   const [settings, setSettings] = useState({ whatsapp: WHATSAPP_NUMBER, instagram: "" });
   const [params, setParams] = useSearchParams();
   useReveal(filter);
+  // Lenis (darkroomengineering/lenis, MIT) smooth scroll — desktop fine-pointer
+  // only, dynamically imported so phones download zero extra bytes.
+  useEffect(() => {
+    if (!finePointer() || innerWidth < 901) return;
+    let lenis, dead = false;
+    import("lenis").then(({ default: Lenis }) => {
+      if (dead) return;
+      lenis = new Lenis({ lerp: 0.09, anchors: { offset: -96 }, autoRaf: true });
+    }).catch(() => {});
+    return () => { dead = true; lenis?.destroy(); };
+  }, []);
   useEffect(() => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; }, []);
   useEffect(() => {
     const req = params.get("request");
@@ -368,6 +379,7 @@ export default function Home() {
 
   return (
     <>
+      <a className="skip-link" href="#gallery">تخطَّ إلى النماذج</a>
       <Header onRequest={request} />
       <main>
         <section className="hero" id="home" {...heroParallax}>
@@ -425,17 +437,17 @@ export default function Home() {
           <div className="container">
             <SectionHead eyebrow="النماذج التجريبية الحية" title="ادخل الموقع، لا تتفرج على صورة"
               desc="١٠ نماذج حية في ٦ فئات: مطعم، كافيه، مخبز، ملابس، بقالة، ورود. ادخل وجرّب بنفسك." />
-            <div className="filters" role="tablist" aria-label="تصفية النماذج">
+            <div className="filters" role="group" aria-label="تصفية النماذج">
               {categories.map((c) => (
-                <button key={c} role="tab" aria-selected={filter === c}
+                <button key={c} aria-pressed={filter === c}
                   className={filter === c ? "active" : ""} onClick={() => setFilter(c)}>{c}</button>
               ))}
             </div>
             <div className="sites-grid">
-              {filtered.map((d) => (
-                <article className="site-card reveal tilt" key={d.slug} {...tiltHandlers(7)}>
+              {filtered.map((d, i) => (
+                <article className="site-card reveal tilt" key={d.slug} style={{ "--i": i % 6 }} {...tiltHandlers(7)}>
                   <div className="site-image">
-                    <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" width="800" height="520" />
+                    <img src={d.image} alt={`${d.name} — ${d.tag}`} loading="lazy" decoding="async" width="800" height="520" />
                     <span className="site-tag">{d.tag}</span>
                     <span className="site-demo-badge">نموذج تجريبي</span>
                   </div>
@@ -466,8 +478,8 @@ export default function Home() {
             <SectionHead center eyebrow="الباقات" title="اختر ما يناسب مرحلتك"
               desc="اطلب عرض سعر ونرجع لك برقم واضح." />
             <div className="plans-grid">
-              {plans.map((p) => (
-                <article className={`plan-card reveal tilt ${p.featured ? "featured" : ""}`} key={p.name} {...tiltHandlers(p.featured ? 8 : 6)}>
+              {plans.map((p, i) => (
+                <article className={`plan-card reveal tilt ${p.featured ? "featured" : ""}`} key={p.name} style={{ "--i": i }} {...tiltHandlers(p.featured ? 8 : 6)}>
                   {p.featured && <span className="plan-badge">الأكثر طلبًا</span>}
                   <h3>{p.name}</h3>
                   <p>{p.desc}</p>

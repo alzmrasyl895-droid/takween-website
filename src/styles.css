@@ -1708,3 +1708,50 @@ body{background:#020b08}
   .motion-live{top:12px;inset-inline-start:12px;font-size:11.5px;padding:5px 10px}
   .plans-grid{gap:14px}
 }
+
+/* ---------- micro-polish (GitHub research round) ----------
+   Easing tokens adapted from argyleink/open-props (MIT License,
+   Copyright 2021 Adam Argyle): --ease-out-3/4, --ease-3.
+   Smooth scroll: darkroomengineering/lenis (MIT), desktop-only. */
+:root{
+  --ease-out:cubic-bezier(0,0,.3,1);
+  --ease-out-soft:cubic-bezier(0,0,.1,1);
+  --ease-inout:cubic-bezier(.25,0,.3,1);
+}
+::selection{background:var(--lime);color:#0a1f14}
+h1,h2,h3{text-wrap:balance;font-kerning:normal}
+p{text-wrap:pretty}
+.reveal{transition:opacity .8s var(--ease-out),transform .8s var(--ease-out);
+  transition-delay:calc(var(--i,0)*70ms)}
+.btn{transition:transform .25s var(--ease-out),box-shadow .25s var(--ease-out),
+  background .25s var(--ease-out),border-color .25s var(--ease-out),color .25s var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn svg{transition:transform .25s var(--ease-out)}
+@media(hover:hover) and (pointer:fine){
+  .btn:hover svg{transform:translateX(-3px)}
+  .nav a{position:relative}
+  .nav a::after{content:"";position:absolute;inset-inline:0;bottom:0;height:2px;border-radius:2px;
+    background:var(--lime);transform:scaleX(0);transform-origin:left;
+    transition:transform .35s var(--ease-out)}
+  .nav a:hover::after{transform:scaleX(1)}
+  ::-webkit-scrollbar{width:11px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:#1d4634;border-radius:8px;border:3px solid var(--bg)}
+  ::-webkit-scrollbar-thumb:hover{background:#2a5f47}
+}
+.filters button{transition:all .25s var(--ease-out)}
+.filters button:active{transform:scale(.96)}
+.site-image{aspect-ratio:800/520;height:auto}
+.site-card,.plan-card{transition:transform .35s var(--ease-out),border-color .35s var(--ease-out),
+  box-shadow .35s var(--ease-out),opacity .8s var(--ease-out)}
+.site-image img{transition:transform .8s var(--ease-out-soft)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:3px;
+  box-shadow:0 0 0 5px rgba(200,241,105,.22)}
+.skip-link{position:fixed;top:-60px;inset-inline-start:16px;z-index:100;background:var(--lime);
+  color:#0a1f14;font-weight:800;padding:10px 18px;border-radius:12px;
+  transition:top .3s var(--ease-out)}
+.skip-link:focus-visible{top:14px}
+@media(prefers-reduced-motion:reduce){
+  .reveal{transition-delay:0ms}
+  .btn:active,.filters button:active{transform:none}
+}
