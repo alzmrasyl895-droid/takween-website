@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import Home from "./home.jsx";
+import Assistant from "./assistant.jsx";
 const DemoPage = lazy(() => import("./demos.jsx"));
 
 function NotFound() {
@@ -99,6 +100,7 @@ export default function App() {
   useHomeScrollRestore();
   return (<>
     <InstallApp />
+    {loc.pathname === "/" && <Assistant />}
     <div className="page-enter" key={loc.pathname}>
       <Routes location={loc}>
         <Route path="/" element={<Home />} />
