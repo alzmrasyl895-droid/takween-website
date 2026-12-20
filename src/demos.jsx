@@ -86,7 +86,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
   const [form, setForm] = useState({ name: "", phone: "", city: "", pay: "عند الاستلام", branch: BRANCHES[0].name, slot: "اليوم — خلال ساعتين" });
   const [orderNo, setOrderNo] = useState("");
   const [track, setTrack] = useState(0);
-  useEffect(() => { if (open) { setStep(1); setTrack(0); } }, [open ]);
+  useEffect(() => { if (open) { setStep(1); setTrack(0); } else if (step === 3) { cart.clear(); setApplied(false); setCoupon(""); } }, [open ]);
   useEffect(() => {
     if (!open) return;
     const onKey = (e) => e.key === "Escape" && close();
@@ -159,7 +159,9 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
         ) : step === 1 ? (
           <>
             <div className="free-ship">
-              {delivery === 0
+              {!isDelivery
+                ? <p><Truck size={17} /> الاستلام من الفرع بدون رسوم توصيل</p>
+                : delivery === 0
                 ? <p><Truck size={17} /> مبروك، التوصيل/الشحن مجاني لطلبك</p>
                 : <p><Truck size={17} /> أضف {money(demo.freeAbove - afterDiscount)} ليصبح التوصيل مجانيًا</p>}
               <div className="free-ship-bar"><i style={{ width: `${progress}%` }} /></div>
@@ -206,7 +208,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
         ) : (
           <form className="checkout-form" onSubmit={confirm}>
             <label>الاسم *<input required value={form.name} onChange={set("name")} placeholder="اسمك" autoComplete="name" /></label>
-            <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={set("phone")} placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
+            <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={set("phone")} placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" /></label>
             <label>المدينة / الحي<input value={form.city} onChange={set("city")} placeholder="مثال: الرياض — حي الياسمين" /></label>
             <label>الفرع الأقرب إليك
               <select value={form.branch} onChange={set("branch")}>
@@ -435,7 +437,7 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
   };
   return (
     <header className="demo-hero" {...parallax}>
-      <img className="demo-hero-img" src={demo.image} alt={demo.name} width="1600" height="1000" fetchPriority="high" />
+      <img className="demo-hero-img" src={demo.image} alt={demo.name} width="1600" height="1000" fetchpriority="high" />
       <div className="demo-hero-shade" />
       <div className="hero-orb orb-a" aria-hidden="true" />
       <div className="hero-orb orb-b" aria-hidden="true" />
@@ -699,14 +701,11 @@ function FoodMenu({ demo, onAdd, onQuick }) {
           <Leaf size={16} /> خيارات خفيفة فقط
         </label>
       </div>
-      <div className="demo-tabs menu-tabs-sticky" role="tablist" aria-label="أقسام القائمة">
+      <div className="demo-tabs menu-tabs-sticky" role="group" aria-label="أقسام القائمة">
         {["الكل", ...sections].map((s, i) => (
-          <button key={s} role="tab" aria-selected={s === active}
+          <button key={s} aria-pressed={s === active}
             className={s === active ? "active" : ""}
-            onClick={() => {
-              setActive(s);
-              if (s !== "الكل") document.getElementById(`menu-sec-${i - 1}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-            }}>{s}</button>
+onClick={() => setActive(s)}>{s}</button>
         ))}
       </div>
       {items.length === 0
@@ -768,9 +767,9 @@ function ShopGrid({ demo, onAdd, onQuick }) {
           <BadgePercent size={16} /> العروض فقط
         </label>
       </div>
-      <div className="demo-tabs" role="tablist" aria-label="فئات المنتجات">
+      <div className="demo-tabs" role="group" aria-label="فئات المنتجات">
         {cats.map((c) => (
-          <button key={c} role="tab" aria-selected={c === cat}
+          <button key={c} aria-pressed={c === cat}
             className={c === cat ? "active" : ""} onClick={() => setCat(c)}>{c}</button>
         ))}
       </div>
@@ -788,7 +787,7 @@ function Reservation({ demo }) {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState({ name: "", phone: "", guests: 2, date: new Date().toISOString().slice(0, 10), time: "20:00", note: "" });
   const set = (k, v) => setForm({ ...form, [k]: v });
-  const times = ["13:00", "15:00", "17:00", "19:00", "20:00", "21:00", "22:00", "23:00"];
+  const times = demo.slug === "cafe-layl" ? ["16:00","18:00","20:00","22:00","00:00","01:00","02:00"] : demo.slug === "cafe-rukn" ? ["08:00","10:00","13:00","16:00","19:00","21:00"] : ["13:00","15:00","17:00","19:00","20:00","21:00","22:00"];
   const fullTimes = ["19:00", "22:00"]; // تجريبي: يعرض كيف تظهر الأوقات الممتلئة
   const today = new Date().toISOString().slice(0, 10);
   return (
@@ -842,14 +841,14 @@ function Reservation({ demo }) {
                 </button>); })}
             </div>
           </div>
-          <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => setStep(2)}>
+          <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => form.date && setStep(2)} disabled={!form.date}>
             متابعة · {form.guests} ضيوف · {form.time}
           </button>
         </div>
       ) : (
         <form className="demo-form reserve-form" onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
           <label>الاسم *<input required value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="اسمك" autoComplete="name" /></label>
-          <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" /></label>
+          <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" /></label>
           <label>ملاحظة (مناسبة، جلسة خارجية...)
             <input value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="اختياري" />
           </label>
@@ -1054,7 +1053,7 @@ export default function DemoPage() {
             <b>الدفع والتوصيل (تجريبي)</b>
             <span>الدفع عند الاستلام · مدى · Apple Pay</span>
             <span>شحن/توصيل مجاني فوق {money(demo.freeAbove)}</span>
-            <span>إرجاع واستبدال خلال 14 يومًا</span>
+            <span>{demo.type === "shop" ? "إرجاع واستبدال خلال 14 يومًا" : "طلبك يُحضَّر طازجًا عند تأكيده"}</span>
           </div>
           <div>
             <b>تواصل</b>

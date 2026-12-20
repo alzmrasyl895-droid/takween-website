@@ -2118,3 +2118,5 @@ input,select,textarea{font-size:16px}
 .demo-trash{min-width:44px;min-height:44px}
 .demo-icon-btn{min-width:44px;min-height:44px}
 @media(max-width:860px){.wa-float{bottom:158px}.home-wa-float{bottom:96px}}
+
+.menu-tabs-sticky{top:64px}

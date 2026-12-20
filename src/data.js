@@ -456,7 +456,7 @@ export const demos = [
     name: "دار الشاورما",
     category: "مطعم",
     type: "food",
-    tag: "شاورما ومشاوي · برند",
+    tag: "شاورما ومشاوي · علامة",
     desc: "سلسلة شاورما ومشاوي بفروع في أحياء الرياض: اطلب توصيلًا أو استلم من الفرع أو من سيارتك، وتتبع طلبك خطوة بخطوة.",
     image: img("1529006557810-274b9b2fc783"),
     heroTitle: "شاورما على أصولها، من أول قضمة",
@@ -610,7 +610,7 @@ demos.forEach((d, di) => {
     if (!item.badge && i === 1) item.badge = "جديد";
     if (!item.badge && i === 3) item.badge = "الأكثر مبيعًا";
     if (d.type !== "shop" && d.type !== "service") item.kcal = item.kcal || Math.round((item.price * 26 + (item.name.length * 37) % 180) / 10) * 10;
-    item.tags = item.tags || (d.type === "shop" ? ["أصلي", "ضمان"] : i % 3 === 0 ? ["الأكثر طلبًا"] : i % 3 === 1 ? ["حار"] : ["خيار خفيف"]);
+    item.tags = item.tags || (d.type === "shop" ? ["أصلي", "ضمان"] : ["cafe","bakery"].includes(d.type) || d.slug === "lawz-bakery" ? (i % 2 ? ["الأكثر طلبًا"] : ["طازج اليوم"]) : i % 3 === 0 ? ["الأكثر طلبًا"] : i % 3 === 1 ? ["حار"] : ["خيار خفيف"]);
     item.options = item.options || (
       d.slug === "dar-anaqa" ? ["S", "M", "L", "XL"]
       : d.slug === "ward-wa-hadaya" ? ["صغيرة", "متوسطة", "كبيرة", "مع بطاقة إهداء", "توصيل اليوم"]

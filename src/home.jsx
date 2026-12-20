@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import {
-  ArrowLeft, BadgeCheck, Check, ChevronDown, Code2, Eye, Globe2,
-  Instagram, Menu, MessageCircle, MonitorSmartphone, Palette, Rocket,
-  Building2, Send, ShieldCheck, ShoppingBag, Sparkles, Star, X, Zap,
+  ArrowLeft, BadgeCheck, Check, Eye, Globe2,
+  Instagram, Menu, MessageCircle, Rocket,
+  Building2, Send, ShieldCheck, Sparkles, X, Zap,
 } from "lucide-react";
 import { hasSupabase, supabase } from "./lib/supabase";
 import { visibleDemos as demos, WHATSAPP_NUMBER, waLink } from "./data.js";
@@ -163,7 +163,7 @@ function RequestModal({ open, close, preset }) {
             </label>
             <label>رقم التواصل (واتساب) <em>*</em>
               <input required name="phone" value={form.phone} onChange={update}
-                placeholder="7xxxxxxxx" inputMode="tel" autoComplete="tel" />
+                placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" />
             </label>
             <label className="full">نوع النشاط أو الموقع المطلوب
               <input name="business" value={form.business} onChange={update}
@@ -356,7 +356,7 @@ export default function Home() {
     }).catch(() => {});
     return () => { dead = true; lenis?.destroy(); };
   }, []);
-  useEffect(() => { document.title = "تكوين | TAKWEEN — تصميم وتطوير المواقع"; }, []);
+  useEffect(() => { document.title = "منصة تكوين | TAKWEEN — تصميم مواقع ومتاجر للمطاعم والمحلات في اليمن والسعودية"; }, []);
   useEffect(() => {
     const req = params.get("request");
     if (req) {
@@ -367,10 +367,13 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
+    if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" }), 80);
+  }, []);
+  useEffect(() => {
     if (hasSupabase) {
       supabase.from("site_settings").select("key,value").then(({ data }) => {
         if (data) { const s = {}; data.forEach((x) => { if (x.value) s[x.key] = x.value; }); setSettings((prev) => ({ ...prev, ...s })); }
-      });
+      }).catch(() => {});
     }
   }, []);
   const categories = ["الكل", "مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
@@ -414,7 +417,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img src={demos[0].image.replace("w=1200","w=1600")} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchPriority="high" />
+                  <img src={demos[0].image.replace("w=1200","w=1600")} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
@@ -423,7 +426,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="phone-frame">
-                <img src={demos[3].image} alt={`${demos[3].name} — نموذج موقع من تكوين`} width="392" height="600" loading="lazy" />
+                <img src={(demos.find((d)=>d.slug==="cafe-rukn")||demos[0]).image} alt="كافيه رُكن — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
                 <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
               </div>
               <div className="float-chip chip-a"><MessageCircle size={16} /> طلب جديد — محسوب على فرعه</div>
