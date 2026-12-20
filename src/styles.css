@@ -2297,7 +2297,7 @@ html,body{overflow-x:clip}
   .demo{padding-bottom:76px}
   .mobile-action-bar{display:none!important}
   .floating-cart{bottom:86px!important;inset-inline:12px;justify-content:space-between;padding:11px 14px;font-size:13px;border-radius:16px}
-  .wa-float{bottom:150px!important;width:48px;height:48px}
+  .demo .wa-float{bottom:150px!important;width:48px;height:48px}
   .app-bottom-nav{position:fixed;bottom:0;inset-inline:0;z-index:80;display:grid;grid-template-columns:repeat(4,1fr);
     background:color-mix(in srgb,var(--d-bg) 92%,#000);border-top:1px solid rgba(255,255,255,.12);
     padding:7px 8px calc(7px + env(safe-area-inset-bottom));backdrop-filter:blur(10px)}
@@ -2432,7 +2432,7 @@ input,select,textarea,
 @media(max-width:760px){
   .demo{padding-bottom:calc(70px + env(safe-area-inset-bottom))}
   .demo .demo-footer-bottom{padding-bottom:18px}
-  .wa-float{bottom:calc(80px + env(safe-area-inset-bottom))!important}
+  .demo .wa-float{bottom:calc(80px + env(safe-area-inset-bottom))!important}
   .demo.has-cart .wa-float{bottom:calc(146px + env(safe-area-inset-bottom))!important}
   .floating-cart{bottom:calc(78px + env(safe-area-inset-bottom))!important;animation:sheet-up .4s cubic-bezier(.16,.8,.24,1) both}
   .toast{bottom:calc(150px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:12px}
@@ -2556,12 +2556,12 @@ input,select,textarea,
 @media(prefers-reduced-motion:reduce){.ai-fab,.ai-chat,.ai-typing i{animation:none}}
 
 /* home floating actions: only WhatsApp + AI, small and neat */
-.ai-fab{bottom:calc(70px + env(safe-area-inset-bottom));inset-inline-start:16px;width:112px;min-height:46px;
+.ai-fab{bottom:calc(76px + env(safe-area-inset-bottom))!important;inset-inline-start:16px;width:112px;height:46px;min-height:46px;
   padding:0;justify-content:center;gap:7px;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 0 1px rgba(200,241,105,.45)}
 .ai-fab svg{width:20px;height:20px}
 .home-wa-float{display:flex!important;align-items:center;justify-content:center;gap:7px;
-  bottom:calc(16px + env(safe-area-inset-bottom));inset-inline-start:16px;inset-inline-end:auto;
-  width:112px;height:46px;border-radius:999px;z-index:210;background:#128c4a;color:#fff;
+  bottom:calc(16px + env(safe-area-inset-bottom))!important;inset-inline-start:16px;inset-inline-end:auto;
+  width:112px!important;height:46px!important;border-radius:999px;z-index:210;background:#128c4a;color:#fff;
   font-size:14px;font-weight:900;text-decoration:none;box-shadow:0 10px 26px rgba(0,0,0,.42),0 0 0 1px rgba(37,211,102,.4)}
 .home-wa-float:hover{transform:translateY(-2px)}
 .ai-chat{bottom:calc(126px + env(safe-area-inset-bottom));height:min(540px,calc(100dvh - 150px))}
