@@ -507,7 +507,7 @@ export const demos = [
         { name: "بطاطس مقلية", desc: "مقرمشة ببهارات الدار", price: 10, kcal: 380, img: img("1573080496219-bb080dd4f877") },
         { name: "ثومية إضافية", desc: "علبة ثومية سرية", price: 4, kcal: 140, img: "https://foodiemaniac.com/article-how-to-make-toum-lebanese-garlic-sauce-recipe.jpg" },
         { name: "حمص بالطحينة", desc: "مع زيت زيتون وخبز محمص", price: 14, kcal: 420, img: "https://www.sabahwmasa.com/wp-content/uploads/2026/04/hummus.webp" },
-        { name: "مشروب غازي", desc: "علبة باردة 330 مل", price: 5, kcal: 140, img: "https://kitchenseer.com/wp-content/uploads/2022/04/Carbonated-drink-poured-out-of-bottle-into-a-glass.jpg" },
+        { name: "مشروب غازي", desc: "علبة باردة 330 مل", price: 5, kcal: 140, img: "https://images.unsplash.com/photo-1581636625402-29b2a704ef13?w=800&q=80&auto=format&fit=crop" },
       ]},
     ],
   },

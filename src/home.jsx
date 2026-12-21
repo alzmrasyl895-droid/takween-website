@@ -409,7 +409,9 @@ export default function Home() {
               category: cats.includes(r.category) ? r.category : d.category,
               tag: String(r.tag || d.tag).slice(0, 60),
               desc: String(r.desc || d.desc).slice(0, 300),
-              image: /^https:\/\//.test(r.image || "") ? r.image : d.image };
+              image: (() => { try { const h = new URL(r.image).hostname;
+                return ["images.unsplash.com","images.pexels.com"].includes(h) ? r.image : d.image;
+              } catch { return d.image; } })() };
           });
           if (merged.length) setGallery(merged);
         }
