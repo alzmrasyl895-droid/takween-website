@@ -1,6 +1,12 @@
 -- TAKWEEN security hardening — run once in Supabase SQL Editor.
 -- Safe to re-run. Does not delete data.
 
+-- 0) Defaults the public form relies on (it sends only
+--    name, phone, business, details — never status or timestamps).
+alter table public.requests
+  alter column status set default 'جديد',
+  alter column created_at set default now();
+
 -- 1) Request spam / abuse limits at the database level (client checks
 --    can be bypassed, these cannot).
 alter table public.requests

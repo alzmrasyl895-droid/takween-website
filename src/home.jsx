@@ -141,7 +141,8 @@ function RequestModal({ open, close, preset }) {
     try {
       if (!hasSupabase) throw new Error("offline");
       const supabase = await getSupabase();
-      const { error } = await supabase.from("requests").insert([{ ...payload, status: "جديد" }]);
+      // Send only the four public columns; status defaults to 'جديد' in the DB.
+      const { error } = await supabase.from("requests").insert([payload]);
       if (error) throw error;
       localStorage.setItem("takween_last_request", String(Date.now()));
       setMessage("وصل طلبك بنجاح! نرد عليك عادة خلال يوم عمل واحد.");
