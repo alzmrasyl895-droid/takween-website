@@ -359,6 +359,7 @@ export default function Home() {
   const [modal, setModal] = useState(false);
   const [preset, setPreset] = useState("");
   const [settings, setSettings] = useState({ whatsapp: WHATSAPP_NUMBER, instagram: "" });
+  const [gallery, setGallery] = useState(demos);
   const [params, setParams] = useSearchParams();
   useReveal(filter);
   // Lenis (darkroomengineering/lenis, MIT) smooth scroll — desktop fine-pointer
@@ -389,13 +390,34 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (hasSupabase) {
-      getSupabase().then((supabase) => supabase && supabase.from("site_settings").select("key,value").in("key", ["whatsapp", "instagram"]).then(({ data }) => {
+      getSupabase().then(async (supabase) => {
+        if (!supabase) return;
+        const { data } = await supabase.from("site_settings").select("key,value").in("key", ["whatsapp", "instagram"]);
         if (data) { const s = {}; data.forEach((x) => { if (x.value) s[x.key] = x.value; }); setSettings((prev) => ({ ...prev, ...s })); }
-      })).catch(() => {});
+        // Dashboard gallery control: published model rows override the
+        // curated cards (name/category/tag/desc/image); a hidden model
+        // disappears from the gallery. No rows yet = curated gallery.
+        const { data: rows } = await supabase.from("sites")
+          .select("slug,title,category,tag,desc,image").eq("published", true);
+        if (rows?.length) {
+          const cats = ["مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
+          const bySlug = new Map(rows.filter((r) => r.slug).map((r) => [r.slug, r]));
+          const merged = demos.filter((d) => bySlug.has(d.slug)).map((d) => {
+            const r = bySlug.get(d.slug);
+            return { ...d,
+              name: String(r.title || d.name).slice(0, 80),
+              category: cats.includes(r.category) ? r.category : d.category,
+              tag: String(r.tag || d.tag).slice(0, 60),
+              desc: String(r.desc || d.desc).slice(0, 300),
+              image: /^https:\/\//.test(r.image || "") ? r.image : d.image };
+          });
+          if (merged.length) setGallery(merged);
+        }
+      }).catch(() => {});
     }
   }, []);
   const categories = ["الكل", "مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
-  const filtered = filter === "الكل" ? demos : demos.filter((d) => d.category === filter);
+  const filtered = filter === "الكل" ? gallery : gallery.filter((d) => d.category === filter);
   const request = (business) => { setPreset(business || ""); setModal(true); };
   const standalone = typeof window !== "undefined" &&
     (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone);
