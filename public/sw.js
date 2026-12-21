@@ -1,6 +1,6 @@
 // TAKWEEN service worker v2: fast repeat visits, offline shell,
 // videos/posters cached after first view, HTML always fresh online.
-const C = 'takween-v2';
+const C = 'takween-v3';
 const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
@@ -21,8 +21,11 @@ self.addEventListener('fetch', (e) => {
     e.respondWith(
       fetch(e.request)
         .then((r) => {
-          const copy = r.clone();
-          caches.open(C).then((c) => c.put('/', copy));
+          // Only cache a successful page; never store an error page offline.
+          if (r.ok) {
+            const copy = r.clone();
+            caches.open(C).then((c) => c.put('/', copy));
+          }
           return r;
         })
         .catch(() => caches.match('/'))
