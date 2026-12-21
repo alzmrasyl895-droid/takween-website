@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import Home from "./home.jsx";
-import Assistant from "./assistant.jsx";
+const Assistant = lazy(() => import("./assistant.jsx"));
 const DemoPage = lazy(() => import("./demos.jsx"));
 
 function NotFound() {
@@ -81,18 +81,31 @@ function useHomeScrollRestore() {
   }, [loc.pathname, loc.hash]);
   useEffect(() => {
     if (loc.pathname !== "/") return;
-    let ticking = false;
+    let last = 0;
     const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        ticking = false;
-        sessionStorage.setItem("takween-home-scroll", String(Math.round(scrollY)));
-      });
+      const now = Date.now();
+      if (now - last < 300) return;
+      last = now;
+      try { sessionStorage.setItem("takween-home-scroll", String(Math.round(scrollY))); } catch {}
     };
     addEventListener("scroll", onScroll, { passive: true });
     return () => removeEventListener("scroll", onScroll);
   }, [loc.pathname]);
+}
+
+// Assistant brain loads after first paint (or on tap) so phones paint first.
+function DelayedAssistant() {
+  const [load, setLoad] = useState(false);
+  const [autoOpen, setAutoOpen] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setLoad(true), 2500);
+    return () => clearTimeout(t);
+  }, []);
+  if (!load) return (
+    <button className="ai-fab" aria-label="مساعد تكوين الذكي"
+      onClick={() => { setAutoOpen(true); setLoad(true); }}><span>اسألني</span></button>
+  );
+  return <Suspense fallback={null}><Assistant autoOpen={autoOpen} /></Suspense>;
 }
 
 export default function App() {
@@ -100,7 +113,7 @@ export default function App() {
   useHomeScrollRestore();
   return (<>
     <InstallApp />
-    {loc.pathname === "/" && <Assistant />}
+    {loc.pathname === "/" && <DelayedAssistant />}
     <div className="page-enter" key={loc.pathname}>
       <Routes location={loc}>
         <Route path="/" element={<Home />} />

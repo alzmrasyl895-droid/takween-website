@@ -2592,3 +2592,13 @@ input,select,textarea,
   .install-bar{bottom:calc(134px + env(safe-area-inset-bottom))}
   .ai-chat{bottom:calc(132px + env(safe-area-inset-bottom))}
 }
+
+/* Mobile smoothness pass 2: kill repaint-heavy infinite effects on phones */
+@media(max-width:900px){
+  .ai-fab,.home-wa-float,.motion-live i,.eyebrow .dot,.chip-a,.chip-c,
+  .float-chip,.vs-card,.hero-copy h1 em,.site-card::before{animation:none !important}
+  .demo-btn-ghost,.store-bottombar,.demo-bottombar,.ai-chat,.glass,.trust-bar{
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+  .marquee-track{will-change:auto}
+  .hero-bg{filter:none}
+}

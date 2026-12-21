@@ -7,8 +7,8 @@ import { brain, CATS } from "./assistant-brain.js";
 const HELLO = { from: "bot", text: "هلا فيك بتكوين 👑 أنا مساعدك الذكي، اسألني أي شي عن الموقع والفكرة والباقات والدفع والفروع، أو قل لي نشاطك وأدلّك على النموذج المناسب.",
   chips: [...CATS.map((c) => c.id), "وش فكرة تكوين؟", "كم السعر تقريبًا؟"] };
 
-export default function Assistant() {
-  const [open, setOpen] = useState(false);
+export default function Assistant({ autoOpen = false }) {
+  const [open, setOpen] = useState(autoOpen);
   const [msgs, setMsgs] = useState([HELLO]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);

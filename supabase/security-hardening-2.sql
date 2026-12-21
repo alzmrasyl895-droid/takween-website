@@ -20,4 +20,6 @@ alter table public.requests enable row level security;
 alter table public.site_settings enable row level security;
 alter table public.sites enable row level security;
 alter table public.admin_users enable row level security;
-revoke update, delete, truncate, references, trigger on all tables in schema public from anon, authenticated;
+-- anon only: revoking authenticated here would break the admin dashboard
+-- (admin-dashboard.sql re-grants it; order must not matter).
+revoke update, delete, truncate, references, trigger on all tables in schema public from anon;

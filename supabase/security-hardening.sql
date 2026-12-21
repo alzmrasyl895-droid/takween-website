@@ -20,7 +20,7 @@ alter table public.requests
   add constraint requests_phone_len check (phone ~ '^[0-9+ ]{9,15}$'),
   add constraint requests_business_len check (business is null or char_length(business) <= 120),
   add constraint requests_details_len check (details is null or char_length(details) <= 1000),
-  add constraint requests_status_allowed check (status in ('جديد','قيد المتابعة','تم التواصل','مغلق'));
+  add constraint requests_status_allowed check (status in ('جديد','قيد المتابعة','تم التواصل','مغلق','مؤرشف'));
 
 -- Public may only create a fresh request with sane fields — never pick
 -- its own status, id, or timestamp.

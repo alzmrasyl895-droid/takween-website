@@ -286,16 +286,19 @@ function LazyVideo({ src, poster, label, className = "" }) {
     if (navigator.connection?.saveData) return;
     const io = new IntersectionObserver(
       (es) => es.forEach((e) => {
-        if (e.isIntersecting) { v.play().catch(() => {}); } else { v.pause(); }
+        if (e.isIntersecting) {
+          if (window.innerWidth <= 900) document.querySelectorAll("video").forEach((o) => { if (o !== v) o.pause(); });
+          v.play().catch(() => {});
+        } else { v.pause(); }
       }),
-      { threshold: 0.15, rootMargin: "260px 0px" }
+      { threshold: 0.35, rootMargin: "60px 0px" }
     );
     io.observe(v);
     return () => io.disconnect();
   }, []);
   return (
     <video ref={ref} className={className} src={src} poster={poster}
-      muted loop playsInline preload="metadata" aria-label={label}
+      muted loop playsInline preload="none" aria-label={label}
       onClick={(e) => { const v = e.currentTarget; v.paused ? v.play().catch(() => {}) : v.pause(); }} />
   );
 }
@@ -390,7 +393,17 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (hasSupabase) {
-      getSupabase().then(async (supabase) => {
+      // Cache public settings/gallery 5 min: 10 simultaneous visitors
+      // must not mean 20 fresh database queries every page load.
+      try {
+        const cached = JSON.parse(localStorage.getItem("takween-public-cache") || "null");
+        if (cached && Date.now() - cached.at < 300000) {
+          if (cached.settings) setSettings((prev) => ({ ...prev, ...cached.settings }));
+          if (cached.gallery?.length) setGallery(cached.gallery);
+          return;
+        }
+      } catch {}
+      const run = () => getSupabase().then(async (supabase) => {
         if (!supabase) return;
         const { data } = await supabase.from("site_settings").select("key,value").in("key", ["whatsapp", "instagram"]);
         if (data) { const s = {}; data.forEach((x) => { if (x.value) s[x.key] = x.value; }); setSettings((prev) => ({ ...prev, ...s })); }
@@ -413,9 +426,15 @@ export default function Home() {
                 return ["images.unsplash.com","images.pexels.com"].includes(h) ? r.image : d.image;
               } catch { return d.image; } })() };
           });
-          if (merged.length) setGallery(merged);
+          if (merged.length) {
+            setGallery(merged);
+            try { localStorage.setItem("takween-public-cache",
+              JSON.stringify({ at: Date.now(), gallery: merged })); } catch {}
+          }
         }
       }).catch(() => {});
+      if ("requestIdleCallback" in window) requestIdleCallback(run, { timeout: 2500 });
+      else setTimeout(run, 900);
     }
   }, []);
   const categories = ["الكل", "مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
@@ -463,7 +482,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img referrerPolicy="no-referrer" src={demos[0].image.replace("w=1200","w=1600")} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
+                  <img referrerPolicy="no-referrer" src={demos[0].image.replace("w=800","w=900")} srcSet={`${demos[0].image.replace("w=800","w=560")} 560w, ${demos[0].image.replace("w=800","w=900")} 900w, ${demos[0].image.replace("w=800","w=1400")} 1400w`} sizes="(max-width:900px) 92vw, 1040px" decoding="async" alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
