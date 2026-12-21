@@ -59,7 +59,7 @@ function brain(raw, ctx) {
   const cat = findCat(t);
   if (cat) next.cat = cat.id;
   const num = t.match(/\d+/);
-  if (/فرع|فروع/.test(t) && num) next.branches = num[0];
+  if (/فرع|فروع/.test(t) && num) next.branches = String(Math.min(999, parseInt(num[0], 10) || 1));
   else if (/فرع واحد|فرع بس|واحد/.test(t) && ctx.step === "branches") next.branches = "1";
   const need = NEEDS.find((n) => has(t, n.keys));
   if (need && ctx.step === "need") next.need = need.id;
@@ -305,7 +305,7 @@ export default function Assistant() {
           {typing && <div className="ai-msg bot ai-typing" aria-label="يكتب"><i /><i /><i /></div>}
         </div>
         <form className="ai-input" onSubmit={(e) => { e.preventDefault(); send(input); }}>
-          <input value={input} onChange={(e) => setInput(e.target.value)}
+          <input value={input} maxLength={300} onChange={(e) => setInput(e.target.value.slice(0, 300))}
             placeholder="اكتب سؤالك… مثال: عندي مطعم" aria-label="رسالتك" enterKeyHint="send" />
           <button type="submit" aria-label="إرسال" disabled={!input.trim()}><Send size={19} /></button>
         </form>

@@ -64,13 +64,13 @@ function useCart() {
   const [cart, setCart] = useState({});
   const add = (item, qty = 1, option = "") => {
     const key = option ? `${item.name} · ${option}` : item.name;
-    setCart((c) => ({ ...c, [key]: { key, item, option, qty: (c[key]?.qty || 0) + qty } }));
+    setCart((c) => ({ ...c, [key]: { key, item, option, qty: Math.min(99, (c[key]?.qty || 0) + qty) } }));
   };
   const setQty = (key, qty) =>
     setCart((c) => {
       const next = { ...c };
       if (qty <= 0) delete next[key];
-      else next[key] = { ...next[key], qty };
+      else next[key] = { ...next[key], qty: Math.min(99, qty) };
       return next;
     });
   const lines = Object.values(cart);
@@ -170,7 +170,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
             <ul className="demo-cart-lines">
               {cart.lines.map(({ key, item, option, qty }) => (
                 <li key={key}>
-                  {item.img && <img src={item.img} alt={item.name || ""} width="54" height="54" loading="lazy" />}
+                  {item.img && <img referrerPolicy="no-referrer" src={item.img} alt={item.name || ""} width="54" height="54" loading="lazy" />}
                   <div className="demo-cart-info">
                     <b>{item.name}</b>
                     {option && <span>{option}</span>}
@@ -189,7 +189,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
             <form className="coupon" onSubmit={(e) => { e.preventDefault(); setCouponTried(true); setApplied(coupon.trim().toUpperCase() === "WELCOME10"); }}>
               <label htmlFor="coupon-input"><BadgePercent size={17} /> كود خصم: WELCOME10</label>
               <span>
-                <input id="coupon-input" value={coupon} onChange={(e) => { setCoupon(e.target.value); setCouponTried(false); setApplied(false); }} placeholder="WELCOME10" dir="ltr" />
+                <input maxLength={120} id="coupon-input" value={coupon} onChange={(e) => { setCoupon(e.target.value); setCouponTried(false); setApplied(false); }} placeholder="WELCOME10" dir="ltr" />
                 <button type="submit">تطبيق</button>
               </span>
               {applied && <em>تم خصم 10% بنجاح</em>}
@@ -210,9 +210,9 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
           </>
         ) : (
           <form className="checkout-form" onSubmit={confirm}>
-            <label>الاسم *<input required value={form.name} onChange={set("name")} placeholder="اسمك" autoComplete="name" /></label>
-            <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={set("phone")} placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" /></label>
-            <label>المدينة / الحي<input value={form.city} onChange={set("city")} placeholder="مثال: الرياض — حي الياسمين" /></label>
+            <label>الاسم *<input maxLength={120} required value={form.name} onChange={set("name")} placeholder="اسمك" autoComplete="name" /></label>
+            <label>رقم الجوال (واتساب) *<input maxLength={120} required value={form.phone} onChange={set("phone")} placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" /></label>
+            <label>المدينة / الحي<input maxLength={120} value={form.city} onChange={set("city")} placeholder="مثال: الرياض — حي الياسمين" /></label>
             <label>الفرع الأقرب إليك
               <select value={form.branch} onChange={set("branch")}>
                 {BRANCHES.map((b) => <option key={b.name} value={b.name}>{b.name} — {b.area}</option>)}
@@ -227,7 +227,7 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
               <legend><CreditCard size={16} /> طريقة الدفع</legend>
               {["عند الاستلام", "Apple Pay", "مدى / Visa"].map((p) => (
                 <label key={p} className="pay-option">
-                  <input type="radio" name="pay" value={p} checked={form.pay === p} onChange={set("pay")} /> {p}
+                  <input maxLength={120} type="radio" name="pay" value={p} checked={form.pay === p} onChange={set("pay")} /> {p}
                 </label>
               ))}
             </fieldset>
@@ -276,7 +276,7 @@ function QuickView({ item, demo, close, onAdd }) {
       <div className="quick-view" role="dialog" aria-modal="true" aria-label={`تفاصيل ${item.name}`}
         onMouseDown={(e) => e.stopPropagation()}>
         <button className="demo-icon-btn quick-close" onClick={close} aria-label="إغلاق"><X /></button>
-        {item.img && <img src={item.img} alt={item.name} width="800" height="600" />}
+        {item.img && <img referrerPolicy="no-referrer" src={item.img} alt={item.name} width="800" height="600" />}
         <div className="quick-body">
           {item.badge && <span className="demo-badge">{item.badge}</span>}
           <h3>{item.name}</h3>
@@ -456,7 +456,7 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
   };
   return (
     <header className="demo-hero" {...parallax}>
-      <img className="demo-hero-img" src={demo.image} alt={demo.name} width="1600" height="1000" fetchpriority="high" />
+      <img referrerPolicy="no-referrer" className="demo-hero-img" src={demo.image} alt={demo.name} width="1600" height="1000" fetchpriority="high" />
       <div className="demo-hero-shade" />
       <div className="hero-orb orb-a" aria-hidden="true" />
       <div className="hero-orb orb-b" aria-hidden="true" />
@@ -484,7 +484,7 @@ function DemoHero({ demo, cartCount, onCart, onAdd, onQuick }) {
         {demo.offer && <p className="offer-pill"><BadgePercent size={17} /> {demo.offer} <span className="offer-today">عرض اليوم ينتهي خلال <OfferCountdown /></span></p>}
         {best && (
           <div className="hero-best">
-            {best.img && <img src={best.img} alt={best.name} width="84" height="84" loading="lazy" />}
+            {best.img && <img referrerPolicy="no-referrer" src={best.img} alt={best.name} width="84" height="84" loading="lazy" />}
             <div>
               <span><Flame size={15} /> الأكثر طلبًا اليوم</span>
               <b>{best.name}</b>
@@ -553,7 +553,7 @@ function Signature({ demo, onAdd }) {
       <div className="sig-visual" aria-hidden="true">
         <span className="sig-ring" /><span className="sig-ring sig-ring2" />
         {picks.map((x, i) => x.img && (
-          <img key={x.name} src={x.img} alt="" loading="lazy" width="220" height="220"
+          <img referrerPolicy="no-referrer" key={x.name} src={x.img} alt="" loading="lazy" width="220" height="220"
             className={`sig-card sig-card-${i} ${step === i ? "on" : ""}`} />
         ))}
         <b className="sig-badge">{sig.steps[step]}</b>
@@ -603,7 +603,7 @@ function ItemCard({ item, demo, onAdd, onQuick }) {
       {(
         <button className="card-img-btn" onClick={() => onQuick(item)} aria-label={`عرض سريع: ${item.name}`}>
           {imgOk
-            ? <img src={item.img.replace("w=800", "w=520")} alt={item.name} loading="lazy" decoding="async" width="640" height="420" onError={() => setImgOk(false)} />
+            ? <img referrerPolicy="no-referrer" src={item.img.replace("w=800", "w=520")} alt={item.name} loading="lazy" decoding="async" width="640" height="420" onError={() => setImgOk(false)} />
             : <span className="img-ph" aria-hidden="true"><b>{item.name.trim()[0]}</b></span>}
           {item.badge && <span className="demo-badge demo-badge-float">{item.badge}</span>}
           {item.oldPrice && <span className="discount-badge">وفّر {Math.round((1 - item.price / item.oldPrice) * 100)}%</span>}
@@ -700,10 +700,10 @@ function FoodMenu({ demo, onAdd, onQuick }) {
       <div className="shop-tools">
         <label className="search-box">
           <Search size={18} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن طبق أو مشروب..." aria-label="بحث في القائمة" />
+          <input maxLength={120} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن طبق أو مشروب..." aria-label="بحث في القائمة" />
         </label>
         <label className="check-pill">
-          <input type="checkbox" checked={onlyLight} onChange={(e) => setOnlyLight(e.target.checked)} />
+          <input maxLength={120} type="checkbox" checked={onlyLight} onChange={(e) => setOnlyLight(e.target.checked)} />
           <Leaf size={16} /> خيارات خفيفة فقط
         </label>
       </div>
@@ -757,7 +757,7 @@ function ShopGrid({ demo, onAdd, onQuick }) {
       <div className="shop-tools">
         <label className="search-box">
           <Search size={18} />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن منتج..." aria-label="بحث في المنتجات" />
+          <input maxLength={120} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ابحث عن منتج..." aria-label="بحث في المنتجات" />
         </label>
         <label className="sort-box">
           <SlidersHorizontal size={17} />
@@ -769,7 +769,7 @@ function ShopGrid({ demo, onAdd, onQuick }) {
           </select>
         </label>
         <label className="check-pill">
-          <input type="checkbox" checked={offersOnly} onChange={(e) => setOffersOnly(e.target.checked)} />
+          <input maxLength={120} type="checkbox" checked={offersOnly} onChange={(e) => setOffersOnly(e.target.checked)} />
           <BadgePercent size={16} /> العروض فقط
         </label>
       </div>
@@ -852,16 +852,16 @@ function Reservation({ demo }) {
                 </button>); })}
             </div>
           </div>
-          <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => form.date && setStep(2)} disabled={!form.date}>
+          <button className="demo-btn demo-btn-accent demo-btn-block" onClick={() => form.date >= today && setStep(2)} disabled={!form.date || form.date < today}>
             متابعة · {form.guests} ضيوف · {form.time}
           </button>
         </div>
       ) : (
         <form className="demo-form reserve-form" onSubmit={(e) => { e.preventDefault(); setStep(3); }}>
-          <label>الاسم *<input required value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="اسمك" autoComplete="name" /></label>
-          <label>رقم الجوال (واتساب) *<input required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" /></label>
+          <label>الاسم *<input maxLength={120} required value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="اسمك" autoComplete="name" /></label>
+          <label>رقم الجوال (واتساب) *<input maxLength={120} required value={form.phone} onChange={(e) => set("phone", e.target.value)} placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" /></label>
           <label>ملاحظة (مناسبة، جلسة خارجية...)
-            <input value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="اختياري" />
+            <input maxLength={120} value={form.note} onChange={(e) => set("note", e.target.value)} placeholder="اختياري" />
           </label>
           <p className="reserve-summary">
             {form.guests} ضيوف · {form.date || "اليوم"} · الساعة {form.time} — تأكيد فوري وتذكير قبل الموعد.
@@ -1011,7 +1011,7 @@ export default function DemoPage() {
             <li><Sparkles size={17} /> خدمة تليق بذوقك</li>
           </ul>
         </div>
-        <img src={demo.image} alt={demo.name} loading="lazy" width="900" height="700" />
+        <img referrerPolicy="no-referrer" src={demo.image} alt={demo.name} loading="lazy" width="900" height="700" />
       </section>
       <DemoFaq demo={demo} />
       </div>

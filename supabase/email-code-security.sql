@@ -1,3 +1,7 @@
+-- SUPERSEDED / DO NOT RUN: the dashboard was removed and live policies
+-- were reverted to listed-admin only. Running this would lock admins out.
+-- Kept for history only.
+
 -- TAKWEEN admin: password + email code.
 -- A password-only session must NOT reach admin data. The session that opens
 -- the dashboard is created by verifying the 6-digit email code, so its JWT

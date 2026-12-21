@@ -48,7 +48,7 @@ function InstallApp() {
   const dismiss = () => { localStorage.setItem("takween-install-hide", "1"); setHide(true); };
   return (
     <div className="install-bar" role="region" aria-label="تثبيت تطبيق تكوين">
-      <img src="/icon-192.png" width="40" height="40" alt="" />
+      <img referrerPolicy="no-referrer" src="/icon-192.png" width="40" height="40" alt="" />
       {prompt ? (
         <>
           <span><b>ثبّت تطبيق تكوين</b><small>على شاشتك الرئيسية، يفتح بضغطة</small></span>

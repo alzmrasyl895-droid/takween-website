@@ -140,7 +140,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
       aria-label="مبدّل ألوان الحذاء — مرّر أو اسحب لتغيير اللون">
       <div className="cw-top">
         <div className="cw-member">
-          <span className="cw-hex cw-hex-avatar"><img src={cw.img} alt="" width="64" height="64" /></span>
+          <span className="cw-hex cw-hex-avatar"><img referrerPolicy="no-referrer" src={cw.img} alt="" width="64" height="64" /></span>
           <span className="cw-points"><small>نقاط العضو</small><b>٢٬٢٣٠</b></span>
           <span className="cw-gold">ذهبي</span>
         </div>
@@ -173,7 +173,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
           </span>
         </h2>
         <span className="cw-shadow" aria-hidden="true" />
-        <img ref={shoeRef} key={cw.name} src={cw.img} alt={`حذاء ${cw.name} — ${cw.color}`}
+        <img referrerPolicy="no-referrer" ref={shoeRef} key={cw.name} src={cw.img} alt={`حذاء ${cw.name} — ${cw.color}`}
           className={`cw-shoe ${dir > 0 ? "from-next" : "from-prev"}`}
           width="900" height="600" draggable="false" />
       </div>
@@ -186,7 +186,7 @@ function ColourwayHero({ demo, cartTotal, onAdd }) {
               aria-pressed={i === idx} aria-label={`${c.name} — ${c.color}`}
               onClick={() => { touched.current = true; go(i, i > idx ? 1 : -1); }}>
               {c.isNew && <i className="cw-new" aria-hidden="true" />}
-              <span className="cw-disc"><img src={c.img} alt="" loading="lazy" width="120" height="90" /></span>
+              <span className="cw-disc"><img referrerPolicy="no-referrer" src={c.img} alt="" loading="lazy" width="120" height="90" /></span>
               {i === idx && <span className="cw-select"><i /></span>}
             </button>
           ))}
@@ -370,7 +370,7 @@ function Runway({ onAdd }) {
                 }
               }}>
               <span className="rw-shadow" aria-hidden="true" />
-              <img src={l.img} alt={l.name} width="420" height="560" draggable="false"
+              <img referrerPolicy="no-referrer" src={l.img} alt={l.name} width="420" height="560" draggable="false"
                 loading={i === 0 ? "eager" : "lazy"} />
               {i === index && <span className="rw-view">عرض الإطلالة</span>}
             </button>
@@ -384,7 +384,7 @@ function Runway({ onAdd }) {
                   onClick={() => setPopup(false)}><X size={18} /></button>
               </div>
               <div className="rw-popup-model" onClick={(e) => e.stopPropagation()}>
-                <img src={look.img} alt={look.name} width="420" height="560" />
+                <img referrerPolicy="no-referrer" src={look.img} alt={look.name} width="420" height="560" />
                 {look.pieces.map((p, pi) => (
                   <button key={p.name} className={`rw-pin ${hot === pi ? "hot" : ""}`}
                     style={{ left: `${PIN_POS[pi][0]}%`, top: `${PIN_POS[pi][1]}%`, animationDelay: `${.25 + pi * .12}s` }}
@@ -437,7 +437,7 @@ function Runway({ onAdd }) {
             return (
               <li key={p.name} className={`rw-item ${hot === pi ? "hot" : ""}`}
                 onMouseEnter={() => setHot(pi)} onMouseLeave={() => setHot(-1)}>
-                <span className="rw-thumb"><img src={p.img} alt="" loading="lazy" width="92" height="115" />
+                <span className="rw-thumb"><img referrerPolicy="no-referrer" src={p.img} alt="" loading="lazy" width="92" height="115" />
                   <em>{pi + 1}</em></span>
                 <span className="rw-info">
                   <small>دار الأناقة</small><b>{p.name}</b><span>{money(p.price)}</span>

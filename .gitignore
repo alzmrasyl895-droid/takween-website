@@ -5,3 +5,9 @@ dist/
 public/videos/
 public/og.png
 public/apple-touch-icon.png
+
+.env.*
+!.env.example
+*.key
+*.pem
+.vercel/

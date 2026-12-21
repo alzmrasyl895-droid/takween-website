@@ -8,7 +8,9 @@ export async function getSupabase() {
   if (!hasSupabase) return null;
   if (!client) {
     const { createClient } = await import("@supabase/supabase-js");
-    client = createClient(url, key);
+    // Public site: no auth session is ever needed, so never persist or
+    // pick up tokens from the URL (prevents session-fixation tricks).
+    client = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   }
   return client;
 }

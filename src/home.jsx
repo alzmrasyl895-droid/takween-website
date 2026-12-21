@@ -109,10 +109,12 @@ function RequestModal({ open, close, preset }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [sent, setSent] = useState(false);
+  const [trap, setTrap] = useState("");
+  const openedAt = useRef(Date.now());
   useEffect(() => {
     if (open) {
       setForm((f) => ({ ...f, business: preset || f.business }));
-      setMessage(""); setSent(false);
+      setMessage(""); setSent(false); setTrap(""); openedAt.current = Date.now();
     }
   }, [open, preset]);
   useEffect(() => {
@@ -126,23 +128,27 @@ function RequestModal({ open, close, preset }) {
   if (!open) return null;
   const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
   async function submit(e) {
-    e.preventDefault(); setBusy(true); setMessage("");
+    e.preventDefault();
+    if (busy) return;
+    // Anti-spam: honeypot + minimum fill time + per-device cooldown.
+    if (trap || Date.now() - openedAt.current < 2500) return;
+    const last = Number(localStorage.getItem("takween_last_request") || 0);
+    if (Date.now() - last < 60000) { setMessage("وصلنا طلبك قبل قليل. انتظر دقيقة قبل إرسال طلب جديد، أو كلمنا واتساب."); return; }
+    const clean = (v, max) => v.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+    const payload = { name: clean(form.name, 80), phone: clean(form.phone, 20), business: clean(form.business, 120), details: clean(form.details, 1000) };
+    if (payload.name.length < 2 || !/^[0-9+ ]{9,15}$/.test(payload.phone)) { setMessage("تأكد من الاسم ورقم الجوال ثم حاول مرة أخرى."); return; }
+    setBusy(true); setMessage("");
     try {
-      if (hasSupabase) {
-        const supabase = await getSupabase();
-        const { error } = await supabase.from("requests").insert([{ ...form, status: "جديد" }]);
-        if (error) throw error;
-        setMessage("وصل طلبك بنجاح! نرد عليك عادة خلال يوم عمل واحد.");
-      } else {
-        const items = JSON.parse(localStorage.getItem("takween_requests") || "[]");
-        items.unshift({ ...form, id: Date.now(), created_at: new Date().toISOString(), status: "جديد" });
-        localStorage.setItem("takween_requests", JSON.stringify(items));
-        setMessage("تم حفظ طلبك. سنتواصل معك قريبًا.");
-      }
+      if (!hasSupabase) throw new Error("offline");
+      const supabase = await getSupabase();
+      const { error } = await supabase.from("requests").insert([{ ...payload, status: "جديد" }]);
+      if (error) throw error;
+      localStorage.setItem("takween_last_request", String(Date.now()));
+      setMessage("وصل طلبك بنجاح! نرد عليك عادة خلال يوم عمل واحد.");
       setSent(true);
       setForm({ name: "", phone: "", business: "", details: "" });
     } catch {
-      setMessage("تعذر إرسال الطلب الآن. حاول مرة أخرى بعد قليل.");
+      setMessage("تعذر إرسال الطلب الآن. كلمنا واتساب مباشرة أو حاول بعد قليل.");
     }
     setBusy(false);
   }
@@ -162,19 +168,22 @@ function RequestModal({ open, close, preset }) {
           </div>
         ) : (
           <form onSubmit={submit} className="form-grid">
+            <input type="text" name="website" value={trap} onChange={(e) => setTrap(e.target.value)}
+              tabIndex={-1} autoComplete="off" aria-hidden="true"
+              style={{ position: "absolute", left: "-9999px", width: 1, height: 1, opacity: 0 }} />
             <label><span>الاسم <em>*</em></span>
-              <input required autoFocus={typeof window !== "undefined" && window.matchMedia("(hover:hover) and (pointer:fine)").matches} name="name" value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
+              <input required autoFocus={typeof window !== "undefined" && window.matchMedia("(hover:hover) and (pointer:fine)").matches} name="name" maxLength={80} value={form.name} onChange={update} placeholder="اسمك" autoComplete="name" />
             </label>
             <label><span>رقم التواصل (واتساب) <em>*</em></span>
-              <input required name="phone" value={form.phone} onChange={update}
+              <input required name="phone" maxLength={20} value={form.phone} onChange={update}
                 placeholder="05xxxxxxxx" pattern="[0-9+ ]{9,15}" title="رقم جوال صحيح" inputMode="tel" autoComplete="tel" />
             </label>
             <label className="full">نوع النشاط أو الموقع المطلوب
-              <input name="business" value={form.business} onChange={update}
+              <input name="business" maxLength={120} value={form.business} onChange={update}
                 placeholder="مثال: مطعم، كافيه، مخبز، ملابس، بقالة، ورود..." />
             </label>
             <label className="full">تفاصيل إضافية
-              <textarea name="details" rows="3" value={form.details} onChange={update}
+              <textarea name="details" rows="3" maxLength={1000} value={form.details} onChange={update}
                 placeholder="اكتب فكرتك باختصار: وش تبيع؟ وش أهم شي تبغاه في الموقع؟" />
             </label>
             <button className="btn btn-primary full" disabled={busy}>
@@ -366,18 +375,20 @@ export default function Home() {
   useEffect(() => {
     const req = params.get("request");
     if (req) {
-      setPreset(req); setModal(true);
+      setPreset(String(req).slice(0, 120)); setModal(true);
       const next = new URLSearchParams(params); next.delete("request");
       setParams(next, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
-    if (location.hash) setTimeout(() => document.querySelector(location.hash)?.scrollIntoView({ behavior: "smooth" }), 80);
+    const hashId = location.hash.slice(1);
+    if (["home", "motion", "gallery", "plans", "contact"].includes(hashId))
+      setTimeout(() => document.getElementById(hashId)?.scrollIntoView({ behavior: "smooth" }), 80);
   }, []);
   useEffect(() => {
     if (hasSupabase) {
-      getSupabase().then((supabase) => supabase && supabase.from("site_settings").select("key,value").then(({ data }) => {
+      getSupabase().then((supabase) => supabase && supabase.from("site_settings").select("key,value").in("key", ["whatsapp", "instagram"]).then(({ data }) => {
         if (data) { const s = {}; data.forEach((x) => { if (x.value) s[x.key] = x.value; }); setSettings((prev) => ({ ...prev, ...s })); }
       })).catch(() => {});
     }
@@ -387,7 +398,9 @@ export default function Home() {
   const request = (business) => { setPreset(business || ""); setModal(true); };
   const standalone = typeof window !== "undefined" &&
     (window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone);
-  const waNumber = (settings.whatsapp || WHATSAPP_NUMBER).replace(/\D/g, "");
+  const rawWa = String(settings.whatsapp || "").replace(/\D/g, "");
+  const waNumber = /^[0-9]{9,15}$/.test(rawWa) ? rawWa : WHATSAPP_NUMBER;
+  const instagramUrl = /^https:\/\/(www\.)?instagram\.com\/[A-Za-z0-9._\/-]+$/.test(settings.instagram || "") ? settings.instagram : "";
   const wa = waLink("مرحبًا تكوين، أبغى أطلب موقع لنشاطي وأعرف التفاصيل وعرض السعر.", waNumber);
 
   return (
@@ -425,7 +438,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img src={demos[0].image.replace("w=1200","w=1600")} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
+                  <img referrerPolicy="no-referrer" src={demos[0].image.replace("w=1200","w=1600")} alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
@@ -434,7 +447,7 @@ export default function Home() {
                 </div>
               </div>
               <div className="phone-frame">
-                <img src={(demos.find((d)=>d.slug==="cafe-rukn")||demos[0]).image} alt="كافيه رُكن — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
+                <img referrerPolicy="no-referrer" src={(demos.find((d)=>d.slug==="cafe-rukn")||demos[0]).image} alt="كافيه رُكن — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
                 <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
               </div>
               <div className="float-chip chip-a"><MessageCircle size={16} /> طلب جديد — محسوب على فرعه</div>
@@ -460,7 +473,7 @@ export default function Home() {
               {filtered.map((d, i) => (
                 <article className="site-card reveal tilt" key={d.slug} style={{ "--i": i % 6 }} {...tiltHandlers(7)}>
                   <div className="site-image">
-                    <img src={d.image.replace("w=800", "w=520")} alt={`${d.name} — ${d.tag}`} loading="lazy" decoding="async" width="800" height="520" />
+                    <img referrerPolicy="no-referrer" src={d.image.replace("w=800", "w=520")} alt={`${d.name} — ${d.tag}`} loading="lazy" decoding="async" width="800" height="520" />
                     <span className="site-tag">{d.tag}</span>
                     <span className="site-demo-badge">نموذج تجريبي</span>
                   </div>
@@ -536,7 +549,7 @@ export default function Home() {
           <div className="footer-links">
             <a href="#gallery">النماذج</a><a href="#plans">الباقات</a><a href="#contact">تواصل معنا</a>
             <a href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> واتساب <span dir="ltr">+{waNumber}</span></a>
-            {settings.instagram && <a href={settings.instagram} target="_blank" rel="noreferrer"><Instagram size={16} /> إنستغرام</a>}
+            {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={16} /> إنستغرام</a>}
           </div>
         </div>
         <div className="container footer-bottom">

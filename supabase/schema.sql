@@ -40,7 +40,14 @@ alter table public.site_settings enable row level security;
 -- Public visitors can submit requests, but cannot read or edit them.
 drop policy if exists "public can submit requests" on public.requests;
 create policy "public can submit requests" on public.requests
-for insert to anon, authenticated with check (true);
+for insert to anon, authenticated
+with check (
+  status = 'جديد'
+  and char_length(btrim(name)) between 2 and 80
+  and phone ~ '^[0-9+ ]{9,15}$'
+  and (business is null or char_length(business) <= 120)
+  and (details is null or char_length(details) <= 1000)
+);
 
 -- Only listed admins can read/update/delete requests and manage site content.
 drop policy if exists "admins manage requests" on public.requests;
@@ -61,7 +68,7 @@ with check (exists (select 1 from public.admin_users a where a.user_id = auth.ui
 
 drop policy if exists "public read settings" on public.site_settings;
 create policy "public read settings" on public.site_settings
-for select to anon, authenticated using (true);
+for select to anon, authenticated using (key in ('whatsapp', 'instagram'));
 
 drop policy if exists "admins manage settings" on public.site_settings;
 create policy "admins manage settings" on public.site_settings
@@ -71,3 +78,5 @@ with check (exists (select 1 from public.admin_users a where a.user_id = auth.ui
 
 -- IMPORTANT: create your user in Supabase Authentication first, then run:
 -- insert into public.admin_users (user_id) values ('YOUR-AUTH-USER-UUID');
+
+-- After first setup also run supabase/security-hardening.sql once.
