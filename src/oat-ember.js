@@ -4,7 +4,6 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
-import { BAG_GLB_B64, CUP_GLB_B64 } from "./oat-models.js";
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
@@ -24,7 +23,8 @@ function knots(t, ks) {
 }
 const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SMALL = () => matchMedia("(max-width:819px),(orientation:portrait) and (max-width:1024px)").matches;
-const DPR = () => Math.min(devicePixelRatio || 1, 2);
+const MOBILE = () => innerWidth <= 819 || (innerHeight > innerWidth && innerWidth <= 1024);
+const DPR = (cap) => Math.min(devicePixelRatio || 1, cap ?? (MOBILE() ? 1.25 : 2));
 
 const CDN = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/";
 const FILM_URL = CDN + "hf_20261219_061652_a83848ad-f985-4d9f-a404-dc7ef760ee03.mp4";
@@ -55,7 +55,7 @@ function runSplash() {
   if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
   document.documentElement.classList.add("lock");
   const ctx = splash.getContext("2d");
-  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, 1280);
+  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, MOBILE() ? 640 : 1280);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const tailDrops = Array.from({ length: 12 }, () => ({ u: rnd() * 1.4, v: .3 + rnd() * .7, s: .05 + rnd() * .08, j: rnd() - .5 }));
@@ -81,7 +81,7 @@ function runSplash() {
       R.forEach(([x, y]) => ctx.lineTo(x, y));
       ctx.closePath();
       ctx.fillStyle = color;
-      ctx.shadowBlur = shadow * maxW;
+      ctx.shadowBlur = MOBILE() ? 0 : shadow * maxW;
       ctx.shadowColor = "rgba(0,0,0,.35)";
       ctx.fill(closed ? "evenodd" : "nonzero");
       ctx.shadowBlur = 0;
@@ -162,7 +162,7 @@ function runSplash() {
     const streamA = 1 - smooth(seg(t, 1.24, 1.5));
     if (streamA > 0 && head > tail) {
       const pts = [];
-      const step = Math.max(.03, (head - tail) / 220);
+      const step = Math.max(MOBILE() ? .06 : .03, (head - tail) / (MOBILE() ? 110 : 220));
       for (let u = tail; u <= head; u += step) {
         const phi = PHI0 - u, r = spR(u);
         let w = spW(u);
@@ -189,8 +189,9 @@ function runSplash() {
     // bursting ring
     if (t >= 1.12) {
       const pts = [];
-      for (let i = 0; i < 140; i++) {
-        const phi = i / 140 * Math.PI * 2;
+      const RN = MOBILE() ? 80 : 140;
+      for (let i = 0; i < RN; i++) {
+        const phi = i / RN * Math.PI * 2;
         const r = R * (1 + .05 * Math.sin(3 * phi + 5 * t) + .025 * Math.sin(5 * phi - 3.2 * t));
         pts.push({
           x: cx + Math.cos(phi) * r, y: cy + Math.sin(phi) * r,
@@ -228,11 +229,10 @@ const scrollHint = document.querySelector(".scroll-hint");
 
 const video = document.createElement("video");
 video.muted = true; video.playsInline = true; video.preload = "auto";
-video.crossOrigin = "anonymous"; video.src = FILM_URL;
-const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, 1920);
+video.crossOrigin = "anonymous"; video.src = MOBILE() ? "/videos/oat-film-mobile.mp4" : FILM_URL;
+const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 960 : 1920);
 let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
 video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
-video.addEventListener("seeked", () => drawFilm());
 
 const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
 let glProg, glTex, uCover, uFocus;
@@ -269,18 +269,24 @@ if (gl) {
   uFocus = gl.getUniformLocation(glProg, "focus");
 }
 let filmTime = 0, streamAlpha = 1, vortexShift = 0;
+const texCanvas = document.createElement("canvas");
+let lastDrawKey = "";
 function sizeFilm() {
-  const dpr = DPR(), w = innerWidth, h = innerHeight;
+  const dpr = DPR(MOBILE() ? 1 : 2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
   streamCanvas.style.height = navH + "px";
 }
-function drawFilm() {
+function drawFilm(force) {
   if (!gl) return;
   const src = (videoReady && video.readyState >= 2) ? video
     : (still.complete && still.naturalWidth) ? still : null;
   if (!src) return;
+  const frameKey = src === video ? Math.round(video.currentTime * 25) : -1;
+  const drawKey = frameKey + "|" + Math.round(streamAlpha * 20) + "|" + filmCanvas.width + "x" + filmCanvas.height;
+  if (!force && drawKey === lastDrawKey) return;
+  lastDrawKey = drawKey;
   const W = filmCanvas.width, H = filmCanvas.height;
   gl.viewport(0, 0, W, H);
   const canvasAspect = W / H, videoAspect = 16 / 9;
@@ -293,22 +299,32 @@ function drawFilm() {
   vortexShift = portrait ? (fx - .5) / Math.max(coverX, .001) * coverX : 0;
   gl.uniform2f(uCover, coverX, coverY);
   gl.uniform2f(uFocus, fx, fy);
+  // upload a downscaled copy on mobile: far cheaper than the 1080p frame
+  let upload = src;
+  if (MOBILE()) {
+    const tw = 854, th = 480;
+    if (texCanvas.width !== tw) { texCanvas.width = tw; texCanvas.height = th; }
+    try { texCanvas.getContext("2d").drawImage(src, 0, 0, tw, th); upload = texCanvas; } catch {}
+  }
   try {
     gl.bindTexture(gl.TEXTURE_2D, glTex);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, upload);
   } catch { return; }
-  // pass 1: transparent, copy the top band above the nav (the falling stream)
-  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  const sctx = streamCanvas.getContext("2d");
-  sctx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
-  if (streamAlpha > 0) {
+  if (streamAlpha > .01) {
+    // pass 1 only while the stream crosses the nav
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    const sctx = streamCanvas.getContext("2d");
+    sctx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
     sctx.save(); sctx.globalAlpha = streamAlpha;
     sctx.drawImage(filmCanvas, 0, 0, W, streamCanvas.height,
       0, 0, streamCanvas.width, streamCanvas.height);
     sctx.restore();
+  } else if (streamCanvas.width) {
+    const sctx = streamCanvas.getContext("2d");
+    sctx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
   }
-  // pass 2: linen stage
+  // linen stage
   gl.clearColor(.949, .925, .894, 1); gl.clear(gl.COLOR_BUFFER_BIT);
   gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
 }
@@ -316,50 +332,65 @@ still.addEventListener("load", () => drawFilm());
 
 function startFilmIntro() {
   if (introDone) { introTime = .84; return; }
-  const t0 = performance.now();
   introPlaying = true;
+  const t0 = performance.now();
+  let playing = false;
+  const tryPlay = () => {
+    if (playing || !videoReady) return;
+    playing = true;
+    try { video.currentTime = 0; video.play()?.catch(() => { playing = false; }); } catch { playing = false; }
+  };
+  tryPlay();
+  video.addEventListener("loadeddata", tryPlay);
   const step = (now) => {
-    introTime = Math.min(.84, (now - t0) / 1000);
-    if (videoReady && Math.abs(video.currentTime - introTime) > .04 && !video.seeking) {
+    introTime = playing && !video.paused
+      ? Math.min(.84, video.currentTime)
+      : Math.min(.84, (now - t0) / 1000);
+    if (!playing && videoReady && Math.abs(video.currentTime - introTime) > .08 && !video.seeking) {
       try { video.currentTime = introTime; } catch {}
     }
     filmTime = introTime;
-    streamAlpha = 1 - smooth(seg(filmTime, 1.60, 1.85));
+    streamAlpha = 1;
     drawFilm();
-    if (introTime < .84 && scrollY < 10) requestAnimationFrame(step);
-    else { introPlaying = false; introDone = true; updateScroll(); }
+    if (introTime < .84 && scrollY < 10 && now - t0 < 4000) requestAnimationFrame(step);
+    else {
+      try { video.pause(); } catch {}
+      introPlaying = false; introDone = true; introTime = .84;
+      updateScroll();
+    }
   };
   requestAnimationFrame(step);
 }
 const REEL_TO_FILM = [[3.94, .84], [4.50, 1.10], [5.30, 2.10], [5.60, 2.55], [5.80, 2.95], [6.05, 3.25], [6.94, 5.16]];
 let reelTime = 3.94, diveQ = 0, circleTr = 6.94;
-let seekTarget = null, seekRaf = 0;
+let seekTarget = null, seekTimer = 0, lastSeekAt = 0;
 function scrubTo(ft) {
   filmTime = ft;
   streamAlpha = diveQ > 0 ? 0 : 1 - smooth(seg(ft, 1.60, 1.85));
   if (!videoReady) { drawFilm(); return; }
-  seekTarget = ft;
-  if (!seekRaf) {
-    const step = () => {
-      seekRaf = 0;
-      if (seekTarget === null) return;
-      const diff = seekTarget - video.currentTime;
-      if (Math.abs(diff) > .03 && !video.seeking) {
-        try { video.currentTime = seekTarget; } catch {}
-        seekRaf = requestAnimationFrame(step);
-      } else if (Math.abs(diff) > .03) {
-        seekRaf = requestAnimationFrame(step);
-      } else { seekTarget = null; }
-      drawFilm();
-    };
-    seekRaf = requestAnimationFrame(step);
+  seekTarget = Math.round(ft * 25) / 25; // one seek per film frame at most
+  const pump = () => {
+    seekTimer = 0;
+    if (seekTarget === null || video.seeking) return;
+    if (Math.abs(seekTarget - video.currentTime) <= .021) { seekTarget = null; drawFilm(); return; }
+    lastSeekAt = performance.now();
+    try { video.currentTime = seekTarget; } catch {}
+  };
+  if (!seekTimer && !video.seeking) {
+    const wait = Math.max(0, (MOBILE() ? 40 : 16) - (performance.now() - lastSeekAt));
+    seekTimer = setTimeout(pump, wait);
   }
-  drawFilm();
 }
+video.addEventListener("seeked", () => {
+  drawFilm();
+  if (seekTarget !== null && Math.abs(seekTarget - video.currentTime) > .021 && !seekTimer) {
+    seekTimer = setTimeout(() => { seekTimer = 0; scrubTo(filmTime); }, MOBILE() ? 24 : 0);
+  } else seekTarget = null;
+});
 
 /* ================= 3D text tags flying out of the vortex ================= */
 const ribCanvas = document.getElementById("ribCanvas");
-const ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: true });
+const ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "low-power" });
 ribRenderer.outputColorSpace = THREE.SRGBColorSpace;
 const ribScene = new THREE.Scene();
 const ribCam = new THREE.PerspectiveCamera(34, 1, 1, 20000);
@@ -376,7 +407,7 @@ const ribBars = [];
 function buildTags() {
   for (const tag of TAGS) {
     const len = Math.hypot(tag.rn - tag.rf, tag.dn);
-    const W = 2048, H = Math.max(24, Math.round(2048 * tag.w / len));
+    const W = MOBILE() ? 1024 : 2048, H = Math.max(24, Math.round(W * tag.w / len));
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
     const g = x.createLinearGradient(0, 0, W, 0);
@@ -395,7 +426,7 @@ function buildTags() {
       x.fillText(tag.text, 0, 0); x.restore();
     }
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MOBILE() ? 2 : 8;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
@@ -459,7 +490,7 @@ const PRODUCTS = [
 ];
 const ringStage = document.getElementById("ringStage");
 const ringCanvas = document.getElementById("ringCanvas");
-const renderer = new THREE.WebGLRenderer({ canvas: ringCanvas, alpha: true, antialias: true });
+const renderer = new THREE.WebGLRenderer({ canvas: ringCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "high-performance" });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene();
@@ -519,12 +550,13 @@ function layoutRing() {
     cta.style.fontSize = 25 * RU + "px";
   }
   const info = document.querySelector(".product-info");
-  info.style.top = (OY + (small ? 30 : 8) * RU) + "px";
+  info.style.top = (OY + (small ? 14 : 8) * RU) + "px";
   info.querySelector("h2").style.fontSize = Math.max(26, (small ? 62 : 54) * RU) + "px";
   info.querySelector("#prodNotes").style.fontSize = Math.max(13, 24 * RU) + "px";
   info.querySelector("#prodPrice").style.fontSize = Math.max(14, 26 * RU) + "px";
   // beans cropped from the pour still
-  const beanUrl = wrap(POUR_URL, 2688);
+  const beanW = small ? 1200 : 2688, beanScale = beanW / 2688;
+  const beanUrl = wrap(POUR_URL, beanW);
   const beans = [
     [".b1", 310, 122, 76, 71, 120, 186, 168, 0],
     [".b2", 962, 170, 64, 2333, 898, 246, 184, 0],
@@ -536,7 +568,7 @@ function layoutRing() {
     el.style.left = (OX + bx * RU) + "px"; el.style.top = (OY + by * RU) + "px";
     el.style.width = bw * RU + "px"; el.style.height = ch * scale + "px";
     el.style.backgroundImage = `url("${beanUrl}")`;
-    el.style.backgroundSize = `${2688 * scale}px ${1520 * scale}px`;
+    el.style.backgroundSize = `${beanW * scale / beanScale}px ${1520 * scale}px`;
     el.style.backgroundPosition = `${-cx0 * scale}px ${-cy0 * scale}px`;
     el.style.filter = blur ? `blur(${blur * RU}px)` : "";
   }
@@ -552,7 +584,7 @@ function layoutRing() {
 }
 
 function labelTexture(p) {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 600;
+  const c = document.createElement("canvas"); c.width = 512; c.height = 600; if (MOBILE()) { c.width = 384; c.height = 450; c.getContext("2d").scale(.75, .75); }
   const x = c.getContext("2d");
   x.textAlign = "center";
   x.fillStyle = p.ink;
@@ -572,13 +604,17 @@ function labelTexture(p) {
   x.beginPath(); x.arc(120, 451, 32, 0, Math.PI * 2); x.stroke();
   x.beginPath(); x.arc(120, 451, 15, .4, 1.7 * Math.PI); x.stroke();
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MOBILE() ? 2 : 8;
   return tex;
 }
 
 const items = []; // {group, mats[], cupsL, cupsR}
 let modelsReady = false;
+let modelsStarted = false;
 async function loadModels() {
+  if (modelsStarted) return;
+  modelsStarted = true;
+  const { BAG_GLB_B64, CUP_GLB_B64 } = await import("./oat-models.js");
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const decode = (b64) => {
@@ -642,9 +678,14 @@ async function loadModels() {
     items.push({ group: wrapG, mats, cupsL, cupsR });
   }
   modelsReady = true;
+  // warm up shaders/textures during idle so the dive never stalls on first render
+  const warm = () => { try { renderer.compile(scene, cam); renderer.render(scene, cam); } catch {} };
+  if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 2000 }); else setTimeout(warm, 600);
   requestFrame();
 }
-loadModels().catch((e) => console.warn("models", e));
+const kickModels = () => loadModels().catch((e) => console.warn("models", e));
+if ("requestIdleCallback" in window) requestIdleCallback(kickModels, { timeout: 3000 });
+else setTimeout(kickModels, 1800);
 
 /* glowing orbit line */
 const lineUniforms = { lo: { value: 0 }, hi: { value: 0 }, time: { value: 0 } };
@@ -683,7 +724,7 @@ const lineMats = [];
     });
     // share the animated uniforms across layers
     mat.uniforms.lo = lineUniforms.lo; mat.uniforms.hi = lineUniforms.hi; mat.uniforms.time = lineUniforms.time;
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 900, radius, 10, false), mat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, MOBILE() ? 320 : 900, radius, MOBILE() ? 6 : 10, false), mat);
     tube.renderOrder = 3; tube.frustumCulled = false;
     carousel.add(tube); lineMats.push(mat);
   }
@@ -701,7 +742,11 @@ PRODUCTS.forEach((p, i) => {
   b.addEventListener("click", () => goTo(i));
   pager.appendChild(b);
 });
+let lastUIKey = "";
 function refreshProductUI(fade = 1) {
+  const uiKey = active + "|" + Math.round(fade * 50);
+  if (uiKey === lastUIKey) return;
+  lastUIKey = uiKey;
   const p = PRODUCTS[active];
   document.getElementById("prodName").textContent = p.name;
   document.getElementById("prodNotes").textContent = p.notes;
@@ -831,13 +876,16 @@ function renderRing(now) {
 }
 
 /* ================= scroll orchestration ================= */
-let rafPending = false;
+let rafPending = false, lastRingRender = 0;
 function requestFrame() {
   if (rafPending) return;
   rafPending = true;
   requestAnimationFrame((now) => {
     rafPending = false;
-    const { navA } = renderRing(now);
+    const busy = landingDir !== 0 || switchAnim;
+    if (!busy && diveQ > .5 && MOBILE() && now - lastRingRender < 33) { requestFrame(); return; }
+    lastRingRender = now;
+    const { navA } = (diveQ > 0 || busy) ? renderRing(now) : { navA: 0 };
     // nav visibility: hides as the swirl begins, returns on landing
     const filmNav = 1 - smooth(seg(reelTime, 5.85, 6.15));
     const opacity = diveQ > 0 ? navA : filmNav;
@@ -848,25 +896,28 @@ function requestFrame() {
     if (landingDir !== 0 || switchAnim || diveQ > .5) requestFrame();
   });
 }
+let cachedVH = innerHeight, lastClipR = -1;
+const diveShade = document.getElementById("diveShade");
 function updateScroll() {
-  const vh = innerHeight;
-  const sc = -filmSection.getBoundingClientRect().top;
+  const vh = cachedVH;
+  const sc = scrollY;
   const p = clamp(sc / (3 * vh));
   reelTime = 3.94 + 3.0 * p;
   diveQ = clamp((sc - 3 * vh) / vh);
   circleTr = diveQ < .3 ? 6.94 + 1.36 * diveQ / .3 : 8.30 + .70 * (diveQ - .3) / .7;
   if (!introPlaying) scrubTo(knots(reelTime, REEL_TO_FILM));
-  headline.style.opacity = 1 - smooth(seg(reelTime, 4.55, 4.90));
-  outline.style.opacity = smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)));
-  outline.style.transform = `scale(${1 + .07 * seg(reelTime, 4.57, 5.38)})`;
+  headline.style.opacity = (1 - smooth(seg(reelTime, 4.55, 4.90))).toFixed(3);
+  outline.style.opacity = (smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)))).toFixed(3);
+  outline.style.transform = `scale(${(1 + .07 * seg(reelTime, 4.57, 5.38)).toFixed(4)})`;
   scrollHint.style.opacity = sc > 40 ? 0 : 1;
-  // dive
+  // dive: transform + shade overlay (no full-screen CSS filter repaint)
   const dv = smooth(seg(circleTr, 6.94, 8.30));
-  filmCanvas.style.transform = `scale(${1 + .22 * dv})`;
-  filmCanvas.style.filter = `brightness(${1 - .38 * dv}) saturate(${1 + .25 * dv})`;
+  filmCanvas.style.transform = `scale(${(1 + .22 * dv).toFixed(4)})`;
+  if (diveShade) diveShade.style.opacity = (dv * .42).toFixed(3);
+  if (sc > vh && !modelsStarted) kickModels();
   // circle reveal centred on the centre bag
   if (REDUCED && diveQ > .5 || diveQ >= .995) {
-    ringStage.style.clipPath = "none";
+    if (lastClipR !== -2) { lastClipR = -2; ringStage.style.clipPath = "none"; }
   } else {
     const full = Math.hypot(innerWidth, innerHeight) / 2 + 40;
     const r = Math.max(0, knots(circleTr,
@@ -875,7 +926,10 @@ function updateScroll() {
     // project centre bag middle (0, BASE_Y+235, 0) to screen
     const v = new THREE.Vector3(0, BASE_Y + 235 + carousel.position.y, 0).project(cam);
     const cxp = (v.x * .5 + .5) * innerWidth, cyp = (-v.y * .5 + .5) * innerHeight;
-    ringStage.style.clipPath = `circle(${r}px at ${cxp}px ${cyp}px)`;
+    if (Math.abs(r - lastClipR) > 1) {
+      lastClipR = r;
+      ringStage.style.clipPath = `circle(${r.toFixed(1)}px at ${cxp.toFixed(1)}px ${cyp.toFixed(1)}px)`;
+    }
   }
   if (diveQ > 0 && diveQ < .995) {
     lineUniforms.lo.value = 0;
@@ -888,17 +942,23 @@ function updateScroll() {
   requestFrame();
 }
 function resize() {
-  const dpr = DPR();
+  cachedVH = innerHeight;
+  lastDrawKey = ""; lastClipR = -1;
   sizeFilm();
+  ribRenderer.setPixelRatio(DPR(MOBILE() ? 1 : 2));
   ribRenderer.setSize(innerWidth, innerHeight, false);
-  ribRenderer.setPixelRatio(dpr);
+  renderer.setPixelRatio(DPR(MOBILE() ? 1.25 : 2));
   renderer.setSize(innerWidth, innerHeight, false);
-  renderer.setPixelRatio(dpr);
   layoutRing();
   drawFilm();
   updateScroll();
 }
-addEventListener("scroll", updateScroll, { passive: true });
+let scrollQueued = false;
+addEventListener("scroll", () => {
+  if (scrollQueued) return;
+  scrollQueued = true;
+  requestAnimationFrame(() => { scrollQueued = false; updateScroll(); });
+}, { passive: true });
 addEventListener("resize", resize);
 window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},scene,cam,carousel};
 refreshProductUI(0);

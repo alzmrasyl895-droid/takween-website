@@ -2,7 +2,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 // Only the four homepage category clips ship; older clips stay out of the build.
 const keep = new Set([
   "cat-food.mp4", "cat-food.jpg", "cat-fashion.mp4", "cat-fashion.jpg",
-  "cat-grocery.mp4", "cat-grocery.jpg", "cat-flowers.mp4", "cat-flowers.jpg",
+  "cat-grocery.mp4", "cat-grocery.jpg", "cat-flowers.mp4", "cat-flowers.jpg", "oat-film-mobile.mp4",
 ]);
 mkdirSync("public/videos", { recursive: true });
 for (const name of readdirSync("assets-src/videos")) {
