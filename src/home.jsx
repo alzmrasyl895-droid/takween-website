@@ -396,7 +396,7 @@ export default function Home() {
       // Cache public settings/gallery 5 min: 10 simultaneous visitors
       // must not mean 20 fresh database queries every page load.
       try {
-        const cached = JSON.parse(localStorage.getItem("takween-public-cache") || "null");
+        const cached = JSON.parse(localStorage.getItem("takween-public-cache-v2") || "null");
         if (cached && Date.now() - cached.at < 300000) {
           if (cached.settings) setSettings((prev) => ({ ...prev, ...cached.settings }));
           if (cached.gallery?.length) setGallery(cached.gallery);
@@ -416,6 +416,7 @@ export default function Home() {
           const cats = ["مطعم", "كافيه", "مخبز", "ملابس", "بقالة", "ورود"];
           const bySlug = new Map(rows.filter((r) => r.slug).map((r) => [r.slug, r]));
           const merged = demos.filter((d) => bySlug.has(d.slug)).map((d) => {
+            if (d.slug === "cafe-rukn") return d; // Oat & Ember card is curated
             const r = bySlug.get(d.slug);
             return { ...d,
               name: String(r.title || d.name).slice(0, 80),
@@ -428,7 +429,7 @@ export default function Home() {
           });
           if (merged.length) {
             setGallery(merged);
-            try { localStorage.setItem("takween-public-cache",
+            try { localStorage.setItem("takween-public-cache-v2",
               JSON.stringify({ at: Date.now(), gallery: merged })); } catch {}
           }
         }

@@ -1,0 +1,907 @@
+import "./oat-ember.css";
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { DecalGeometry } from "three/addons/geometries/DecalGeometry.js";
+import { BAG_GLB_B64, CUP_GLB_B64 } from "./oat-models.js";
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const seg = (t, a, b) => clamp((t - a) / (b - a));
+const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+const lerp = (a, b, t) => a + (b - a) * t;
+const eout = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const eio = (x) => { x = clamp(x); return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+function knots(t, ks) {
+  if (t <= ks[0][0]) return ks[0][1];
+  for (let i = 1; i < ks.length; i++) {
+    if (t <= ks[i][0]) {
+      const [t0, v0] = ks[i - 1], [t1, v1] = ks[i];
+      return lerp(v0, v1, (t - t0) / (t1 - t0));
+    }
+  }
+  return ks[ks.length - 1][1];
+}
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SMALL = () => matchMedia("(max-width:819px),(orientation:portrait) and (max-width:1024px)").matches;
+const DPR = () => Math.min(devicePixelRatio || 1, 2);
+
+const CDN = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/";
+const FILM_URL = CDN + "hf_20261219_061652_a83848ad-f985-4d9f-a404-dc7ef760ee03.mp4";
+const STILL_URL = CDN + "hf_20261219_061538_39776c38-ded0-41e8-b47f-e588d8ae75c7.png";
+const POUR_URL = CDN + "hf_20261218_120031_f4dd9b2e-b4fd-4cba-a27c-e4a0f8d06a8d.png";
+const wrap = (url, w) => `https://images.higgs.ai/?default=1&output=webp&url=${encodeURIComponent(url)}&w=${w}&q=85`;
+
+/* ================= Splash: drop, spiral stream, bursting ring ================= */
+const splash = document.getElementById("splash");
+let entranceStarted = false;
+function startEntrance() {
+  if (entranceStarted) return;
+  entranceStarted = true;
+  document.documentElement.classList.add("in");
+  const anim = (el, delay, y = -10) => {
+    if (!el || REDUCED) return;
+    el.animate(
+      [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "translateY(0)" }],
+      { duration: 1000, delay, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" });
+  };
+  document.querySelectorAll("#nav > *").forEach((el, i) => anim(el, i * 80));
+  document.querySelectorAll(".headline h1 span").forEach((el, i) => anim(el, 220 + i * 120, 18));
+  anim(document.querySelector(".spec"), 460, 18);
+  anim(document.querySelector(".sub"), 560, 18);
+  startFilmIntro();
+}
+function runSplash() {
+  if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
+  document.documentElement.classList.add("lock");
+  const ctx = splash.getContext("2d");
+  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, 1280);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const tailDrops = Array.from({ length: 12 }, () => ({ u: rnd() * 1.4, v: .3 + rnd() * .7, s: .05 + rnd() * .08, j: rnd() - .5 }));
+  const ringDrops = Array.from({ length: 34 }, () => ({ a: rnd() * Math.PI * 2, v: .25 + rnd() * .6, s: .06 + rnd() * .12, d: rnd() * .25 }));
+  const PHI0 = -Math.PI / 2 - .7, UEND = 3.05 * Math.PI + .4;
+  let t0 = null, first = true;
+
+  function band(pts, closed) {
+    // pts: [{x,y,nx,ny,w}] — four glossy offset layers
+    const layers = [
+      [1, 0, "#8A4F22", .35], [.86, -.03, "#C98340", 0],
+      [.5, -.1, "#E3A764", 0], [.14, -.24, "rgba(255,236,206,.92)", 0],
+    ];
+    const maxW = Math.max(...pts.map((p) => p.w), 1);
+    for (const [scale, shift, color, shadow] of layers) {
+      ctx.beginPath();
+      const side = (sign) => pts.map((p) => [
+        p.x + p.nx * (sign * p.w / 2 * scale + shift * p.w),
+        p.y + p.ny * (sign * p.w / 2 * scale + shift * p.w)]);
+      const L = side(1), R = side(-1).reverse();
+      ctx.moveTo(L[0][0], L[0][1]);
+      L.forEach(([x, y]) => ctx.lineTo(x, y));
+      R.forEach(([x, y]) => ctx.lineTo(x, y));
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.shadowBlur = shadow * maxW;
+      ctx.shadowColor = "rgba(0,0,0,.35)";
+      ctx.fill(closed ? "evenodd" : "nonzero");
+      ctx.shadowBlur = 0;
+    }
+  }
+  function blob(x, y, s, ang) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.fillStyle = "#C98340";
+    ctx.beginPath(); ctx.ellipse(0, 0, 1.35 * s, s, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "rgba(255,236,206,.85)";
+    ctx.beginPath(); ctx.arc(-.3 * s, -.32 * s, .28 * s, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  function frame(now) {
+    if (t0 === null) t0 = now;
+    const t = (now - t0) / 1000;
+    const W = innerWidth, H = innerHeight, dpr = DPR();
+    if (splash.width !== W * dpr) { splash.width = W * dpr; splash.height = H * dpr; }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (first) { splash.style.background = "transparent"; first = false; }
+    const cx = W / 2, cy = H / 2, diag = Math.hypot(W, H) / 2;
+    const Rd = Math.min(Math.max(W * .06, Math.min(W, H) * .09), Math.min(W, H) * .11);
+    const R = t < 1.16 ? 1.5 * Rd : Math.max(1.5 * Rd,
+      knots(t, [[1.16, .157], [1.24, .383], [1.32, .436], [1.40, .523], [1.48, .575], [1.56, .784], [1.64, .871], [1.80, 1.08], [2.05, 1.40]]) * diag);
+    const ringW = t < 1.16 ? 0 : lerp(.5 * Rd, diag * lerp(.12, .19, seg(t, 1.24, 1.9)), seg(t, 1.16, 1.24));
+    const S = R / (1.5 * Rd);
+    ctx.clearRect(0, 0, W, H);
+
+    // dark screen with the page cut out inside the ring
+    const bgA = 1 - smooth(seg(t, 1.22, 1.55));
+    if (bgA > 0) {
+      ctx.save();
+      ctx.fillStyle = "#1C130E"; ctx.fillRect(0, 0, W, H);
+      const vg = ctx.createRadialGradient(cx, cy, .3 * diag, cx, cy, diag);
+      vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.35)");
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      if (t >= 1.16) {
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = "#000";
+        ctx.beginPath(); ctx.arc(cx, cy, Math.max(0, R - ringW * .3), 0, Math.PI * 2); ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+      }
+      ctx.restore();
+      if (bgA < 1) {
+        ctx.save(); ctx.globalCompositeOperation = "destination-out";
+        ctx.fillStyle = `rgba(0,0,0,${1 - bgA})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+      }
+    }
+
+    // the drop
+    const dropA = smooth(seg(t, 0, .25)) * (1 - smooth(seg(t, 1.16, 1.26)));
+    if (dropA > 0) {
+      ctx.save(); ctx.globalAlpha = dropA;
+      if (t < .25) ctx.filter = `blur(${(1 - t / .25) * 10}px)`;
+      ctx.beginPath(); ctx.arc(cx, cy, Rd, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = "#D98A3E"; ctx.fillRect(cx - Rd, cy - Rd, Rd * 2, Rd * 2);
+      if (pour.complete && pour.naturalWidth) {
+        ctx.globalAlpha = dropA * .7;
+        const h = 2.5 * Rd, w = h * pour.naturalWidth / pour.naturalHeight;
+        ctx.drawImage(pour, cx - .25 * w, cy - .5 * h, w, h);
+        ctx.globalAlpha = dropA;
+      }
+      const g = ctx.createRadialGradient(cx - .3 * Rd, cy - .35 * Rd, .1 * Rd, cx, cy, Rd);
+      g.addColorStop(0, "rgba(255,205,140,.25)"); g.addColorStop(.75, "rgba(214,138,62,.35)"); g.addColorStop(1, "rgba(150,80,30,.75)");
+      ctx.fillStyle = g; ctx.fillRect(cx - Rd, cy - Rd, Rd * 2, Rd * 2);
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = dropA * .8;
+      ctx.strokeStyle = "rgba(255,226,180,.7)"; ctx.lineWidth = Math.max(1, .04 * Rd);
+      ctx.beginPath(); ctx.arc(cx, cy, Rd * .96, .95 * Math.PI, 1.6 * Math.PI); ctx.stroke(); ctx.restore();
+    }
+
+    // spiral stream
+    const spR = (u) => Rd * (1.45 + 3.4 * Math.exp(-u / 1.5)) * S;
+    const thick = 1 + .55 * seg(t, 1.0, 1.2);
+    const spW = (u) => Rd * (.16 + .4 * smooth((u - .8 * Math.PI - .4) / (1.6 * Math.PI))) * thick * Math.pow(S, .55);
+    let head = t < .42 ? -1.2 : t < .52 ? lerp(-1.2, 0, seg(t, .42, .52)) : UEND * Math.pow(seg(t, .52, 1.18), 1.1);
+    const tail = lerp(head, 1.1 * Math.PI + .4, smooth(seg(t, .95, 1.35)));
+    const streamA = 1 - smooth(seg(t, 1.24, 1.5));
+    if (streamA > 0 && head > tail) {
+      const pts = [];
+      const step = Math.max(.03, (head - tail) / 220);
+      for (let u = tail; u <= head; u += step) {
+        const phi = PHI0 - u, r = spR(u);
+        let w = spW(u);
+        if (tail > head - UEND) w *= Math.max(.35, smooth((u - tail) / .5));
+        w *= .75 + .25 * smooth((head - u) / .25);
+        pts.push({ x: cx + Math.cos(phi) * r, y: cy + Math.sin(phi) * r, w: Math.max(w, .35 * spW(u)) });
+      }
+      for (let i = 0; i < pts.length; i++) {
+        const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = b.x - a.x, dy = b.y - a.y, m = Math.hypot(dx, dy) || 1;
+        pts[i].nx = -dy / m; pts[i].ny = dx / m;
+      }
+      ctx.save(); ctx.globalAlpha = streamA; band(pts, false);
+      const hp = pts[pts.length - 1];
+      if (hp) blob(hp.x, hp.y, hp.w * .55, Math.atan2(hp.ny, hp.nx));
+      ctx.restore();
+    }
+    // tail drops
+    const kt = seg(t, .95, 1.5);
+    if (kt > 0 && kt < 1) for (const d of tailDrops) {
+      const phi = PHI0 - d.u + .3 * d.j, r = spR(d.u) + Rd * d.v * 2.5 * kt;
+      blob(cx + Math.cos(phi) * r, cy + Math.sin(phi) * r + 1.6 * Rd * kt * kt, Rd * d.s * (1 - .6 * kt), phi);
+    }
+    // bursting ring
+    if (t >= 1.12) {
+      const pts = [];
+      for (let i = 0; i < 140; i++) {
+        const phi = i / 140 * Math.PI * 2;
+        const r = R * (1 + .05 * Math.sin(3 * phi + 5 * t) + .025 * Math.sin(5 * phi - 3.2 * t));
+        pts.push({
+          x: cx + Math.cos(phi) * r, y: cy + Math.sin(phi) * r,
+          nx: Math.cos(phi), ny: Math.sin(phi),
+          w: Math.max(.5 * Rd, ringW) * (1 + .22 * Math.sin(2 * phi + 1.3 + 2 * t)),
+        });
+      }
+      ctx.save(); ctx.globalAlpha = seg(t, 1.12, 1.16); band(pts, true); ctx.restore();
+      for (const d of ringDrops) {
+        const k = clamp((t - 1.2 - .5 * d.d) / .7);
+        if (k <= 0 || k >= 1) continue;
+        const r = R + ringW / 2 + diag * d.v * k * .6;
+        blob(cx + Math.cos(d.a) * r, cy + Math.sin(d.a) * r, Rd * d.s * (1 - .5 * k) * Math.pow(S, .3), d.a);
+      }
+    }
+    if (t > 1.16) startEntrance();
+    if (t >= 2.05) {
+      splash.remove();
+      document.documentElement.classList.remove("lock");
+      return;
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ================= Section 1: chroma-keyed scroll film ================= */
+const filmSection = document.querySelector(".film");
+const filmCanvas = document.getElementById("filmCanvas");
+const streamCanvas = document.getElementById("streamCanvas");
+const nav = document.getElementById("nav");
+const headline = document.querySelector(".headline");
+const outline = document.querySelector(".outline-word");
+const scrollHint = document.querySelector(".scroll-hint");
+
+const video = document.createElement("video");
+video.muted = true; video.playsInline = true; video.preload = "auto";
+video.crossOrigin = "anonymous"; video.src = FILM_URL;
+const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, 1920);
+let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
+video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
+video.addEventListener("seeked", () => drawFilm());
+
+const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+let glProg, glTex, uCover, uFocus;
+if (gl) {
+  const vs = `attribute vec2 p; varying vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
+  const fs = `precision mediump float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
+    void main(){
+      vec2 uv = focus + (v - .5) * cover;
+      vec3 c = texture2D(tex, uv).rgb;
+      float m = max(c.r, c.b);
+      float a = 1. - smoothstep(.06, .32, c.g - m);
+      c.g = min(c.g, min(m * .96, (c.r + c.b) * .5 + .05));
+      gl_FragColor = vec4(c * a, a);
+    }`;
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  glProg = gl.createProgram();
+  gl.attachShader(glProg, sh(gl.VERTEX_SHADER, vs));
+  gl.attachShader(glProg, sh(gl.FRAGMENT_SHADER, fs));
+  gl.linkProgram(glProg); gl.useProgram(glProg);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(glProg, "p");
+  gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  glTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, glTex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  uCover = gl.getUniformLocation(glProg, "cover");
+  uFocus = gl.getUniformLocation(glProg, "focus");
+}
+let filmTime = 0, streamAlpha = 1, vortexShift = 0;
+function sizeFilm() {
+  const dpr = DPR(), w = innerWidth, h = innerHeight;
+  filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
+  const navH = nav.offsetHeight + 6;
+  streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
+  streamCanvas.style.height = navH + "px";
+}
+function drawFilm() {
+  if (!gl) return;
+  const src = (videoReady && video.readyState >= 2) ? video
+    : (still.complete && still.naturalWidth) ? still : null;
+  if (!src) return;
+  const W = filmCanvas.width, H = filmCanvas.height;
+  gl.viewport(0, 0, W, H);
+  const canvasAspect = W / H, videoAspect = 16 / 9;
+  let coverX = 1, coverY = 1;
+  if (canvasAspect < videoAspect) coverX = canvasAspect / videoAspect;
+  else coverY = videoAspect / canvasAspect;
+  const portrait = innerWidth < innerHeight * .9;
+  const fx = portrait ? lerp(.345, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5;
+  const fy = .5;
+  vortexShift = portrait ? (fx - .5) / Math.max(coverX, .001) * coverX : 0;
+  gl.uniform2f(uCover, coverX, coverY);
+  gl.uniform2f(uFocus, fx, fy);
+  try {
+    gl.bindTexture(gl.TEXTURE_2D, glTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+  } catch { return; }
+  // pass 1: transparent, copy the top band above the nav (the falling stream)
+  gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  const sctx = streamCanvas.getContext("2d");
+  sctx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
+  if (streamAlpha > 0) {
+    sctx.save(); sctx.globalAlpha = streamAlpha;
+    sctx.drawImage(filmCanvas, 0, 0, W, streamCanvas.height,
+      0, 0, streamCanvas.width, streamCanvas.height);
+    sctx.restore();
+  }
+  // pass 2: linen stage
+  gl.clearColor(.949, .925, .894, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+}
+still.addEventListener("load", () => drawFilm());
+
+function startFilmIntro() {
+  if (introDone) { introTime = .84; return; }
+  const t0 = performance.now();
+  introPlaying = true;
+  const step = (now) => {
+    introTime = Math.min(.84, (now - t0) / 1000);
+    if (videoReady && Math.abs(video.currentTime - introTime) > .04 && !video.seeking) {
+      try { video.currentTime = introTime; } catch {}
+    }
+    filmTime = introTime;
+    streamAlpha = 1 - smooth(seg(filmTime, 1.60, 1.85));
+    drawFilm();
+    if (introTime < .84 && scrollY < 10) requestAnimationFrame(step);
+    else { introPlaying = false; introDone = true; updateScroll(); }
+  };
+  requestAnimationFrame(step);
+}
+const REEL_TO_FILM = [[3.94, .84], [4.50, 1.10], [5.30, 2.10], [5.60, 2.55], [5.80, 2.95], [6.05, 3.25], [6.94, 5.16]];
+let reelTime = 3.94, diveQ = 0, circleTr = 6.94;
+let seekTarget = null, seekRaf = 0;
+function scrubTo(ft) {
+  filmTime = ft;
+  streamAlpha = diveQ > 0 ? 0 : 1 - smooth(seg(ft, 1.60, 1.85));
+  if (!videoReady) { drawFilm(); return; }
+  seekTarget = ft;
+  if (!seekRaf) {
+    const step = () => {
+      seekRaf = 0;
+      if (seekTarget === null) return;
+      const diff = seekTarget - video.currentTime;
+      if (Math.abs(diff) > .03 && !video.seeking) {
+        try { video.currentTime = seekTarget; } catch {}
+        seekRaf = requestAnimationFrame(step);
+      } else if (Math.abs(diff) > .03) {
+        seekRaf = requestAnimationFrame(step);
+      } else { seekTarget = null; }
+      drawFilm();
+    };
+    seekRaf = requestAnimationFrame(step);
+  }
+  drawFilm();
+}
+
+/* ================= 3D text tags flying out of the vortex ================= */
+const ribCanvas = document.getElementById("ribCanvas");
+const ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: true });
+ribRenderer.outputColorSpace = THREE.SRGBColorSpace;
+const ribScene = new THREE.Scene();
+const ribCam = new THREE.PerspectiveCamera(34, 1, 1, 20000);
+const TAGS = [
+  { text: "كريما مخطّطة", a: 17.7, rf: 113, rn: 226, dn: -400, w: 42 },
+  { text: "محصول واحد", a: 4.0, rf: 239, rn: 370, dn: -350, w: 36 },
+  { text: "معالجة طبيعية", a: -170.4, rf: 198, rn: 351, dn: -380, w: 40 },
+  { text: "طازج ٤٨ ساعة", a: -27.0, rf: 171, rn: 346, dn: -360, w: 40 },
+  { text: "", a: 154, rf: 199, rn: 370, dn: -250, w: 9 },
+  { text: "", a: -10, rf: 60, rn: 120, dn: -250, w: 8 },
+  { text: "", a: 75, rf: 70, rn: 150, dn: -250, w: 7 },
+];
+const ribBars = [];
+function buildTags() {
+  for (const tag of TAGS) {
+    const len = Math.hypot(tag.rn - tag.rf, tag.dn);
+    const W = 2048, H = Math.max(24, Math.round(2048 * tag.w / len));
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    const g = x.createLinearGradient(0, 0, W, 0);
+    g.addColorStop(0, "rgba(62,43,31,0)"); g.addColorStop(.03, "rgba(62,43,31,.96)");
+    g.addColorStop(.97, "rgba(58,40,29,.96)"); g.addColorStop(1, "rgba(58,40,29,0)");
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = "rgba(255,240,220,.10)";
+    x.fillRect(0, 0, W, Math.max(2, .04 * H));
+    if (tag.text) {
+      x.fillStyle = "#EEDFCB"; x.textAlign = "center"; x.textBaseline = "middle";
+      const fs = Math.round(.72 * H);
+      x.font = `800 ${fs}px Alexandria, sans-serif`;
+      const tw = x.measureText(tag.text).width;
+      x.save(); x.translate(W / 2, .54 * H);
+      if (tw > W * .9) x.scale(W * .9 / tw, 1);
+      x.fillText(tag.text, 0, 0); x.restore();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
+    geo.setAttribute("uv", new THREE.BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 1, 1, 0]), 2));
+    geo.setIndex([0, 1, 2, 1, 3, 2]);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false,
+    }));
+    mesh.frustumCulled = false;
+    ribScene.add(mesh);
+    ribBars.push({ ...tag, mesh, tex });
+  }
+}
+document.fonts?.load('800 40px Alexandria').then(buildTags).catch(buildTags);
+const _v = new THREE.Vector3();
+function updateTags(t) {
+  const visible = t > 6.30 && t < 7.30 && ribBars.length;
+  ribCanvas.style.opacity = visible
+    ? String(smooth(seg(t, 6.30, 6.42)) * (1 - smooth(seg(t, 6.94, 7.25)))) : "0";
+  if (!visible) return;
+  const w = innerWidth, h = innerHeight, portrait = w < .9 * h;
+  ribCam.fov = portrait ? 50 : 34;
+  ribCam.aspect = w / h;
+  ribCam.setViewOffset(w, h, -vortexShift * w, 0, w, h);
+  ribCam.updateProjectionMatrix();
+  const SQ = portrait ? .62 : 1;
+  const Z = t < 6.62 ? lerp(2600, 1150, eout(seg(t, 6.32, 6.62)))
+    : t < 6.94 ? lerp(1150, 700, seg(t, 6.62, 6.94))
+    : lerp(700, 380, seg(t, 6.94, 7.30));
+  const spin = (t - 6.6) * .35;
+  const proj = (p) => _v.copy(p).project(ribCam).clone();
+  for (const bar of ribBars) {
+    const alpha = bar.a * Math.PI / 180 + spin;
+    const A = new THREE.Vector3(Math.cos(alpha) * SQ * bar.rf, Math.sin(alpha) * bar.rf, -Z);
+    const B = new THREE.Vector3(Math.cos(alpha) * SQ * bar.rn, Math.sin(alpha) * bar.rn, -(Z + bar.dn));
+    const D = B.clone().sub(A).normalize();
+    const N = A.clone().add(B).multiplyScalar(-.5).normalize();
+    const Wv = new THREE.Vector3().crossVectors(D, N).normalize().multiplyScalar(bar.w / 2);
+    const pos = bar.mesh.geometry.attributes.position;
+    const verts = [A.clone().add(Wv), A.clone().sub(Wv), B.clone().add(Wv), B.clone().sub(Wv)];
+    verts.forEach((p, i) => pos.setXYZ(i, p.x, p.y, p.z));
+    pos.needsUpdate = true;
+    const pA = proj(A), pB = proj(B);
+    const pUp = proj(verts[0]), pDn = proj(verts[1]);
+    bar.tex.repeat.x = pB.x < pA.x ? -1 : 1;
+    bar.tex.offset.x = pB.x < pA.x ? 1 : 0;
+    bar.tex.repeat.y = pUp.y < pDn.y ? -1 : 1;
+    bar.tex.offset.y = pUp.y < pDn.y ? 1 : 0;
+  }
+  ribRenderer.render(ribScene, ribCam);
+}
+
+/* ================= Section 2: 3D ring carousel of six bags ================= */
+const PRODUCTS = [
+  { name: "سيرادو", notes: "سيرادو · كاكاو / بندق", price: 68, bag: "#4A3427", label: "#C9A27E", ink: "#F2E6D6", labelInk: "#2F2219" },
+  { name: "سيدامو", notes: "سيدامو · خوخ / ياسمين", price: 74, bag: "#6B4A35", label: "#A8613A", ink: "#F2E4D2", labelInk: "#F6EADB" },
+  { name: "أنتيوكيا", notes: "أنتيوكيا · توفي", price: 72, bag: "#EDE3D3", label: "#5C5B42", ink: "#2F2219", labelInk: "#EFE7DA" },
+  { name: "ويلا", notes: "ويلا · كراميل", price: 70, bag: "#D9C6B2", label: "#9A5A35", ink: "#2F2219", labelInk: "#F3E6D6" },
+  { name: "تارازو", notes: "تارازو · عسل / حمضيات", price: 76, bag: "#B9946F", label: "#4F3424", ink: "#2F2219", labelInk: "#F2E4D2" },
+  { name: "يرغاتشيف", notes: "يرغاتشيف · برغموت", price: 78, bag: "#E3D3BF", label: "#7A4B30", ink: "#2F2219", labelInk: "#F3E6D6" },
+];
+const ringStage = document.getElementById("ringStage");
+const ringCanvas = document.getElementById("ringCanvas");
+const renderer = new THREE.WebGLRenderer({ canvas: ringCanvas, alpha: true, antialias: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+scene.environmentIntensity = .9;
+const key = new THREE.DirectionalLight("#fff3e4", 1.6);
+key.position.set(-300, 600, 700); scene.add(key);
+const cam = new THREE.PerspectiveCamera(24, 1, 1, 20000);
+const carousel = new THREE.Group(); scene.add(carousel);
+
+let RU = 1, OX = 0, OY = 0;
+function layoutRing() {
+  const w = innerWidth, h = innerHeight, small = SMALL();
+  if (small) {
+    RU = Math.min(w / 620, h / 960);
+    OX = (w - 1440 * RU) / 2;
+    const navBottom = 150 * Math.min(w / 600, 1);
+    OY = Math.max(h / 2 - 440 * RU, navBottom + 14 - 52 * RU);
+  } else {
+    RU = Math.min(w / 1440, h / 728);
+    OX = (w - 1440 * RU) / 2; OY = (h - 728 * RU) / 2;
+  }
+  ringStage.style.setProperty("--r", RU + "px");
+  ringStage.style.setProperty("--ox", OX + "px");
+  ringStage.style.setProperty("--oy", OY + "px");
+  const d = (h / RU / 2) / Math.tan(12 * Math.PI / 180);
+  const fcx = (w / 2 - OX) / RU - 720;
+  const fcy = 364 - (h / 2 - OY) / RU;
+  cam.aspect = w / h; cam.updateProjectionMatrix();
+  cam.position.set(fcx, fcy + 40, d);
+  cam.lookAt(fcx, fcy, 0);
+  // pager / cta / info / beans / arcs placement
+  const pager = document.getElementById("pager");
+  if (small) {
+    pager.style.flexDirection = "row";
+    pager.style.left = "50%"; pager.style.transform = "translateX(-50%)";
+    pager.style.top = (OY + 690 * RU) + "px";
+  } else {
+    pager.style.flexDirection = "column";
+    pager.style.transform = "translateY(-50%)";
+    pager.style.left = (38 * RU - 6 + OX) + "px";
+    pager.style.top = (OY + 342 * RU) + "px";
+  }
+  const cta = document.getElementById("cta");
+  if (small) {
+    cta.style.left = "50%"; cta.style.transform = "translateX(-50%)";
+    cta.style.top = (OY + 745 * RU) + "px";
+    cta.style.width = Math.max(200, 300 * RU) + "px";
+    cta.style.height = Math.max(48, 70 * RU) + "px";
+    cta.style.fontSize = Math.max(16, 30 * RU) + "px";
+  } else {
+    cta.style.transform = "";
+    cta.style.left = (1113 * RU + OX) + "px";
+    cta.style.top = (637 * RU + OY) + "px";
+    cta.style.width = 277 * RU + "px"; cta.style.height = 61 * RU + "px";
+    cta.style.fontSize = 25 * RU + "px";
+  }
+  const info = document.querySelector(".product-info");
+  info.style.top = (OY + (small ? 30 : 8) * RU) + "px";
+  info.querySelector("h2").style.fontSize = Math.max(26, (small ? 62 : 54) * RU) + "px";
+  info.querySelector("#prodNotes").style.fontSize = Math.max(13, 24 * RU) + "px";
+  info.querySelector("#prodPrice").style.fontSize = Math.max(14, 26 * RU) + "px";
+  // beans cropped from the pour still
+  const beanUrl = wrap(POUR_URL, 2688);
+  const beans = [
+    [".b1", 310, 122, 76, 71, 120, 186, 168, 0],
+    [".b2", 962, 170, 64, 2333, 898, 246, 184, 0],
+    [".b3", 900, 612, 138, 71, 120, 186, 168, 5],
+  ];
+  for (const [sel, bx, by, bw, cx0, cy0, cw, ch, blur] of beans) {
+    const el = ringStage.querySelector(sel);
+    const scale = bw * RU / cw;
+    el.style.left = (OX + bx * RU) + "px"; el.style.top = (OY + by * RU) + "px";
+    el.style.width = bw * RU + "px"; el.style.height = ch * scale + "px";
+    el.style.backgroundImage = `url("${beanUrl}")`;
+    el.style.backgroundSize = `${2688 * scale}px ${1520 * scale}px`;
+    el.style.backgroundPosition = `${-cx0 * scale}px ${-cy0 * scale}px`;
+    el.style.filter = blur ? `blur(${blur * RU}px)` : "";
+  }
+  // curved labels
+  const pt = (x, y) => `${OX + x * RU},${OY + y * RU}`;
+  const arcs = small
+    ? [`M${pt(440, 150)} Q${pt(530, 92)} ${pt(700, 84)}`, `M${pt(745, 84)} Q${pt(905, 92)} ${pt(1010, 150)}`]
+    : [`M${pt(394, 352)} Q${pt(484, 288)} ${pt(612, 278)}`, `M${pt(892, 306)} Q${pt(1012, 310)} ${pt(1106, 398)}`];
+  document.getElementById("arcL").setAttribute("d", arcs[0]);
+  document.getElementById("arcR").setAttribute("d", arcs[1]);
+  document.querySelectorAll(".arc-text").forEach((t) =>
+    t.style.fontSize = (small ? Math.max(12, 25 * RU) : Math.max(12, 23 * RU)) + "px");
+}
+
+function labelTexture(p) {
+  const c = document.createElement("canvas"); c.width = 512; c.height = 600;
+  const x = c.getContext("2d");
+  x.textAlign = "center";
+  x.fillStyle = p.ink;
+  x.font = "800 92px Alexandria, sans-serif";
+  x.fillText("شوفان", 256, 150);
+  x.fillText("وجمر", 256, 262);
+  x.font = "800 40px Fraunces, serif";
+  x.fillText("OAT & EMBER", 256, 330);
+  x.fillStyle = p.label;
+  x.beginPath(); x.roundRect(60, 372, 392, 158, 10); x.fill();
+  x.fillStyle = p.labelInk; x.textAlign = "right";
+  x.font = "700 38px Alexandria, sans-serif";
+  const [l1, l2] = p.notes.split(" / ");
+  x.fillText(l1, 426, 436);
+  if (l2) x.fillText(l2, 426, 482);
+  x.strokeStyle = p.labelInk; x.lineWidth = 4;
+  x.beginPath(); x.arc(120, 451, 32, 0, Math.PI * 2); x.stroke();
+  x.beginPath(); x.arc(120, 451, 15, .4, 1.7 * Math.PI); x.stroke();
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  return tex;
+}
+
+const items = []; // {group, mats[], cupsL, cupsR}
+let modelsReady = false;
+async function loadModels() {
+  const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  const decode = (b64) => {
+    const bin = atob(b64); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes.buffer;
+  };
+  const [bagGltf, cupGltf] = await Promise.all([
+    loader.parseAsync(decode(BAG_GLB_B64), ""),
+    loader.parseAsync(decode(CUP_GLB_B64), ""),
+  ]);
+  const prep = (obj, targetH) => {
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = box.getSize(new THREE.Vector3());
+    const s = targetH / size.y;
+    obj.scale.setScalar(s);
+    obj.position.set(-(box.min.x + size.x / 2) * s, -box.min.y * s, -(box.min.z + size.z / 2) * s);
+    const wrapG = new THREE.Group(); wrapG.add(obj);
+    return { wrapG, w: size.x * s, h: targetH, d: size.z * s };
+  };
+  for (const p of PRODUCTS) {
+    const { wrapG, w, h, d } = prep(bagGltf.scene.clone(true), 470);
+    const mats = [];
+    let mainMesh = null;
+    wrapG.traverse((o) => {
+      if (o.isMesh) {
+        o.material = o.material.clone();
+        o.material.color = new THREE.Color(p.bag).multiplyScalar(1.12);
+        o.material.roughness = .78;
+        o.material.transparent = true;
+        mats.push(o.material);
+        if (!mainMesh) mainMesh = o;
+      }
+    });
+    // label decal on the front face
+    try {
+      wrapG.updateMatrixWorld(true);
+      const decalMat = new THREE.MeshStandardMaterial({
+        map: labelTexture(p), transparent: true, polygonOffset: true,
+        polygonOffsetFactor: -4, roughness: .8,
+      });
+      const decal = new THREE.Mesh(
+        new DecalGeometry(mainMesh, new THREE.Vector3(0, h * .55, d / 2),
+          new THREE.Euler(0, 0, 0), new THREE.Vector3(w * .78, h * .52, d * 1.4)),
+        decalMat);
+      wrapG.add(decal); mats.push(decalMat);
+    } catch (e) { console.warn("decal", e); }
+    const mkCup = (x, z, s, ry) => {
+      const cup = prep(cupGltf.scene.clone(true), 118 * s);
+      const cm = [];
+      cup.wrapG.traverse((o) => {
+        if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; cm.push(o.material); }
+      });
+      cup.wrapG.position.set(x, 0, z); cup.wrapG.rotation.y = ry;
+      wrapG.add(cup.wrapG);
+      return cm;
+    };
+    const cupsL = [...mkCup(-300, 330, 1.0, .3), ...mkCup(-140, 270, 1.04, -.15)];
+    const cupsR = [...mkCup(300, 250, 1.06, -.5)];
+    carousel.add(wrapG);
+    items.push({ group: wrapG, mats, cupsL, cupsR });
+  }
+  modelsReady = true;
+  requestFrame();
+}
+loadModels().catch((e) => console.warn("models", e));
+
+/* glowing orbit line */
+const lineUniforms = { lo: { value: 0 }, hi: { value: 0 }, time: { value: 0 } };
+const lineMats = [];
+{
+  const pts = [
+    new THREE.Vector3(-1000, 72, -600), new THREE.Vector3(-720, 64, -320),
+    new THREE.Vector3(-440, 42, -100), new THREE.Vector3(-235, 56, 10),
+  ];
+  const rot = new THREE.Euler(.98, 0, -.20);
+  for (let a = -.62 * Math.PI; a >= -2.56 * Math.PI; a -= .1) {
+    const p = new THREE.Vector3(Math.cos(a) * 285, 0, Math.sin(a) * 200)
+      .applyEuler(rot).add(new THREE.Vector3(-30, -112, 0));
+    pts.push(p);
+  }
+  pts.push(
+    new THREE.Vector3(250, 34, -30), new THREE.Vector3(430, -22, -130),
+    new THREE.Vector3(660, -120, -390), new THREE.Vector3(960, -200, -640));
+  const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+  const layers = [[2.4, "#FFF7EC", 1], [6, "#F4BE86", .45], [13, "#E9A867", .16]];
+  for (const [radius, color, op] of layers) {
+    const mat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: { ...lineUniforms, uColor: { value: new THREE.Color(color) }, uOp: { value: op } },
+      vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+      fragmentShader: `varying vec2 vUv; uniform float lo, hi, time, uOp; uniform vec3 uColor;
+        void main(){
+          float u = vUv.x;
+          float vis = smoothstep(lo, lo+.02, u) * (1. - smoothstep(hi-.004, hi, u));
+          float ends = smoothstep(0.,.07,u) * (1. - smoothstep(.9,1.,u));
+          float flow = .62 + .38 * pow(.5 + .5 * sin((3.*u - .32*time) * 6.28318), 5.);
+          float head = exp(-pow((hi - u) * 70., 2.));
+          float a = uOp * (vis * ends * flow + 1.6 * head * vis);
+          gl_FragColor = vec4(uColor + .4 * head, a);
+        }`,
+    });
+    // share the animated uniforms across layers
+    mat.uniforms.lo = lineUniforms.lo; mat.uniforms.hi = lineUniforms.hi; mat.uniforms.time = lineUniforms.time;
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, 900, radius, 10, false), mat);
+    tube.renderOrder = 3; tube.frustumCulled = false;
+    carousel.add(tube); lineMats.push(mat);
+  }
+}
+
+/* carousel state */
+let active = 2, offset = -active * Math.PI / 3; // radians; item k at theta=k*60+offset
+let landingL = 0, landingDir = 0, lastLandingTick = 0;
+let switchAnim = null, queuedSteps = 0;
+const pager = document.getElementById("pager");
+PRODUCTS.forEach((p, i) => {
+  const b = document.createElement("button");
+  b.setAttribute("role", "tab"); b.setAttribute("aria-label", p.name);
+  b.innerHTML = "<i></i>";
+  b.addEventListener("click", () => goTo(i));
+  pager.appendChild(b);
+});
+function refreshProductUI(fade = 1) {
+  const p = PRODUCTS[active];
+  document.getElementById("prodName").textContent = p.name;
+  document.getElementById("prodNotes").textContent = p.notes;
+  document.getElementById("prodPrice").textContent = `${p.price} ر.س · ٢٥٠غ`;
+  const prev = PRODUCTS[(active + PRODUCTS.length - 1) % PRODUCTS.length];
+  const next = PRODUCTS[(active + 1) % PRODUCTS.length];
+  document.getElementById("arcTextL").textContent = prev.notes;
+  document.getElementById("arcTextR").textContent = next.notes;
+  document.querySelector(".product-info").style.opacity = fade;
+  document.getElementById("arcSvg").style.opacity = fade;
+  pager.style.opacity = fade;
+  [...pager.children].forEach((b, i) => b.classList.toggle("on", i === active));
+  const msg = encodeURIComponent(`أبغى أطلب محصول ${p.name} من شوفان وجمر`);
+  document.getElementById("cta").href = `https://wa.me/967714402608?text=${msg}`;
+}
+function goTo(i) {
+  let steps = ((i - active) % 6 + 6) % 6;
+  if (steps > 3) steps -= 6;
+  if (steps) switchBy(steps);
+}
+function switchBy(steps) {
+  if (diveQ < .995) return;
+  if (switchAnim) { queuedSteps = steps; return; }
+  if (REDUCED) {
+    active = ((active + steps) % 6 + 6) % 6;
+    offset = -active * Math.PI / 3;
+    refreshProductUI(); requestFrame(); return;
+  }
+  switchAnim = {
+    from: offset, to: offset - steps * Math.PI / 3, steps,
+    start: performance.now(), dur: 600 * Math.sqrt(Math.abs(steps)), swapped: false,
+  };
+  requestFrame();
+}
+let dragX = null;
+ringCanvas.addEventListener("pointerdown", (e) => { dragX = e.clientX; });
+ringCanvas.addEventListener("pointerup", (e) => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX; dragX = null;
+  if (Math.abs(dx) > 60) switchBy(dx < 0 ? 1 : -1);
+  else if (e.clientX < innerWidth / 3) switchBy(-1);
+  else if (e.clientX > innerWidth * 2 / 3) switchBy(1);
+});
+addEventListener("keydown", (e) => {
+  if (diveQ < .995) return;
+  if (e.key === "ArrowLeft") switchBy(1);
+  if (e.key === "ArrowRight") switchBy(-1);
+});
+
+const BASE_Y = -266;
+function renderRing(now) {
+  // landing progression
+  if (landingDir !== 0) {
+    const dt = Math.min(.25, (now - lastLandingTick) / 1000 || 0);
+    landingL = clamp(landingL + landingDir * dt * (landingDir > 0 ? 1 : 4.12), 0, 1.53);
+    if ((landingDir > 0 && landingL >= 1.53) || (landingDir < 0 && landingL <= 0)) landingDir = 0;
+  }
+  lastLandingTick = now;
+  const L = REDUCED && diveQ > .5 ? 1.53 : landingL;
+  const spin = eio(seg(L, 0, .60));
+  const labels = smooth(seg(L, .40, .70));
+  const navA = smooth(seg(L, .60, .80));
+  const ctaLine = smooth(seg(L, .70, .83));
+  const warm = eio(seg(L, 1.17, 1.53));
+
+  // switching
+  let labelFade = labels;
+  if (switchAnim) {
+    const k = clamp((now - switchAnim.start) / switchAnim.dur);
+    offset = lerp(switchAnim.from, switchAnim.to, eio(k));
+    if (k >= .45 && !switchAnim.swapped) {
+      switchAnim.swapped = true;
+      active = ((active + switchAnim.steps) % 6 + 6) % 6;
+      refreshProductUI();
+    }
+    labelFade = labels * (k < .3 ? 1 - k / .3 : k < .55 ? 0 : (k - .55) / .3);
+    if (k < .45) { lineUniforms.lo.value = eio(k / .45); lineUniforms.hi.value = 1; }
+    else { lineUniforms.lo.value = 0; lineUniforms.hi.value = eio((k - .45) / .55); }
+    if (k >= 1) {
+      switchAnim = null;
+      lineUniforms.lo.value = 0; lineUniforms.hi.value = 1;
+      if (queuedSteps) { const s = queuedSteps; queuedSteps = 0; switchBy(s); }
+    }
+  } else if (diveQ >= .995) {
+    lineUniforms.lo.value = 0;
+    lineUniforms.hi.value = lerp(.3, 1, eio(seg(L, 0, .55)));
+  }
+  refreshProductUI(clamp(labelFade));
+
+  const small = SMALL();
+  const rx = small ? 520 : 720, rz = 1190;
+  const landOffset = -Math.PI / 3 * (1 - spin);
+  items.forEach((item, k) => {
+    const theta = k * Math.PI / 3 + offset + landOffset;
+    item.group.position.set(rx * Math.sin(theta), BASE_Y, rz * (Math.cos(theta) - 1));
+    let yaw = -theta * .22;
+    if (Math.abs(Math.sin(theta)) < .9) yaw += Math.sin(Math.PI * spin) * Math.PI / 2 * Math.sign(Math.sin(theta) || 1) * (L < .6 ? 1 : 0);
+    if (switchAnim && k === active) {
+      const kk = clamp((now - switchAnim.start) / switchAnim.dur);
+      yaw += Math.sin(Math.PI * kk) * Math.PI;
+    }
+    item.group.rotation.y = yaw;
+    const vis = smooth((Math.cos(theta) + .35) / .55);
+    item.mats.forEach((m) => { m.opacity = vis; });
+    const centre = 1 - smooth((Math.abs(theta) - .35) / .5);
+    const side = 1 - centre;
+    const leftSide = Math.sin(theta) < 0 ? side : 0;
+    const rightSide = Math.sin(theta) > 0 ? side : 0;
+    item.cupsL.forEach((m) => { m.opacity = vis * leftSide; });
+    item.cupsR.forEach((m) => { m.opacity = vis * rightSide; });
+    item.group.visible = vis > .01;
+  });
+  carousel.position.y = -560 * (1 - eout(seg(circleTr, 8.30, 8.66)));
+  // stage warmth
+  const dim = new THREE.Color("#D9CEC1"), lit = new THREE.Color("#F2ECE4");
+  ringStage.style.background = "#" + dim.lerp(lit, warm).getHexString();
+  renderer.toneMappingExposure = lerp(.62, 1.0, warm);
+  const cta = document.getElementById("cta");
+  cta.style.setProperty("--fill", warm);
+  cta.style.opacity = ctaLine;
+  cta.style.pointerEvents = ctaLine > .5 ? "auto" : "none";
+  ringStage.querySelectorAll(".bean").forEach((b) => { b.style.opacity = lerp(.55, 1, warm); });
+  lineMats.forEach((m) => { m.uniforms.uOp.value = m === lineMats[0] ? 1 : m === lineMats[1] ? .45 : .16; });
+  lineUniforms.time.value = now / 1000;
+  if (modelsReady) renderer.render(scene, cam);
+  return { navA };
+}
+
+/* ================= scroll orchestration ================= */
+let rafPending = false;
+function requestFrame() {
+  if (rafPending) return;
+  rafPending = true;
+  requestAnimationFrame((now) => {
+    rafPending = false;
+    const { navA } = renderRing(now);
+    // nav visibility: hides as the swirl begins, returns on landing
+    const filmNav = 1 - smooth(seg(reelTime, 5.85, 6.15));
+    const opacity = diveQ > 0 ? navA : filmNav;
+    nav.style.opacity = opacity;
+    nav.style.pointerEvents = opacity > .5 ? "auto" : "none";
+    nav.querySelectorAll("a,button").forEach((el) => { el.style.pointerEvents = opacity > .5 ? "auto" : "none"; });
+    updateTags(diveQ > 0 ? circleTr : reelTime);
+    if (landingDir !== 0 || switchAnim || diveQ > .5) requestFrame();
+  });
+}
+function updateScroll() {
+  const vh = innerHeight;
+  const sc = -filmSection.getBoundingClientRect().top;
+  const p = clamp(sc / (3 * vh));
+  reelTime = 3.94 + 3.0 * p;
+  diveQ = clamp((sc - 3 * vh) / vh);
+  circleTr = diveQ < .3 ? 6.94 + 1.36 * diveQ / .3 : 8.30 + .70 * (diveQ - .3) / .7;
+  if (!introPlaying) scrubTo(knots(reelTime, REEL_TO_FILM));
+  headline.style.opacity = 1 - smooth(seg(reelTime, 4.55, 4.90));
+  outline.style.opacity = smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)));
+  outline.style.transform = `scale(${1 + .07 * seg(reelTime, 4.57, 5.38)})`;
+  scrollHint.style.opacity = sc > 40 ? 0 : 1;
+  // dive
+  const dv = smooth(seg(circleTr, 6.94, 8.30));
+  filmCanvas.style.transform = `scale(${1 + .22 * dv})`;
+  filmCanvas.style.filter = `brightness(${1 - .38 * dv}) saturate(${1 + .25 * dv})`;
+  // circle reveal centred on the centre bag
+  if (REDUCED && diveQ > .5 || diveQ >= .995) {
+    ringStage.style.clipPath = "none";
+  } else {
+    const full = Math.hypot(innerWidth, innerHeight) / 2 + 40;
+    const r = Math.max(0, knots(circleTr,
+      [[8.30, 0], [8.38, .09 * innerWidth], [8.50, .12 * innerWidth], [8.62, .20 * innerWidth],
+       [8.74, .32 * innerWidth], [8.86, .45 * innerWidth], [9.00, full]]));
+    // project centre bag middle (0, BASE_Y+235, 0) to screen
+    const v = new THREE.Vector3(0, BASE_Y + 235 + carousel.position.y, 0).project(cam);
+    const cxp = (v.x * .5 + .5) * innerWidth, cyp = (-v.y * .5 + .5) * innerHeight;
+    ringStage.style.clipPath = `circle(${r}px at ${cxp}px ${cyp}px)`;
+  }
+  if (diveQ > 0 && diveQ < .995) {
+    lineUniforms.lo.value = 0;
+    lineUniforms.hi.value = .3 * smooth(seg(circleTr, 8.70, 9.0));
+  }
+  const wantLanding = diveQ >= .995 ? 1 : (landingL > 0 ? -1 : 0);
+  if (wantLanding !== 0 && Math.sign(wantLanding) !== Math.sign(landingDir)) {
+    landingDir = wantLanding; lastLandingTick = performance.now();
+  }
+  requestFrame();
+}
+function resize() {
+  const dpr = DPR();
+  sizeFilm();
+  ribRenderer.setSize(innerWidth, innerHeight, false);
+  ribRenderer.setPixelRatio(dpr);
+  renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setPixelRatio(dpr);
+  layoutRing();
+  drawFilm();
+  updateScroll();
+}
+addEventListener("scroll", updateScroll, { passive: true });
+addEventListener("resize", resize);
+window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},scene,cam,carousel};
+refreshProductUI(0);
+resize();
+runSplash();
+if (REDUCED) { introTime = .84; scrubTo(.84); }
