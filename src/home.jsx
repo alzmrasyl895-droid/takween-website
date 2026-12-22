@@ -492,8 +492,8 @@ export default function Home() {
                 </div>
               </div>
               <div className="phone-frame">
-                <img referrerPolicy="no-referrer" src={(demos.find((d)=>d.slug==="cafe-rukn")||demos[0]).image} alt="كافيه رُكن — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
-                <div className="phone-overlay"><b>كافيه رُكن</b><span>فلات وايت · 19 ر.س</span><em>اطلب الآن</em></div>
+                <img referrerPolicy="no-referrer" src={(demos.find((d)=>d.slug==="cafe-rukn")||demos[0]).image} alt="شوفان وجمر — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
+                <div className="phone-overlay"><b>شوفان وجمر</b><span>اسكبها دوّامات</span><em>جرّب النموذج</em></div>
               </div>
               <div className="float-chip chip-a"><MessageCircle size={16} /> طلب جديد — محسوب على فرعه</div>
               <div className="float-chip chip-b"><Building2 size={16} /> كل فرع مربوط، وكل طلب محسوب</div>

@@ -48,10 +48,14 @@ function startEntrance() {
   document.querySelectorAll("#nav > *").forEach((el, i) => anim(el, i * 80));
   document.querySelectorAll(".headline h1 span").forEach((el, i) => anim(el, 220 + i * 120, 18));
   anim(document.querySelector(".spec"), 460, 18);
-  anim(document.querySelector(".sub"), 560, 18);
-  startFilmIntro();
+  anim(document.querySelector(".sub"), 1500, 18);
+  anim(document.querySelector(".best-badge"), 1750, 14);
+  setTimeout(startFilmIntro, REDUCED ? 0 : 800);
+  setTimeout(() => document.getElementById("motion")?.remove(), 1600);
 }
 function runSplash() {
+  // Normal entry (user asked: no lag, no scroll-lock splash) — cup pour plays immediately.
+  splash.remove(); startEntrance(); return;
   if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
   document.documentElement.classList.add("lock");
   const ctx = splash.getContext("2d");
@@ -229,7 +233,7 @@ const scrollHint = document.querySelector(".scroll-hint");
 
 const video = document.createElement("video");
 video.muted = true; video.playsInline = true; video.preload = "auto";
-video.crossOrigin = "anonymous"; video.src = MOBILE() ? "/videos/oat-film-mobile.mp4" : FILM_URL;
+video.src = "/videos/oat-film-mobile.mp4"; // local light film for all screens: cup always appears, no 7MB remote wait
 const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 960 : 1920);
 let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
 video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
@@ -330,6 +334,13 @@ function drawFilm(force) {
 }
 still.addEventListener("load", () => drawFilm());
 
+video.addEventListener("timeupdate", () => {
+  if (introPlaying && video.currentTime >= 1.15) {
+    try { video.pause(); } catch {}
+    if (Math.abs(video.currentTime - 1.15) > .04) { try { video.currentTime = 1.15; } catch {} }
+    filmTime = 1.15; streamAlpha = 0; drawFilm(true);
+  }
+});
 function startFilmIntro() {
   if (introDone) { introTime = .84; return; }
   introPlaying = true;
@@ -344,25 +355,25 @@ function startFilmIntro() {
   video.addEventListener("loadeddata", tryPlay);
   const step = (now) => {
     introTime = playing && !video.paused
-      ? Math.min(.84, video.currentTime)
-      : Math.min(.84, (now - t0) / 1000);
+      ? Math.min(1.15, video.currentTime)
+      : Math.min(1.15, (now - t0) / 1000);
     if (!playing && videoReady && Math.abs(video.currentTime - introTime) > .08 && !video.seeking) {
       try { video.currentTime = introTime; } catch {}
     }
     filmTime = introTime;
-    streamAlpha = 1;
+    streamAlpha = 0;
     drawFilm();
-    if (introTime < .84 && scrollY < 10 && now - t0 < 4000) requestAnimationFrame(step);
+    if (introTime < 1.15 && now - t0 < 5000) requestAnimationFrame(step);
     else {
-      try { video.pause(); } catch {}
-      introPlaying = false; introDone = true; introTime = .84;
+      try { video.pause(); if (video.currentTime > 1.19) video.currentTime = 1.15; } catch {}
+      introPlaying = false; introDone = true; introTime = 1.15; filmTime = 1.15; drawFilm(true);
       updateScroll();
     }
   };
   requestAnimationFrame(step);
 }
 const REEL_TO_FILM = [[3.94, .84], [4.50, 1.10], [5.30, 2.10], [5.60, 2.55], [5.80, 2.95], [6.05, 3.25], [6.94, 5.16]];
-let reelTime = 3.94, diveQ = 0, circleTr = 6.94;
+let reelTime = 3.94, diveQ = 1, circleTr = 9.0;
 let seekTarget = null, seekTimer = 0, lastSeekAt = 0;
 function scrubTo(ft) {
   filmTime = ft;
@@ -440,7 +451,7 @@ function buildTags() {
     ribBars.push({ ...tag, mesh, tex });
   }
 }
-document.fonts?.load('800 40px Alexandria').then(buildTags).catch(buildTags);
+// tags removed for smoothness
 const _v = new THREE.Vector3();
 function updateTags(t) {
   const visible = t > 6.30 && t < 7.30 && ribBars.length;
@@ -502,7 +513,7 @@ key.position.set(-300, 600, 700); scene.add(key);
 const cam = new THREE.PerspectiveCamera(24, 1, 1, 20000);
 const carousel = new THREE.Group(); scene.add(carousel);
 
-let RU = 1, OX = 0, OY = 0;
+let RU = 1, OX = 0, OY = 0, ringShift = 0;
 function layoutRing() {
   const w = innerWidth, h = innerHeight, small = SMALL();
   if (small) {
@@ -510,7 +521,14 @@ function layoutRing() {
     OX = (w - 1440 * RU) / 2;
     const navBottom = 150 * Math.min(w / 600, 1);
     OY = Math.max(h / 2 - 440 * RU, navBottom + 14 - 52 * RU);
+    // Phone fit: the price line used to touch the centre bag's top seal while
+    // a large empty band sat below the CTA. Push bag + pager + CTA down into
+    // that band (design units, 1 unit = RU px), capped so the CTA always
+    // stays clear of the footer line on short screens.
+    const ctaH = Math.max(48, 70 * RU);
+    ringShift = Math.max(0, Math.min(100, (h - 44 - ctaH - OY) / RU - 745));
   } else {
+    ringShift = 0;
     RU = Math.min(w / 1440, h / 728);
     OX = (w - 1440 * RU) / 2; OY = (h - 728 * RU) / 2;
   }
@@ -528,7 +546,7 @@ function layoutRing() {
   if (small) {
     pager.style.flexDirection = "row";
     pager.style.left = "50%"; pager.style.transform = "translateX(-50%)";
-    pager.style.top = (OY + 690 * RU) + "px";
+    pager.style.top = (OY + (690 + ringShift) * RU) + "px";
   } else {
     pager.style.flexDirection = "column";
     pager.style.transform = "translateY(-50%)";
@@ -538,7 +556,7 @@ function layoutRing() {
   const cta = document.getElementById("cta");
   if (small) {
     cta.style.left = "50%"; cta.style.transform = "translateX(-50%)";
-    cta.style.top = (OY + 745 * RU) + "px";
+    cta.style.top = (OY + (745 + ringShift) * RU) + "px";
     cta.style.width = Math.max(200, 300 * RU) + "px";
     cta.style.height = Math.max(48, 70 * RU) + "px";
     cta.style.fontSize = Math.max(16, 30 * RU) + "px";
@@ -684,8 +702,11 @@ async function loadModels() {
   requestFrame();
 }
 const kickModels = () => loadModels().catch((e) => console.warn("models", e));
-if ("requestIdleCallback" in window) requestIdleCallback(kickModels, { timeout: 3000 });
-else setTimeout(kickModels, 1800);
+let ringVisible = false;
+new IntersectionObserver((es) => {
+  ringVisible = es[0].isIntersecting;
+  if (ringVisible) { kickModels(); requestFrame(); }
+}, { rootMargin: "80px 0px" }).observe(ringStage);
 
 /* glowing orbit line */
 const lineUniforms = { lo: { value: 0 }, hi: { value: 0 }, time: { value: 0 } };
@@ -732,7 +753,7 @@ const lineMats = [];
 
 /* carousel state */
 let active = 2, offset = -active * Math.PI / 3; // radians; item k at theta=k*60+offset
-let landingL = 0, landingDir = 0, lastLandingTick = 0;
+let landingL = 1.53, landingDir = 0, lastLandingTick = 0;
 let switchAnim = null, queuedSteps = 0;
 const pager = document.getElementById("pager");
 PRODUCTS.forEach((p, i) => {
@@ -749,6 +770,8 @@ function refreshProductUI(fade = 1) {
   lastUIKey = uiKey;
   const p = PRODUCTS[active];
   document.getElementById("prodName").textContent = p.name;
+  const badge = document.getElementById("prodBadge");
+  if (badge) badge.textContent = active === 2 ? "★ الأكثر طلبًا · الأكثر استخدامًا" : "محصول مختص";
   document.getElementById("prodNotes").textContent = p.notes;
   document.getElementById("prodPrice").textContent = `${p.price} ر.س · ٢٥٠غ`;
   const prev = PRODUCTS[(active + PRODUCTS.length - 1) % PRODUCTS.length];
@@ -859,7 +882,7 @@ function renderRing(now) {
     item.cupsR.forEach((m) => { m.opacity = vis * rightSide; });
     item.group.visible = vis > .01;
   });
-  carousel.position.y = -560 * (1 - eout(seg(circleTr, 8.30, 8.66)));
+  carousel.position.y = -560 * (1 - eout(seg(circleTr, 8.30, 8.66))) - 30 - (small ? ringShift : 0); // clear of name/price; ringShift = phone-only drop into the empty band below the CTA
   // stage warmth
   const dim = new THREE.Color("#D9CEC1"), lit = new THREE.Color("#F2ECE4");
   ringStage.style.background = "#" + dim.lerp(lit, warm).getHexString();
@@ -883,63 +906,21 @@ function requestFrame() {
   requestAnimationFrame((now) => {
     rafPending = false;
     const busy = landingDir !== 0 || switchAnim;
-    if (!busy && diveQ > .5 && MOBILE() && now - lastRingRender < 33) { requestFrame(); return; }
     lastRingRender = now;
-    const { navA } = (diveQ > 0 || busy) ? renderRing(now) : { navA: 0 };
-    // nav visibility: hides as the swirl begins, returns on landing
-    const filmNav = 1 - smooth(seg(reelTime, 5.85, 6.15));
-    const opacity = diveQ > 0 ? navA : filmNav;
-    nav.style.opacity = opacity;
-    nav.style.pointerEvents = opacity > .5 ? "auto" : "none";
-    nav.querySelectorAll("a,button").forEach((el) => { el.style.pointerEvents = opacity > .5 ? "auto" : "none"; });
-    updateTags(diveQ > 0 ? circleTr : reelTime);
-    if (landingDir !== 0 || switchAnim || diveQ > .5) requestFrame();
+    if (ringVisible || busy) renderRing(now);
+    nav.style.opacity = 1;
+    if (busy) requestFrame();
   });
 }
 let cachedVH = innerHeight, lastClipR = -1;
 const diveShade = document.getElementById("diveShade");
 function updateScroll() {
-  const vh = cachedVH;
-  const sc = scrollY;
-  const p = clamp(sc / (3 * vh));
-  reelTime = 3.94 + 3.0 * p;
-  diveQ = clamp((sc - 3 * vh) / vh);
-  circleTr = diveQ < .3 ? 6.94 + 1.36 * diveQ / .3 : 8.30 + .70 * (diveQ - .3) / .7;
-  if (!introPlaying) scrubTo(knots(reelTime, REEL_TO_FILM));
-  headline.style.opacity = (1 - smooth(seg(reelTime, 4.55, 4.90))).toFixed(3);
-  outline.style.opacity = (smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)))).toFixed(3);
-  outline.style.transform = `scale(${(1 + .07 * seg(reelTime, 4.57, 5.38)).toFixed(4)})`;
-  scrollHint.style.opacity = sc > 40 ? 0 : 1;
-  // dive: transform + shade overlay (no full-screen CSS filter repaint)
-  const dv = smooth(seg(circleTr, 6.94, 8.30));
-  filmCanvas.style.transform = `scale(${(1 + .22 * dv).toFixed(4)})`;
-  if (diveShade) diveShade.style.opacity = (dv * .42).toFixed(3);
-  if (sc > vh && !modelsStarted) kickModels();
-  // circle reveal centred on the centre bag
-  if (REDUCED && diveQ > .5 || diveQ >= .995) {
-    if (lastClipR !== -2) { lastClipR = -2; ringStage.style.clipPath = "none"; }
-  } else {
-    const full = Math.hypot(innerWidth, innerHeight) / 2 + 40;
-    const r = Math.max(0, knots(circleTr,
-      [[8.30, 0], [8.38, .09 * innerWidth], [8.50, .12 * innerWidth], [8.62, .20 * innerWidth],
-       [8.74, .32 * innerWidth], [8.86, .45 * innerWidth], [9.00, full]]));
-    // project centre bag middle (0, BASE_Y+235, 0) to screen
-    const v = new THREE.Vector3(0, BASE_Y + 235 + carousel.position.y, 0).project(cam);
-    const cxp = (v.x * .5 + .5) * innerWidth, cyp = (-v.y * .5 + .5) * innerHeight;
-    if (Math.abs(r - lastClipR) > 1) {
-      lastClipR = r;
-      ringStage.style.clipPath = `circle(${r.toFixed(1)}px at ${cxp.toFixed(1)}px ${cyp.toFixed(1)}px)`;
-    }
-  }
-  if (diveQ > 0 && diveQ < .995) {
-    lineUniforms.lo.value = 0;
-    lineUniforms.hi.value = .3 * smooth(seg(circleTr, 8.70, 9.0));
-  }
-  const wantLanding = diveQ >= .995 ? 1 : (landingL > 0 ? -1 : 0);
-  if (wantLanding !== 0 && Math.sign(wantLanding) !== Math.sign(landingDir)) {
-    landingDir = wantLanding; lastLandingTick = performance.now();
-  }
-  requestFrame();
+  // Normal scrolling: the page moves like any page. No film scrubbing,
+  // no sticky dive, no circle clip — that was the lag the user felt.
+  scrollHint.style.opacity = scrollY > 40 ? 0 : 1;
+  headline.style.opacity = 1;
+  outline.style.opacity = .30;
+  if (scrollY > innerHeight * .6) kickModels();
 }
 function resize() {
   cachedVH = innerHeight;
@@ -947,7 +928,7 @@ function resize() {
   sizeFilm();
   ribRenderer.setPixelRatio(DPR(MOBILE() ? 1 : 2));
   ribRenderer.setSize(innerWidth, innerHeight, false);
-  renderer.setPixelRatio(DPR(MOBILE() ? 1.25 : 2));
+  renderer.setPixelRatio(DPR(MOBILE() ? 1 : 2));
   renderer.setSize(innerWidth, innerHeight, false);
   layoutRing();
   drawFilm();
@@ -960,8 +941,8 @@ addEventListener("scroll", () => {
   requestAnimationFrame(() => { scrollQueued = false; updateScroll(); });
 }, { passive: true });
 addEventListener("resize", resize);
-window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},scene,cam,carousel};
-refreshProductUI(0);
+window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},get videoTime(){return video.currentTime},get videoReady(){return videoReady},get videoPaused(){return video.paused},scene,cam,carousel};
+refreshProductUI(1);
 resize();
 runSplash();
-if (REDUCED) { introTime = .84; scrubTo(.84); }
+if (REDUCED) { introTime = 1.15; filmTime = 1.15; }

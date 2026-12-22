@@ -12,6 +12,7 @@
 </head>
 <body>
 <canvas id="splash" aria-hidden="true"></canvas>
+<div id="motion" aria-hidden="true"><span class="m-ring"></span><span class="m-drop"></span><span class="m-name">شوفان وجمر</span></div>
 
 <header id="nav">
   <a class="logo" href="#top" aria-label="شوفان وجمر">
@@ -44,6 +45,7 @@
         <h1><span>اسكبها</span><span>دوّامات.</span></h1>
         <p class="spec" dir="ltr">93°C · 9 BAR · 28 SEC</p>
         <p class="sub">محصول يُحمّص طازجًا، ويصلك قبل ما تبرد رغبته.</p>
+        <p class="best-badge">★ الأكثر طلبًا · الأكثر استخدامًا</p>
       </div>
       <canvas id="ribCanvas" aria-hidden="true"></canvas>
       <div class="scroll-hint" aria-hidden="true"><span>مرّر</span><i></i></div>
@@ -65,6 +67,7 @@
         <text class="arc-text"><textPath id="arcTextR" href="#arcR" startOffset="0"></textPath></text>
       </svg>
       <div class="product-info" aria-live="polite">
+        <p id="prodBadge" class="prod-badge">الأكثر طلبًا</p>
         <h2 id="prodName"></h2>
         <p id="prodNotes"></p>
         <p id="prodPrice"></p>
