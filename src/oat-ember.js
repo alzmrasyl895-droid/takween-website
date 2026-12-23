@@ -25,6 +25,7 @@ const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SMALL = () => matchMedia("(max-width:819px),(orientation:portrait) and (max-width:1024px)").matches;
 const MOBILE = () => innerWidth <= 819 || (innerHeight > innerWidth && innerWidth <= 1024);
 const DPR = (cap) => Math.min(devicePixelRatio || 1, cap ?? (MOBILE() ? 1.25 : 2));
+const STRONG = (navigator.hardwareConcurrency || 4) >= 6 && (devicePixelRatio || 1) >= 2.5; // flagship phones: extra sharpness, others stay buttery
 
 const CDN = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/";
 const FILM_URL = CDN + "hf_20261219_061652_a83848ad-f985-4d9f-a404-dc7ef760ee03.mp4";
@@ -101,7 +102,7 @@ function runSplash() {
   function frame(now) {
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000;
-    const W = innerWidth, H = innerHeight, dpr = DPR(MOBILE() ? 1 : 2);
+    const W = innerWidth, H = innerHeight, dpr = DPR(MOBILE() ? 1.5 : 2);
     if (splash.width !== W * dpr) { splash.width = W * dpr; splash.height = H * dpr; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (first) { splash.style.background = "transparent"; first = false; }
@@ -241,7 +242,7 @@ const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: tru
 let glProg, glTex, uCover, uFocus, uFill, uTexel;
 if (gl) {
   const vs = `attribute vec2 p; varying vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
-  const fs = `precision mediump float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
+  const fs = `precision ${gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision > 0 ? "highp" : "mediump"} float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
     uniform float fill; uniform vec2 texel;
     vec3 backdrop(){
       vec3 top = vec3(.949, .925, .894);
@@ -277,10 +278,10 @@ if (gl) {
         gl_FragColor = fill > .5 ? vec4(bg, 1.) : vec4(0.); return;
       }
       vec3 c = texture2D(tex, uv).rgb;
-      vec2 t = texel * 1.15;
+      vec2 t = texel * 1.0;
       vec3 blur = (texture2D(tex, uv + vec2(t.x, 0.)).rgb + texture2D(tex, uv - vec2(t.x, 0.)).rgb
         + texture2D(tex, uv + vec2(0., t.y)).rgb + texture2D(tex, uv - vec2(0., t.y)).rgb) * .25;
-      c = clamp(c + (c - blur) * .30, 0., 1.); // gentle unsharp, no pixel halos
+      c = clamp(c + (c - blur) * .42, 0., 1.); // crisper unsharp on the HQ frames, still no halos
       float a; c = keyed(c, a);
       // feather the film band into the extension so no seam shows
       float edge = smoothstep(0., .055, uv.y) * smoothstep(1., .945, uv.y)
@@ -305,6 +306,8 @@ if (gl) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   uCover = gl.getUniformLocation(glProg, "cover");
@@ -405,7 +408,7 @@ function startFrameCache() {
 }
 let lastDrawKey = "";
 function sizeFilm() { drawFilm.streamCleared = false;
-  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, 1.5) : DPR(2), w = innerWidth, h = innerHeight;
+  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, STRONG ? 1.75 : 1.5) : DPR(2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
@@ -751,7 +754,7 @@ function labelTexture(p) {
   x.font = "800 38px Alexandria, sans-serif";
   x.fillText(`${p.price} ر.س · ٢٥٠غ`, 256, 498);
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MOBILE() ? 2 : 8;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   return tex;
 }
 
@@ -1129,7 +1132,7 @@ function resize() {
   sizeFilm();
   ribRenderer?.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); // tag text must stay crisp
   ribRenderer?.setSize(innerWidth, innerHeight, false);
-  renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, 1.25) : DPR(2));
+  renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, STRONG ? 1.5 : 1.25) : DPR(2));
   renderer?.setSize(innerWidth, innerHeight, false);
   layoutRing();
   drawFilm();
