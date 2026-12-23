@@ -34,6 +34,7 @@ const wrap = (url, w) => `https://images.higgs.ai/?default=1&output=webp&url=${e
 
 /* ================= Splash: drop, spiral stream, bursting ring ================= */
 const splash = document.getElementById("splash");
+setTimeout(() => { splash?.remove(); document.getElementById("motion")?.remove(); }, 1700);
 let entranceStarted = false;
 function startEntrance() {
   if (entranceStarted) return;

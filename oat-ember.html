@@ -22,7 +22,7 @@
   <nav class="links" aria-label="روابط المقهى">
     <a class="active" href="#top">الرئيسية</a>
     <a href="#beans">المحاصيل</a>
-    <a href="#beans">المنتجات</a>
+    <a href="#store">المنيو والمتجر</a>
     <a href="#beans">المحمصة</a>
     <a class="back" href="/#gallery">النماذج</a>
   </nav>
@@ -30,7 +30,7 @@
     <button class="icon-btn" aria-label="بحث" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
     </button>
-    <a class="signin" href="#beans">اطلب الآن</a>
+    <a class="signin" href="#store">اطلب الآن</a>
   </div>
 </header>
 <canvas id="streamCanvas" aria-hidden="true"></canvas>
@@ -77,7 +77,28 @@
       <p class="made">صُنع بواسطة تكوين <b dir="ltr">TAKWEEN</b> · كل فرع مربوط، وكل طلب محسوب</p>
     </div>
   </section>
+<section class="pro" aria-label="لماذا شوفان وجمر">
+<div class="trust"><div><b>٤.٩ ★</b><span>تقييم عملائنا</span></div><div><b>٤٨ ساعة</b><span>من التحميص لبابك</span></div><div><b>٤ فروع</b><span>كل فرع مربوط</span></div><div><b>٢٥ دقيقة</b><span>متوسط التوصيل</span></div></div>
+<div class="story"><div><p class="kicker">محمصة مختصة · الرياض</p><h2>قهوة تُحمّص على نار هادئة، وتُسكب دوّامات.</h2><p>نختار المحصول من مزارع صغيرة، نحمّصه دفعات صغيرة، ونطحنه لحظة الطلب. عشان توصلك الكريما مخططة والطعم ثابت كل مرة، من أي فرع.</p><a class="story-cta" href="#store">جرّب الأكثر طلبًا</a></div><img loading="lazy" src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=1000&q=80&auto=format&fit=crop" alt="تحضير قهوة مختصة"></div>
+<div class="steps"><h2>من المحصول إلى كوبك</h2><div class="steps-grid"><div><i>١</i><b>اختيار المحصول</b><p>محاصيل موسمية من إثيوبيا وكولومبيا والبرازيل.</p></div><div><i>٢</i><b>تحميص طازج</b><p>دفعات صغيرة كل ٤٨ ساعة، بدون تخزين طويل.</p></div><div><i>٣</i><b>تحضير دقيق</b><p>٩٣ درجة، ٩ بار، ٢٨ ثانية. نفس المعيار كل فرع.</p></div><div><i>٤</i><b>طلب محسوب</b><p>تتبع طلبك لحظة بلحظة من الفرع الأقرب لك.</p></div></div></div>
+</section>
+<section class="store" id="store" aria-label="متجر شوفان وجمر">
+<div class="store-head"><div><h2>المنيو والمتجر</h2><p>اطلب قهوتك ومحصولك من أقرب فرع، وكل طلب محسوب.</p></div><p class="best-badge">★ الأكثر طلبًا</p></div>
+<div class="branch" aria-label="اختر الفرع"><button class="on" data-branch="الياسمين">فرع الياسمين</button><button data-branch="العليا">فرع العليا</button><button data-branch="ظهرة لبن">فرع ظهرة لبن</button><button data-branch="الملقا">فرع الملقا</button></div>
+<p class="small" id="branchNote">فرع الياسمين · التوصيل ٢٥–٣٥ دقيقة</p>
+<div class="tools-row"><input class="search" id="search" type="search" placeholder="ابحث عن قهوة أو محصول…" aria-label="بحث"></div>
+<div class="cats" id="cats"></div><div class="grid" id="grid"></div>
+<div style="margin-top:54px"><h2>تتبع طلبك</h2><p class="small">اكتب رقم الطلب وشوف حالته.</p><div class="tools-row"><input class="search" id="trackInput" placeholder="مثال OE-1234"><button class="add" id="trackBtn">تتبع</button></div><div id="trackResult"></div></div>
+</section><section class="pro reviews"><h2>وش قالوا عنّا</h2><div class="rev-grid"><blockquote>“الفلات وايت ثابت كل مرة، والطلب يوصل قبل ما أطلع من المكتب.”<cite>سارة · فرع العليا ★★★★★</cite></blockquote><blockquote>“محصول أنتيوكيا صار قهوتي اليومية، التحميص واضح إنه طازج.”<cite>محمد · فرع الياسمين ★★★★★</cite></blockquote><blockquote>“أطلب من الجوال وأستلم من الفرع بدون انتظار.”<cite>نورة · فرع الملقا ★★★★★</cite></blockquote></div>
+<div class="sub-box"><div><h2>اشتراك المحصول</h2><p>كيس طازج كل أسبوعين، خصم ١٥٪ وتوصيل مجاني. أوقف أو عدّل أي وقت.</p></div><a class="story-cta" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A7%D8%B4%D8%AA%D8%B1%D8%A7%D9%83%20%D8%A7%D9%84%D9%85%D8%AD%D8%B5%D9%88%D9%84">ابدأ الاشتراك</a></div></section>
 </main>
+<footer class="footer"><b>شوفان وجمر | OAT &amp; EMBER</b><br>يوميًا ٦ صباحًا – ١٢ منتصف الليل · الرياض<br>صُنع بواسطة تكوين TAKWEEN · كل فرع مربوط، وكل طلب محسوب</footer>
+<div class="cartbar" id="cartBar"><span id="cartInfo"></span><button id="openCart">عرض السلة</button></div>
+<div class="sheet" id="itemSheet"><div class="panel"><button class="close" data-close>×</button><h3 id="itemTitle"></h3><p class="small" id="itemDesc"></p><div class="opts" id="opts"></div><div class="qty"><button id="minus">−</button><span id="qty">1</span><button id="plus">+</button></div><button class="primary" id="addBtn"></button></div></div>
+<div class="sheet" id="cartSheet"><div class="panel"><button class="close" data-close>×</button><h3>سلة الطلب</h3><div class="branch" id="mode"><button class="on" data-mode="delivery">توصيل</button><button data-mode="pickup">استلام من الفرع</button></div><div id="cartLines"></div><div id="cartTotal"></div><input class="field" id="custName" placeholder="الاسم"><input class="field" id="custPhone" inputmode="tel" placeholder="رقم الجوال 05xxxxxxxx"><button class="primary" id="checkout">إتمام الطلب</button><p class="small">الدفع عند الاستلام أو تحويل، والتأكيد واتساب.</p></div></div>
+<div class="sheet" id="orderSheet"><div class="panel" id="orderBox"></div></div>
+<script type="module" src="/src/oat-store.js"></script>
+
 
 <script type="module" src="/src/oat-ember.js"></script>
 </body>
