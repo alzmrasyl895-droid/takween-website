@@ -11,7 +11,13 @@
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@600;800;900&family=Fraunces:opsz,wght@9..144,800&family=Manrope:wght@500;700&display=swap" rel="stylesheet" />
 </head>
 <body>
-<canvas id="splash" aria-hidden="true" style="position:fixed;inset:0;width:100%;height:100%;z-index:100;background:#1C130E;pointer-events:none"></canvas>
+
+<div id="intro" role="dialog" aria-label="فيديو شوفان وجمر">
+  <video id="introVideo" autoplay muted playsinline preload="auto" poster="/oat-poster-mobile.jpg" aria-label="صبّة قهوة شوفان وجمر"></video>
+  <div class="intro-brand"><span class="intro-ar">شوفان وجمر</span><span class="intro-en" dir="ltr">OAT &amp; EMBER</span></div>
+  <button id="introSkip" type="button">تخطي ←</button>
+  <div class="intro-bar" aria-hidden="true"><i id="introProg"></i></div>
+</div>
 
 <header id="nav">
   <a class="logo" href="#top" aria-label="شوفان وجمر">
@@ -32,50 +38,37 @@
     <a class="signin" href="#store">اطلب الآن</a>
   </div>
 </header>
-<canvas id="streamCanvas" aria-hidden="true"></canvas>
 
 <main id="top">
-  <section class="film" aria-label="صبّة القهوة">
-    <div class="film-stage">
-      <canvas id="filmCanvas"></canvas>
-      <div id="diveShade" aria-hidden="true"></div>
-      <div class="outline-word" aria-hidden="true">CREMA</div>
-      <div class="headline">
-        <h1><span>اسكبها</span><span>دوّامات.</span></h1>
-        <p class="spec" dir="ltr">93°C · 9 BAR · 28 SEC</p>
-        <p class="sub">محصول يُحمّص طازجًا، ويصلك قبل ما تبرد رغبته.</p>
-        <p class="best-badge">★ الأكثر طلبًا · الأكثر استخدامًا</p>
-      </div>
-      <canvas id="ribCanvas" aria-hidden="true"></canvas>
-      <div class="scroll-hint" aria-hidden="true"><span>مرّر</span><i></i></div>
+  <section class="hero" aria-label="شوفان وجمر">
+    <picture>
+      <source media="(max-width:819px)" srcset="/oat-hero-mobile.jpg" />
+      <img class="hero-img" src="/oat-hero.jpg" alt="كوب قهوة شوفان وجمر تُسكب دوّامات" fetchpriority="high" />
+    </picture>
+    <div class="outline-word" aria-hidden="true">CREMA</div>
+    <div class="headline">
+      <h1><span>اسكبها</span><span>دوّامات.</span></h1>
+      <p class="spec" dir="ltr">93°C · 9 BAR · 28 SEC</p>
+      <p class="sub">محصول يُحمّص طازجًا، ويصلك قبل ما تبرد رغبته.</p>
+      <p class="best-badge">★ الأكثر طلبًا · الأكثر استخدامًا</p>
+      <a class="hero-cta" href="#store">اطلب الآن</a>
     </div>
+    <div class="scroll-hint" aria-hidden="true"><span>مرّر</span><i></i></div>
   </section>
 
-  <section class="ringwrap" id="beans" aria-label="محاصيل شوفان وجمر">
-    <div class="ring" id="ringStage">
-      <canvas id="ringCanvas"></canvas>
-      <div class="bean b1" aria-hidden="true"></div>
-      <div class="bean b2" aria-hidden="true"></div>
-      <div class="bean b3" aria-hidden="true"></div>
-      <svg id="arcSvg" aria-hidden="true">
-        <defs>
-          <path id="arcL" fill="none" />
-          <path id="arcR" fill="none" />
-        </defs>
-        <text class="arc-text"><textPath id="arcTextL" href="#arcL" startOffset="0"></textPath></text>
-        <text class="arc-text"><textPath id="arcTextR" href="#arcR" startOffset="0"></textPath></text>
-      </svg>
-      <div class="product-info" aria-live="polite">
-        <p id="prodBadge" class="prod-badge">الأكثر طلبًا</p>
-        <h2 id="prodName"></h2>
-        <p id="prodNotes"></p>
-        <p id="prodPrice"></p>
-      </div>
-      <div class="pager" id="pager" role="tablist" aria-label="اختر المحصول"></div>
-      <a class="cta" id="cta" href="#" target="_blank" rel="noreferrer"><span>اطلب محصولك</span></a>
-      <p class="made">صُنع بواسطة تكوين <b dir="ltr">TAKWEEN</b> · كل فرع مربوط، وكل طلب محسوب</p>
+  <section class="beans" id="beans" aria-label="محاصيل شوفان وجمر">
+    <div class="beans-head"><h2>المحاصيل</h2><p>ستة محاصيل مختصة، تُحمّص طازجة وتوصلك من أقرب فرع.</p></div>
+    <div class="beans-grid">
+      <article class="bean-card" style="--c:#4A3427"><span class="bean-mark" aria-hidden="true"></span><h3>سيرادو</h3><p>كاكاو / بندق</p><p class="bean-price">68 ر.س · ٢٥٠غ</p><a class="bean-order" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B7%D9%84%D8%A8%20%D9%85%D8%AD%D8%B5%D9%88%D9%84%20سيرادو%20%D9%85%D9%86%20%D8%B4%D9%88%D9%81%D8%A7%D9%86%20%D9%88%D8%AC%D9%85%D8%B1">اطلب محصولك</a></article>
+      <article class="bean-card" style="--c:#6B4A35"><span class="bean-mark" aria-hidden="true"></span><h3>سيدامو</h3><p>خوخ / ياسمين</p><p class="bean-price">74 ر.س · ٢٥٠غ</p><a class="bean-order" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B7%D9%84%D8%A8%20%D9%85%D8%AD%D8%B5%D9%88%D9%84%20سيدامو%20%D9%85%D9%86%20%D8%B4%D9%88%D9%81%D8%A7%D9%86%20%D9%88%D8%AC%D9%85%D8%B1">اطلب محصولك</a></article>
+      <article class="bean-card" style="--c:#5C5B42"><span class="bean-badge">★ الأكثر طلبًا</span><span class="bean-mark" aria-hidden="true"></span><h3>أنتيوكيا</h3><p>توفي</p><p class="bean-price">72 ر.س · ٢٥٠غ</p><a class="bean-order" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B7%D9%84%D8%A8%20%D9%85%D8%AD%D8%B5%D9%88%D9%84%20أنتيوكيا%20%D9%85%D9%86%20%D8%B4%D9%88%D9%81%D8%A7%D9%86%20%D9%88%D8%AC%D9%85%D8%B1">اطلب محصولك</a></article>
+      <article class="bean-card" style="--c:#9A5A35"><span class="bean-mark" aria-hidden="true"></span><h3>ويلا</h3><p>كراميل</p><p class="bean-price">70 ر.س · ٢٥٠غ</p><a class="bean-order" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B7%D9%84%D8%A8%20%D9%85%D8%AD%D8%B5%D9%88%D9%84%20ويلا%20%D9%85%D9%86%20%D8%B4%D9%88%D9%81%D8%A7%D9%86%20%D9%88%D8%AC%D9%85%D8%B1">اطلب محصولك</a></article>
+      <article class="bean-card" style="--c:#B9946F"><span class="bean-mark" aria-hidden="true"></span><h3>تارازو</h3><p>عسل / حمضيات</p><p class="bean-price">76 ر.س · ٢٥٠غ</p><a class="bean-order" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B7%D9%84%D8%A8%20%D9%85%D8%AD%D8%B5%D9%88%D9%84%20تارازو%20%D9%85%D9%86%20%D8%B4%D9%88%D9%81%D8%A7%D9%86%20%D9%88%D8%AC%D9%85%D8%B1">اطلب محصولك</a></article>
+      <article class="bean-card" style="--c:#7A4B30"><span class="bean-mark" aria-hidden="true"></span><h3>يرغاتشيف</h3><p>برغموت</p><p class="bean-price">78 ر.س · ٢٥٠غ</p><a class="bean-order" target="_blank" rel="noreferrer" href="https://wa.me/967714402608?text=%D8%A3%D8%A8%D8%BA%D9%89%20%D8%A3%D8%B7%D9%84%D8%A8%20%D9%85%D8%AD%D8%B5%D9%88%D9%84%20يرغاتشيف%20%D9%85%D9%86%20%D8%B4%D9%88%D9%81%D8%A7%D9%86%20%D9%88%D8%AC%D9%85%D8%B1">اطلب محصولك</a></article>
     </div>
+    <p class="made">صُنع بواسطة تكوين <b dir="ltr">TAKWEEN</b> · كل فرع مربوط، وكل طلب محسوب</p>
   </section>
+
 <section class="pro" aria-label="لماذا شوفان وجمر">
 <div class="trust"><div><b>٤.٩ ★</b><span>تقييم عملائنا</span></div><div><b>٤٨ ساعة</b><span>من التحميص لبابك</span></div><div><b>٤ فروع</b><span>كل فرع مربوط</span></div><div><b>٢٥ دقيقة</b><span>متوسط التوصيل</span></div></div>
 <div class="story"><div><p class="kicker">كافيه مختص · الرياض</p><h2>قهوة تُحمّص على نار هادئة، وتُسكب دوّامات.</h2><p>نختار المحصول من مزارع صغيرة، نحمّصه دفعات صغيرة، ونطحنه لحظة الطلب. عشان توصلك الكريما مخططة والطعم ثابت كل مرة، من أي فرع.</p><a class="story-cta" href="#store">جرّب الأكثر طلبًا</a></div><video class="story-video" muted loop playsinline preload="none" poster="https://images.pexels.com/videos/6683374/pictures/preview-0.jpg?auto=compress&w=1280" aria-label="تحضير القهوة وصب الحليب"><source src="https://videos.pexels.com/video-files/6683374/6683374-hd_1280_720_25fps.mp4" type="video/mp4"></video></div>
