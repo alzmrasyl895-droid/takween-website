@@ -18,19 +18,19 @@ const items=[
 ["كيكة التمر","تمر سكري وكراميل",18,"bakery","https://i.pinimg.com/originals/d1/fe/8a/d1fe8afe420244d2360f0e24a1269f12.jpg",0],
 ["تشيز كيك التوت","قوام كريمي وتوت طازج",24,"bakery","1533134242443-d4fd215305ad",0],
 ].map((a,i)=>({id:i,name:a[0],desc:a[1],price:a[2],cat:a[3],img:U(a[4]),best:a[5]}));
-let cat="all",branch="الياسمين",mode="delivery",cart=[],current=null,qty=1,size=0,extras=new Set(),order=null;
+let cat="best",branch="الياسمين",mode="delivery",cart=[],current=null,qty=1,size=0,extras=new Set(),order=null;
 const $=s=>document.querySelector(s), money=n=>n+" ر.س";
-const cats=[["all","الكل"],["best","الأكثر طلبًا"],["hot","مشروبات ساخنة"],["cold","باردة"],["beans","المحاصيل"],["bakery","المخبوزات"]];
-$("#cats").innerHTML=cats.map(c=>`<button data-cat="${c[0]}" class="${c[0]=='all'?'on':''}">${c[1]}</button>`).join("");
+const cats=[["best","★ الأكثر طلبًا"],["all","الكل"],["hot","ساخنة"],["cold","باردة"],["beans","محاصيل"],["bakery","مخبوزات"]];
+$("#cats").innerHTML=cats.map(c=>`<button data-cat="${c[0]}" class="${c[0]=='best'?'on':''}">${c[1]}</button>`).join("");
 function render(){
  const q=$("#search").value.trim();
  const list=items.filter(x=>(cat=="all"||cat=="best"&&x.best||x.cat==cat)&&(x.name+x.desc).includes(q));
- $("#grid").innerHTML=list.length?list.map(x=>`<article class="card"><img loading="lazy" decoding="async" width="720" height="540" src="${x.img}" alt="${x.name}" onerror="this.src='${U('1514432324607-a09d9b4aefdd')}'"><div class="card-body">${x.best?'<span class="badge">★ الأكثر طلبًا</span>':''}<h3>${x.name}</h3><p>${x.desc}</p><div class="price-row"><span class="price">${money(x.price)}</span><button class="add" data-add="${x.id}">خصّص وأضف</button></div></div></article>`).join(""):'<div class="empty">ما لقينا شي بهذا الاسم</div>';
+ $("#grid").innerHTML=list.length?list.map(x=>`<article class="card"><img loading="lazy" decoding="async" width="720" height="540" src="${x.img}" alt="${x.name}" onerror="this.src='${U('1514432324607-a09d9b4aefdd')}'"><div class="card-body">${x.best?'<span class="badge">★ الأكثر طلبًا</span>':''}<h3>${x.name}</h3><p>${x.desc}</p><div class="price-row"><span class="price">${money(x.price)}</span><button class="add" data-quick="${x.id}">أضف +</button><button class="custom" data-add="${x.id}">خصّص</button></div></div></article>`).join(""):'<div class="empty">ما لقينا شي بهذا الاسم</div>';
 }
 $("#cats").onclick=e=>{const b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;document.querySelectorAll("#cats button").forEach(x=>x.classList.toggle("on",x==b));render()};
 $("#search").oninput=render;
 document.querySelector(".branch").onclick=e=>{const b=e.target.closest("[data-branch]");if(!b)return;branch=b.dataset.branch;document.querySelectorAll("[data-branch]").forEach(x=>x.classList.toggle("on",x==b));$("#branchNote").textContent=`فرع ${branch} · ${mode=='delivery'?'التوصيل ٢٥–٣٥ دقيقة':'الاستلام جاهز خلال ١٥ دقيقة'}`};
-$("#grid").onclick=e=>{const b=e.target.closest("[data-add]");if(b)openItem(items[+b.dataset.add])};
+$("#grid").onclick=e=>{const q=e.target.closest("[data-quick]");if(q){const x=items[+q.dataset.quick];cart.push({name:x.name,qty:1,total:x.price,note:"عادي"});drawCart();q.textContent="✓ أُضيف";setTimeout(()=>q.textContent="أضف +",900);return}const b=e.target.closest("[data-add]");if(b)openItem(items[+b.dataset.add])};
 function openSheet(id){$(id).classList.add("open");document.body.style.overflow="hidden"}
 function closeSheets(){document.querySelectorAll(".sheet").forEach(x=>x.classList.remove("open"));document.body.style.overflow=""}
 document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);
@@ -63,9 +63,9 @@ $("#checkout").onclick=()=>{
  if(!name||phone.replace(/\D/g,"").length<9){alert("اكتب الاسم ورقم الجوال");return}
  order="OE-"+Math.floor(1000+Math.random()*9000);
  const t=totals(),msg=encodeURIComponent(`طلب ${order} من شوفان وجمر\nفرع ${branch} · ${mode=='delivery'?'توصيل':'استلام'}\n`+cart.map(x=>`${x.name} ×${x.qty} (${x.note})`).join("\n")+`\nالإجمالي ${t.total} ر.س\n${name} ${phone}`);
- $("#orderBox").innerHTML=`<h3>تم استلام طلبك ✓</h3><p>رقم الطلب <b>${order}</b> · فرع ${branch}</p><div class="track"><div class="done"><i>✓</i>استلمناه</div><div class="done"><i>☕</i>يُحضّر</div><div><i>🛵</i>${mode=='delivery'?'بالطريق':'جاهز للاستلام'}</div><div><i>★</i>اكتمل</div></div><a class="primary" style="display:block;text-align:center" target="_blank" href="https://wa.me/967714402608?text=${msg}">أكد الطلب واتساب</a><button class="primary" data-close>متابعة التسوق</button>`;
+ $("#orderBox").innerHTML=`<h3>تم استلام طلبك ✓</h3><p>رقم الطلب <b>${order}</b> · فرع ${branch}</p><div class="track"><div class="done"><i>✓</i>استلمناه</div><div class="done"><i>☕</i>يُحضّر</div><div><i>🛵</i>${mode=='delivery'?'بالطريق':'جاهز للاستلام'}</div><div><i>★</i>اكتمل</div></div><a class="primary" style="display:block;text-align:center" target="_blank" href="https://wa.me/967714402608?text=${msg}">فتح واتساب</a><button class="primary" data-close>متابعة التسوق</button>`;
  $("#orderBox [data-close]").onclick=()=>{cart=[];drawCart();closeSheets()};
- openSheet("#orderSheet");
+ window.open("https://wa.me/967714402608?text="+msg,"_blank");openSheet("#orderSheet");
 };
 $("#trackBtn").onclick=()=>{const v=$("#trackInput").value.trim();$("#trackResult").innerHTML=v?`<div class="track"><div class="done"><i>✓</i>استلمناه</div><div class="done"><i>☕</i>يُحضّر</div><div><i>🛵</i>بالطريق</div><div><i>★</i>اكتمل</div></div><p class="small">طلب ${v} قيد التحضير في فرع ${branch}</p>`:"اكتب رقم الطلب"};
 render();drawCart();

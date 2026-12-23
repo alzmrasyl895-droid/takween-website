@@ -95,3 +95,7 @@
 }
 .card{content-visibility:auto;contain-intrinsic-size:auto 300px}
 @media(max-width:560px){.card{contain-intrinsic-size:auto 235px}}
+.custom{background:none;border:1px solid #c9b299;border-radius:999px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+.price-row{flex-wrap:wrap;gap:6px}
+.track-box{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap}
+.track-box .search{flex:1;min-width:160px}
