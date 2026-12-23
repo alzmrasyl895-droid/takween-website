@@ -311,7 +311,10 @@ function decodeFrame(idx) {
   if (idx < 0 || idx > 129 || frameBitmaps.has(idx) || framePending.has("d" + idx)) return;
   if (!frameBlobs.has(idx)) { loadFrame(idx); return; }
   framePending.add("d" + idx);
-  createImageBitmap(frameBlobs.get(idx)).then((bm) => {
+  // flipY at decode: UNPACK_FLIP_Y_WEBGL is ignored for ImageBitmap uploads,
+  // so without this the film renders upside down (cup inverted).
+  createImageBitmap(frameBlobs.get(idx), { imageOrientation: "flipY" })
+    .catch(() => createImageBitmap(frameBlobs.get(idx))).then((bm) => {
     framePending.delete("d" + idx);
     frameBitmaps.set(idx, bm);
     while (frameBitmaps.size > (MOBILE() ? 16 : 18)) {
