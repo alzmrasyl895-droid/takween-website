@@ -604,22 +604,30 @@ function labelTexture(p) {
   const c = document.createElement("canvas"); c.width = 512; c.height = 600; if (MOBILE()) { c.width = 384; c.height = 450; c.getContext("2d").scale(.75, .75); }
   const x = c.getContext("2d");
   x.textAlign = "center";
-  x.fillStyle = p.ink;
-  x.font = "800 92px Alexandria, sans-serif";
-  x.fillText("شوفان", 256, 150);
-  x.fillText("وجمر", 256, 262);
-  x.font = "800 40px Fraunces, serif";
-  x.fillText("OAT & EMBER", 256, 330);
+  // elegant cream badge so the product on each cup reads clearly
+  x.fillStyle = "rgba(247,240,228,.96)";
+  x.beginPath(); x.roundRect(36, 58, 440, 484, 42); x.fill();
+  x.strokeStyle = p.label; x.lineWidth = 7;
+  x.beginPath(); x.roundRect(52, 74, 408, 452, 34); x.stroke();
   x.fillStyle = p.label;
-  x.beginPath(); x.roundRect(60, 372, 392, 158, 10); x.fill();
-  x.fillStyle = p.labelInk; x.textAlign = "right";
-  x.font = "700 38px Alexandria, sans-serif";
-  const [l1, l2] = p.notes.split(" / ");
-  x.fillText(l1, 426, 436);
-  if (l2) x.fillText(l2, 426, 482);
-  x.strokeStyle = p.labelInk; x.lineWidth = 4;
-  x.beginPath(); x.arc(120, 451, 32, 0, Math.PI * 2); x.stroke();
-  x.beginPath(); x.arc(120, 451, 15, .4, 1.7 * Math.PI); x.stroke();
+  x.font = "800 44px Alexandria, sans-serif";
+  x.fillText("شوفان وجمر", 256, 150);
+  x.font = "800 30px Fraunces, serif";
+  x.fillText("OAT & EMBER", 256, 196);
+  // coffee bean mark
+  x.save(); x.translate(256, 262); x.rotate(.5);
+  x.fillStyle = p.label; x.beginPath(); x.ellipse(0, 0, 34, 46, 0, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = "#F7F0E4"; x.lineWidth = 6;
+  x.beginPath(); x.moveTo(0, -42); x.bezierCurveTo(-18, -14, 18, 14, 0, 42); x.stroke(); x.restore();
+  x.fillStyle = "#2F2219";
+  x.font = "800 84px Alexandria, sans-serif";
+  x.fillText(p.name, 256, 410);
+  x.fillStyle = p.label;
+  x.font = "700 40px Alexandria, sans-serif";
+  x.fillText(p.notes.split("· ")[1] || "", 256, 466);
+  x.fillStyle = "#2F2219";
+  x.font = "800 38px Alexandria, sans-serif";
+  x.fillText(`${p.price} ر.س · ٢٥٠غ`, 256, 516);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MOBILE() ? 2 : 8;
   return tex;
@@ -662,7 +670,7 @@ async function loadModels() {
         o.material = o.material.clone();
         // each product gets its own cup colour, like the bags had
         o.material.color = new THREE.Color(p.bag).multiplyScalar(1.12);
-        o.material.roughness = .45;
+        o.material.roughness = .26; o.material.metalness = .05;
         o.material.transparent = true;
         mats.push(o.material);
         if (!mainMesh) mainMesh = o;
@@ -677,7 +685,7 @@ async function loadModels() {
       });
       const decal = new THREE.Mesh(
         new DecalGeometry(mainMesh, new THREE.Vector3(0, h * .47, d * .30),
-          new THREE.Euler(0, 0, 0), new THREE.Vector3(w * .36, h * .48, d * .9)),
+          new THREE.Euler(0, 0, 0), new THREE.Vector3(w * .62, h * .68, d * .9)),
         decalMat);
       wrapG.add(decal); mats.push(decalMat);
     } catch (e) { console.warn("decal", e); }
