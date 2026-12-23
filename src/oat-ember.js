@@ -52,7 +52,7 @@ function startEntrance() {
   anim(document.querySelector(".sub"), 580, 18);
   anim(document.querySelector(".best-badge"), 700, 14);
   startFilmIntro();
-  if ("requestIdleCallback" in window) requestIdleCallback(() => kickModels(), { timeout: 2500 }); else setTimeout(() => kickModels(), 1200);
+  
 }
 function runSplash() {
   if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
@@ -101,7 +101,7 @@ function runSplash() {
   function frame(now) {
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000;
-    const W = innerWidth, H = innerHeight, dpr = DPR();
+    const W = innerWidth, H = innerHeight, dpr = DPR(MOBILE() ? 1 : 2);
     if (splash.width !== W * dpr) { splash.width = W * dpr; splash.height = H * dpr; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (first) { splash.style.background = "transparent"; first = false; }
@@ -232,12 +232,12 @@ const scrollHint = document.querySelector(".scroll-hint");
 
 const video = document.createElement("video");
 video.muted = true; video.playsInline = true; video.preload = "none"; // frames are pre-extracted; video is only a fallback
-video.src = "/videos/oat-film-mobile.mp4"; // local light film for all screens: cup always appears, no 7MB remote wait
+// no src: pre-extracted frames are the film; fetching video only competes with them
 const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 960 : 1920);
 let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
 video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
 
-const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
+const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: !MOBILE(), antialias: false });
 let glProg, glTex, uCover, uFocus;
 if (gl) {
   const vs = `attribute vec2 p; varying vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
@@ -282,11 +282,8 @@ let cacheDone = false, cacheStarted = false;
 /* Frames ship as five lazily-loaded base64 WebP segments (the repo push
    route is text-only, so binary frame files cannot be published). */
 const frameSegs = new Map(), frameSegPending = new Map();
-const segLoaders = [
-  () => import("./oat-frames-0.js"), () => import("./oat-frames-1.js"),
-  () => import("./oat-frames-2.js"), () => import("./oat-frames-3.js"),
-  () => import("./oat-frames-4.js"),
-];
+const SEG_SIZE = 13;
+const segLoaders = Array.from({ length: 10 }, (_, i) => () => import(`./oat-frames-${i}.js`));
 function loadSeg(seg) {
   if (frameSegs.has(seg)) return Promise.resolve(frameSegs.get(seg));
   if (!frameSegPending.has(seg)) {
@@ -299,11 +296,11 @@ function loadSeg(seg) {
 function loadFrame(idx) {
   if (idx < 0 || idx > 129 || frameBlobs.has(idx) || framePending.has("f" + idx)) return;
   framePending.add("f" + idx);
-  const seg = Math.floor(idx / 26);
+  const seg = Math.floor(idx / SEG_SIZE);
   loadSeg(seg).then((arr) => {
     framePending.delete("f" + idx);
     if (!arr) return;
-    const bin = atob(arr[idx - seg * 26]);
+    const bin = atob(arr[idx - seg * SEG_SIZE]);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     frameBlobs.set(idx, new Blob([bytes], { type: "image/webp" }));
@@ -314,10 +311,10 @@ function decodeFrame(idx) {
   if (idx < 0 || idx > 129 || frameBitmaps.has(idx) || framePending.has("d" + idx)) return;
   if (!frameBlobs.has(idx)) { loadFrame(idx); return; }
   framePending.add("d" + idx);
-  createImageBitmap(frameBlobs.get(idx), { imageOrientation: "flipY" }).then((bm) => {
+  createImageBitmap(frameBlobs.get(idx)).then((bm) => {
     framePending.delete("d" + idx);
     frameBitmaps.set(idx, bm);
-    while (frameBitmaps.size > 18) {
+    while (frameBitmaps.size > (MOBILE() ? 16 : 18)) {
       const oldest = frameBitmaps.keys().next().value;
       if (oldest === idx) break;
       frameBitmaps.get(oldest)?.close?.();
@@ -334,6 +331,22 @@ function nearestBitmap(want) {
   }
   return best;
 }
+let lastScrollAt = 0;
+function preloadWhenStill() {
+  const jobs = [
+    () => loadSeg(1), () => kickModels(), () => loadSeg(2), () => loadSeg(3),
+    () => loadSeg(4), () => loadSeg(5), () => loadSeg(6), () => loadSeg(7),
+    () => loadSeg(8), () => loadSeg(9),
+  ];
+  let i = 0;
+  const step = () => {
+    if (i >= jobs.length) return;
+    if (performance.now() - lastScrollAt < 700 || introPlaying) { setTimeout(step, 700); return; }
+    jobs[i++]();
+    setTimeout(step, 900);
+  };
+  setTimeout(step, 1600);
+}
 function startFrameCache() {
   if (cacheStarted || REDUCED) return;
   cacheStarted = true;
@@ -342,12 +355,12 @@ function startFrameCache() {
   // Capturing frames live from <video> stalls on real devices, so scrubbing
   // only ever picks a ready frame and prefetches its neighbours.
   for (let i = 0; i <= 21; i += 2) loadFrame(i);
-  for (let i = 0; i <= 129; i += 10) loadFrame(i);
   cacheDone = true;
+  preloadWhenStill();
 }
 let lastDrawKey = "";
-function sizeFilm() {
-  const dpr = DPR(MOBILE() ? 1 : 2), w = innerWidth, h = innerHeight;
+function sizeFilm() { drawFilm.streamCleared = false;
+  const dpr = MOBILE() ? .65 : DPR(2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
@@ -385,6 +398,7 @@ function drawFilm(force) {
     if (texCanvas.width !== tw) { texCanvas.width = tw; texCanvas.height = th; }
     try { texCanvas.getContext("2d").drawImage(src, 0, 0, tw, th); upload = texCanvas; } catch {}
   }
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, !(src instanceof ImageBitmap));
   try {
     gl.bindTexture(gl.TEXTURE_2D, glTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, upload);
@@ -399,7 +413,8 @@ function drawFilm(force) {
     sctx.drawImage(filmCanvas, 0, 0, W, streamCanvas.height,
       0, 0, streamCanvas.width, streamCanvas.height);
     sctx.restore();
-  } else if (streamCanvas.width) {
+  } else if (!drawFilm.streamCleared) {
+    drawFilm.streamCleared = true;
     const sctx = streamCanvas.getContext("2d");
     sctx.clearRect(0, 0, streamCanvas.width, streamCanvas.height);
   }
@@ -418,7 +433,7 @@ function startFilmIntro() {
     const step = (now) => {
       introTime = clamp((now - t0) / 1000, 0, .84);
       filmTime = introTime;
-      streamAlpha = 1;
+      streamAlpha = MOBILE() ? 0 : 1;
       drawFilm();
       if (introTime < .84) requestAnimationFrame(step);
       else {
@@ -440,9 +455,12 @@ const REEL_TO_FILM = [[3.94, .84], [4.50, 1.10], [5.30, 2.10], [5.60, 2.55], [5.
 let reelTime = 3.94, diveQ = 0, circleTr = 6.94;
 function scrubTo(ft) {
   filmTime = ft;
-  streamAlpha = diveQ > 0 ? 0 : 1 - smooth(seg(ft, 1.60, 1.85));
+  streamAlpha = MOBILE() || diveQ > 0 ? 0 : 1 - smooth(seg(ft, 1.60, 1.85)); // phones: no WebGL readback copy over the nav (the stall)
   const want = Math.round(ft * 25);
-  decodeFrame(want - 2); decodeFrame(want + 2); decodeFrame(want + 6); // prefetch neighbours
+  decodeFrame(want);
+  if (want >= (scrubTo.last ?? 0)) { decodeFrame(want + 3); loadFrame(want + 14); }
+  else decodeFrame(want - 3);
+  scrubTo.last = want;
   drawFilm(); // nearest cached frame; never seeks the live video
 }
 
@@ -498,10 +516,10 @@ function buildTags() {
     ribBars.push({ ...tag, mesh, tex });
   }
 }
-document.fonts?.load("400 40px Anton").catch(()=>{}).finally(() => { if (!ribBars.length) buildTags(); });
-if (!document.fonts) buildTags();
+function ensureTags(){ if (!ribBars.length) buildTags(); }
 const _v = new THREE.Vector3();
 function updateTags(t) {
+  if (t > 5.9 && t < 7.4) ensureTags();
   const visible = !!ribRenderer && t > 6.30 && t < 7.30 && ribBars.length;
   ribCanvas.style.opacity = visible
     ? String(smooth(seg(t, 6.30, 6.42)) * (1 - smooth(seg(t, 6.94, 7.25)))) : "0";
@@ -552,7 +570,7 @@ const ringCanvas = document.getElementById("ringCanvas");
 let renderer = null;
 try { renderer = new THREE.WebGLRenderer({ canvas: ringCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; } catch (e) { console.warn("ring WebGL unavailable", e); }
 const scene = new THREE.Scene();
-if (renderer) { const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; }
+
 scene.environmentIntensity = .9;
 const key = new THREE.DirectionalLight("#fff3e4", 1.6);
 key.position.set(-300, 600, 700); scene.add(key);
@@ -620,7 +638,7 @@ function layoutRing() {
   info.querySelector("#prodNotes").style.fontSize = Math.max(13, 24 * RU) + "px";
   info.querySelector("#prodPrice").style.fontSize = Math.max(14, 26 * RU) + "px";
   // beans cropped from the pour still
-  const beanW = small ? 1200 : 2688, beanScale = beanW / 2688;
+  const beanW = 2688, beanScale = 1; if (small) { /* beans hidden on phones: no download */ } else {
   const beanUrl = wrap(POUR_URL, beanW);
   const beans = [
     [".b1", 310, 122, 76, 71, 120, 186, 168, 0],
@@ -636,7 +654,7 @@ function layoutRing() {
     el.style.backgroundSize = `${beanW * scale / beanScale}px ${1520 * scale}px`;
     el.style.backgroundPosition = `${-cx0 * scale}px ${-cy0 * scale}px`;
     el.style.filter = blur ? `blur(${blur * RU}px)` : "";
-  }
+  } }
   // curved labels
   const pt = (x, y) => `${OX + x * RU},${OY + y * RU}`;
   const arcs = small
@@ -649,8 +667,8 @@ function layoutRing() {
 }
 
 function labelTexture(p) {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 600; if (MOBILE() && !(src instanceof ImageBitmap)) { c.width = 384; c.height = 450; c.getContext("2d").scale(.75, .75); }
-  const x = c.getContext("2d");
+  const c = document.createElement("canvas"); c.width = 512; c.height = 600;
+  const x = c.getContext("2d"); if (MOBILE()) { c.width = 384; c.height = 450; x.scale(.75, .75); }
   x.textAlign = "center";
   // elegant cream badge so the product on each cup reads clearly
   x.fillStyle = "rgba(247,240,228,.96)";
@@ -687,6 +705,7 @@ let modelsStarted = false;
 async function loadModels() {
   if (modelsStarted) return;
   modelsStarted = true;
+  if (renderer && !scene.environment) { const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; pmrem.dispose(); }
   const { CUP_GLB_B64 } = await import("./oat-models.js");
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
@@ -727,9 +746,9 @@ async function loadModels() {
     // product label decal on the front of the cup
     try {
       wrapG.updateMatrixWorld(true);
-      const decalMat = new THREE.MeshStandardMaterial({
+      const decalMat = new THREE.MeshBasicMaterial({
         map: labelTexture(p), transparent: true, polygonOffset: true,
-        polygonOffsetFactor: -4, roughness: .8,
+        polygonOffsetFactor: -4, toneMapped: false,
       });
       const decal = new THREE.Mesh(
         new DecalGeometry(mainMesh, new THREE.Vector3(0, h * .47, d * .30),
@@ -742,16 +761,13 @@ async function loadModels() {
   }
   modelsReady = true;
   // warm up shaders/textures during idle so the dive never stalls on first render
-  const warm = () => { try { renderer?.compile(scene, cam); renderer?.render(scene, cam); } catch {} };
+  const warm = () => { try { renderer?.compile(scene, cam); } catch {} };
   if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 2000 }); else setTimeout(warm, 600);
   requestFrame();
 }
 const kickModels = () => loadModels().catch((e) => console.warn("models", e));
 let ringVisible = false;
-new IntersectionObserver((es) => {
-  ringVisible = es[0].isIntersecting;
-  if (ringVisible) { kickModels(); requestFrame(); }
-}, { rootMargin: "80px 0px" }).observe(ringStage);
+new IntersectionObserver((es) => { ringVisible = es[0].isIntersecting; }).observe(ringStage);
 
 /* glowing orbit line */
 const lineUniforms = { lo: { value: 0 }, hi: { value: 0 }, time: { value: 0 } };
@@ -790,7 +806,7 @@ const lineMats = [];
     });
     // share the animated uniforms across layers
     mat.uniforms.lo = lineUniforms.lo; mat.uniforms.hi = lineUniforms.hi; mat.uniforms.time = lineUniforms.time;
-    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, MOBILE() ? 320 : 900, radius, MOBILE() ? 6 : 10, false), mat);
+    const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, MOBILE() ? 200 : 900, radius, MOBILE() ? 5 : 10, false), mat);
     tube.renderOrder = 3; tube.frustumCulled = false;
     carousel.add(tube); lineMats.push(mat);
   }
@@ -930,15 +946,18 @@ function renderRing(now) {
   });
   carousel.position.y = -560 * (1 - eout(seg(circleTr, 8.30, 8.66))) - (small ? ringShift : 0); // clear of name/price; ringShift = phone-only drop into the empty band below the CTA
   // stage warmth
-  const dim = new THREE.Color("#D9CEC1"), lit = new THREE.Color("#F2ECE4");
-  ringStage.style.background = "#" + dim.lerp(lit, warm).getHexString();
-  if (renderer) renderer.toneMappingExposure = lerp(.62, 1.0, warm);
-  const cta = document.getElementById("cta");
-  cta.style.setProperty("--fill", warm);
-  cta.style.opacity = ctaLine;
-  cta.style.pointerEvents = ctaLine > .5 ? "auto" : "none";
-  ringStage.querySelectorAll(".bean").forEach((b) => { b.style.opacity = lerp(.55, 1, warm); });
-  lineMats.forEach((m) => { m.uniforms.uOp.value = m === lineMats[0] ? 1 : m === lineMats[1] ? .45 : .16; });
+  const warmKey = Math.round(warm * 40) + "|" + Math.round(ctaLine * 40);
+  if (warmKey !== renderRing.warmKey) {
+    renderRing.warmKey = warmKey;
+    const dim = new THREE.Color("#D9CEC1"), lit = new THREE.Color("#F2ECE4");
+    ringStage.style.background = "#" + dim.lerp(lit, warm).getHexString();
+    if (renderer) renderer.toneMappingExposure = lerp(.62, 1.0, warm);
+    const cta = document.getElementById("cta");
+    cta.style.setProperty("--fill", warm);
+    cta.style.opacity = ctaLine;
+    cta.style.pointerEvents = ctaLine > .5 ? "auto" : "none";
+    if (!small) ringStage.querySelectorAll(".bean").forEach((b) => { b.style.opacity = lerp(.55, 1, warm); });
+  }
   lineUniforms.time.value = now / 1000;
   if (modelsReady && renderer) renderer.render(scene, cam);
   return { navA };
@@ -946,46 +965,60 @@ function renderRing(now) {
 
 /* ================= scroll orchestration ================= */
 let rafPending = false, lastRingRender = 0;
+const filmVh = () => MOBILE() ? 2.2 : 3;      // scroll length of the film scrub
+const diveVh = () => MOBILE() ? .8 : 1;       // scroll length of dive+circle
+const ringActive = () => { const vh = cachedVH || innerHeight; return scrollY > (filmVh() - .15) * vh && scrollY < (filmVh() + diveVh() + (MOBILE() ? 1.35 : 2.05)) * vh; };
 function requestFrame() {
   if (rafPending) return;
   rafPending = true;
   requestAnimationFrame((now) => {
     rafPending = false;
     const busy = landingDir !== 0 || switchAnim;
-    lastRingRender = now;
+    const active = ringActive();
     updateTags(diveQ > 0 ? circleTr : reelTime);
     let navA = 1 - smooth(seg(reelTime, 5.85, 6.15));
-    if (ringVisible || busy || diveQ > 0) navA = renderRing(now).navA;
+    if (active || busy) { lastRingRender = now; navA = renderRing(now).navA; } // every display frame: 120Hz-ready, no caps
     if (diveQ > 0 && diveQ < .995) navA = 0;
     else if (diveQ >= .995) navA = smooth(seg(landingL, .60, .80));
-    if (scrollY > filmSection.offsetHeight + innerHeight * .92) navA = 0; // store below: nav must not cover headings
-    nav.style.opacity = navA;
-    nav.style.pointerEvents = navA > .5 ? "auto" : "none";
-    if (busy || (diveQ >= .995 && ringVisible && !REDUCED)) requestFrame();
+    if (!active && diveQ >= .995) navA = 0; // store below: nav must not cover headings, and no ring render there
+    const navKey = Math.round(navA * 50);
+    if (navKey !== requestFrame.navKey) {
+      requestFrame.navKey = navKey;
+      nav.style.opacity = navA;
+      nav.style.pointerEvents = navA > .5 ? "auto" : "none";
+    }
+    if (busy) requestFrame();
+    else if (diveQ >= .995 && active && !REDUCED && !document.hidden) {
+      requestFrame(); // glowing-line pulse at the display's own refresh (60/90/120Hz)
+    }
   });
 }
 let cachedVH = innerHeight, lastClipR = -999;
 const diveShade = document.getElementById("diveShade");
 function updateScroll() {
   const vh = cachedVH || innerHeight;
-  const sc = Math.max(0, -filmSection.getBoundingClientRect().top);
-  const p = clamp(sc / (3 * vh));
+  const sc = Math.max(0, scrollY);
+  const p = clamp(sc / (filmVh() * vh));
   reelTime = 3.94 + 3.0 * p;
-  diveQ = clamp((sc - 3 * vh) / vh);
+  diveQ = clamp((sc - filmVh() * vh) / (diveVh() * vh));
   circleTr = diveQ < .3 ? 6.94 + 1.36 * diveQ / .3 : 8.30 + .70 * (diveQ - .3) / .7;
   if (introPlaying && sc > 40) { introPlaying = false; introDone = true; } // user scrolled: film follows scroll now
   if (!introPlaying) {
     const ft = p === 0 && !introDone ? introTime : knots(reelTime, REEL_TO_FILM);
     scrubTo(ft);
   }
-  headline.style.opacity = 1 - smooth(seg(reelTime, 4.55, 4.90));
-  outline.style.opacity = smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)));
-  outline.style.transform = `scale(${1 + .07 * seg(reelTime, 4.57, 5.38)})`;
-  scrollHint.style.opacity = sc > 40 ? 0 : 1;
-  const dv = smooth(seg(circleTr, 6.94, 8.30));
-  filmCanvas.style.transform = dv ? `scale(${1 + .22 * dv})` : "";
-  filmCanvas.style.filter = dv && !MOBILE() ? `brightness(${1 - .38 * dv}) saturate(${1 + .25 * dv})` : "";
-  diveShade.style.opacity = MOBILE() ? dv * .34 : 0;
+  const styleKey = Math.round(reelTime * 60) + "|" + Math.round(circleTr * 60) + "|" + (sc > 40);
+  if (styleKey !== updateScroll.styleKey) {
+    updateScroll.styleKey = styleKey;
+    headline.style.opacity = 1 - smooth(seg(reelTime, 4.55, 4.90));
+    outline.style.opacity = smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)));
+    outline.style.transform = `scale(${1 + .07 * seg(reelTime, 4.57, 5.38)})`;
+    scrollHint.style.opacity = sc > 40 ? 0 : 1;
+    const dv = smooth(seg(circleTr, 6.94, 8.30));
+    filmCanvas.style.transform = dv ? `scale(${1 + .22 * dv})` : "";
+    filmCanvas.style.filter = dv && !MOBILE() ? `brightness(${1 - .38 * dv}) saturate(${1 + .25 * dv})` : "";
+    diveShade.style.opacity = MOBILE() ? dv * .34 : 0;
+  }
   // circle reveal centred on centre bag projection (approx: stage centre, bag middle)
   if (REDUCED && diveQ > .5 || diveQ >= .995) {
     if (lastClipR !== -2) { ringStage.style.clipPath = "none"; lastClipR = -2; }
@@ -997,6 +1030,8 @@ function updateScroll() {
       lastClipR = r;
     }
   }
+  filmCanvas.style.display = diveQ >= .995 ? "none" : "";
+  ribCanvas.style.display = reelTime > 6.2 && circleTr < 7.4 ? "" : "none";
   if (diveQ > 0) {
     kickModels();
     lineUniforms.lo.value = 0;
@@ -1010,9 +1045,9 @@ function resize() {
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
-  ribRenderer?.setPixelRatio(DPR(MOBILE() ? 1 : 2));
+  ribRenderer?.setPixelRatio(MOBILE() ? .6 : DPR(2));
   ribRenderer?.setSize(innerWidth, innerHeight, false);
-  renderer?.setPixelRatio(DPR(MOBILE() ? 1 : 2));
+  renderer?.setPixelRatio(MOBILE() ? .75 : DPR(2));
   renderer?.setSize(innerWidth, innerHeight, false);
   layoutRing();
   drawFilm();
@@ -1020,6 +1055,7 @@ function resize() {
 }
 let scrollQueued = false;
 addEventListener("scroll", () => {
+  lastScrollAt = performance.now();
   if (scrollQueued) return;
   scrollQueued = true;
   requestAnimationFrame(() => { scrollQueued = false; updateScroll(); });

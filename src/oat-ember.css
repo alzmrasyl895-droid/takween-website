@@ -113,3 +113,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .best-badge{font-size:13px;margin-top:14px}
   .headline .sub{display:block;font-size:14px;max-width:62vw}
 }
+
+/* --- mobile smoothness: shorter, coordinated swipe travel --- */
+@media (max-width:819px),(orientation:portrait) and (max-width:1024px){
+  .film{height:420svh}
+  .ringwrap{height:220svh;margin-top:-200svh}
+  #filmCanvas,#ringCanvas{will-change:transform}
+  .outline-word{-webkit-text-stroke-width:1px}
+}
