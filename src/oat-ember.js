@@ -314,7 +314,10 @@ function decodeFrame(idx) {
   framePending.add("d" + idx);
   // flipY at decode: UNPACK_FLIP_Y_WEBGL is ignored for ImageBitmap uploads,
   // so without this the film renders upside down (cup inverted).
-  createImageBitmap(frameBlobs.get(idx), { imageOrientation: "flipY" })
+  const bmpOpts = MOBILE()
+    ? { imageOrientation: "flipY", resizeWidth: 1024, resizeHeight: 576, resizeQuality: "high" }
+    : { imageOrientation: "flipY" };
+  createImageBitmap(frameBlobs.get(idx), bmpOpts)
     .catch(() => createImageBitmap(frameBlobs.get(idx))).then((bm) => {
     framePending.delete("d" + idx);
     frameBitmaps.set(idx, bm);
@@ -364,7 +367,7 @@ function startFrameCache() {
 }
 let lastDrawKey = "";
 function sizeFilm() { drawFilm.streamCleared = false;
-  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, 1.5) : DPR(2), w = innerWidth, h = innerHeight;
+  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, 1.25) : DPR(2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
@@ -462,9 +465,9 @@ function scrubTo(ft) {
   filmTime = ft;
   streamAlpha = MOBILE() || diveQ > 0 ? 0 : 1 - smooth(seg(ft, 1.60, 1.85)); // phones: no WebGL readback copy over the nav (the stall)
   const want = Math.round(ft * 25);
-  decodeFrame(want);
-  if (want >= (scrubTo.last ?? 0)) { decodeFrame(want + 3); loadFrame(want + 14); }
-  else decodeFrame(want - 3);
+  if (frameBlobs.has(want)) decodeFrame(want); else loadFrame(want);
+  const ahead = want + (want >= (scrubTo.last ?? 0) ? 3 : -3);
+  if (frameBlobs.has(ahead)) decodeFrame(ahead);
   scrubTo.last = want;
   drawFilm(); // nearest cached frame; never seeks the live video
 }
@@ -870,14 +873,35 @@ function switchBy(steps) {
   };
   requestFrame();
 }
-let dragX = null;
-ringCanvas.addEventListener("pointerdown", (e) => { dragX = e.clientX; });
-ringCanvas.addEventListener("pointerup", (e) => {
+let dragX = null, dragBase = 0, dragMoved = false;
+ringCanvas.addEventListener("pointerdown", (e) => {
+  if (diveQ < .995 || switchAnim) return;
+  dragX = e.clientX; dragBase = offset; dragMoved = false;
+});
+ringCanvas.addEventListener("pointermove", (e) => {
+  if (dragX === null) return;
+  const dx = e.clientX - dragX;
+  if (Math.abs(dx) > 4) dragMoved = true;
+  if (!dragMoved) return;
+  // one cup step per ~55% of screen width, following the finger exactly
+  offset = dragBase + dx / (innerWidth * .55) * (Math.PI / 3);
+  requestFrame();
+});
+const endDrag = (e) => {
   if (dragX === null) return;
   const dx = e.clientX - dragX; dragX = null;
-  if (Math.abs(dx) > 60) switchBy(dx < 0 ? 1 : -1);
-  else if (e.clientX < innerWidth / 3) switchBy(-1);
-  else if (e.clientX > innerWidth * 2 / 3) switchBy(1);
+  if (!dragMoved) {
+    if (e.clientX < innerWidth / 3) switchBy(-1);
+    else if (e.clientX > innerWidth * 2 / 3) switchBy(1);
+    return;
+  }
+  const steps = Math.round((dragBase - offset) / (Math.PI / 3));
+  offset = dragBase;
+  if (steps) switchBy(steps); else requestFrame();
+};
+ringCanvas.addEventListener("pointerup", endDrag);
+ringCanvas.addEventListener("pointercancel", () => {
+  if (dragX !== null) { offset = dragBase; dragX = null; requestFrame(); }
 });
 addEventListener("keydown", (e) => {
   if (diveQ < .995) return;
@@ -992,9 +1016,11 @@ function requestFrame() {
       nav.style.opacity = navA;
       nav.style.pointerEvents = navA > .5 ? "auto" : "none";
     }
-    if (busy) requestFrame();
+    if (busy || dragX !== null) requestFrame();
     else if (diveQ >= .995 && active && !REDUCED && !document.hidden) {
-      requestFrame(); // glowing-line pulse at the display's own refresh (60/90/120Hz)
+      // idle glow pulse at ~30fps: full-rate rendering here only heats
+      // the phone and makes the next swipe stutter
+      setTimeout(requestFrame, 33);
     }
   });
 }
@@ -1046,7 +1072,10 @@ function updateScroll() {
   if (diveQ < .995 && landingL > 0) { landingDir = -1; lastLandingTick = performance.now(); }
   requestFrame();
 }
+let lastW = innerWidth, lastH = innerHeight;
 function resize() {
+  if (MOBILE() && innerWidth === lastW && Math.abs(innerHeight - lastH) < 140) return;
+  lastW = innerWidth; lastH = innerHeight;
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
