@@ -1,5 +1,5 @@
 import "./oat-store.css";
-const U=id=>`https://images.unsplash.com/photo-${id}?w=700&q=80&auto=format&fit=crop`;
+const U=id=>id.startsWith("http")?id:`https://images.unsplash.com/photo-${id}?w=700&q=80&auto=format&fit=crop`;
 const items=[
 ["فلات وايت","حليب مبخر وريستريتو مزدوج",19,"hot","1509042239860-f550ce710b93",1],
 ["كورتادو","إسبريسو متوازن بحليب دافئ",17,"hot","1610889556528-9a770e32642f",1],
@@ -15,7 +15,7 @@ const items=[
 ["محصول سيدامو ٢٥٠غ","خوخ وياسمين",74,"beans","1611854779393-1b2da9d400fe",0],
 ["محصول يرغاتشيف ٢٥٠غ","برغموت وحمضيات",78,"beans","1524350876685-274059332603",0],
 ["كرواسون زبدة","يُخبز كل صباح",14,"bakery","1555507036-ab1f4038808a",1],
-["كيكة التمر","تمر سكري وكراميل",18,"bakery","1551024506-0bccd828d307",0],
+["كيكة التمر","تمر سكري وكراميل",18,"bakery","https://i.pinimg.com/originals/d1/fe/8a/d1fe8afe420244d2360f0e24a1269f12.jpg",0],
 ["تشيز كيك التوت","قوام كريمي وتوت طازج",24,"bakery","1533134242443-d4fd215305ad",0],
 ].map((a,i)=>({id:i,name:a[0],desc:a[1],price:a[2],cat:a[3],img:U(a[4]),best:a[5]}));
 let cat="all",branch="الياسمين",mode="delivery",cart=[],current=null,qty=1,size=0,extras=new Set(),order=null;

@@ -34,7 +34,7 @@ const wrap = (url, w) => `https://images.higgs.ai/?default=1&output=webp&url=${e
 
 /* ================= Splash: drop, spiral stream, bursting ring ================= */
 const splash = document.getElementById("splash");
-setTimeout(() => { splash?.remove(); document.getElementById("motion")?.remove(); }, 1700);
+setTimeout(() => { splash?.remove(); document.documentElement.classList.remove("lock"); }, 2600);
 let entranceStarted = false;
 function startEntrance() {
   if (entranceStarted) return;
@@ -49,14 +49,12 @@ function startEntrance() {
   document.querySelectorAll("#nav > *").forEach((el, i) => anim(el, i * 80));
   document.querySelectorAll(".headline h1 span").forEach((el, i) => anim(el, 220 + i * 120, 18));
   anim(document.querySelector(".spec"), 460, 18);
-  anim(document.querySelector(".sub"), 1500, 18);
-  anim(document.querySelector(".best-badge"), 1750, 14);
-  setTimeout(startFilmIntro, REDUCED ? 0 : 800);
-  setTimeout(() => document.getElementById("motion")?.remove(), 1600);
+  anim(document.querySelector(".sub"), 580, 18);
+  anim(document.querySelector(".best-badge"), 700, 14);
+  startFilmIntro();
+  if ("requestIdleCallback" in window) requestIdleCallback(() => kickModels(), { timeout: 2500 }); else setTimeout(() => kickModels(), 1200);
 }
 function runSplash() {
-  // Normal entry (user asked: no lag, no scroll-lock splash) — cup pour plays immediately.
-  splash.remove(); startEntrance(); return;
   if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
   document.documentElement.classList.add("lock");
   const ctx = splash.getContext("2d");
@@ -336,10 +334,10 @@ function drawFilm(force) {
 still.addEventListener("load", () => drawFilm());
 
 video.addEventListener("timeupdate", () => {
-  if (introPlaying && video.currentTime >= 1.15) {
+  if (introPlaying && video.currentTime >= .84) {
     try { video.pause(); } catch {}
-    if (Math.abs(video.currentTime - 1.15) > .04) { try { video.currentTime = 1.15; } catch {} }
-    filmTime = 1.15; streamAlpha = 0; drawFilm(true);
+    if (Math.abs(video.currentTime - .84) > .04) { try { video.currentTime = .84; } catch {} }
+    filmTime = .84; streamAlpha = 1; drawFilm(true);
   }
 });
 function startFilmIntro() {
@@ -356,25 +354,25 @@ function startFilmIntro() {
   video.addEventListener("loadeddata", tryPlay);
   const step = (now) => {
     introTime = playing && !video.paused
-      ? Math.min(1.15, video.currentTime)
-      : Math.min(1.15, (now - t0) / 1000);
+      ? Math.min(.84, video.currentTime)
+      : Math.min(.84, (now - t0) / 1000);
     if (!playing && videoReady && Math.abs(video.currentTime - introTime) > .08 && !video.seeking) {
       try { video.currentTime = introTime; } catch {}
     }
     filmTime = introTime;
-    streamAlpha = 0;
+    streamAlpha = 1 - smooth(seg(introTime, 1.60, 1.85));
     drawFilm();
-    if (introTime < 1.15 && now - t0 < 5000) requestAnimationFrame(step);
+    if (introTime < .84 && now - t0 < 5000) requestAnimationFrame(step);
     else {
-      try { video.pause(); if (video.currentTime > 1.19) video.currentTime = 1.15; } catch {}
-      introPlaying = false; introDone = true; introTime = 1.15; filmTime = 1.15; drawFilm(true);
+      try { video.pause(); if (video.currentTime > .88) video.currentTime = .84; } catch {}
+      introPlaying = false; introDone = true; introTime = .84; filmTime = .84; drawFilm(true);
       updateScroll();
     }
   };
   requestAnimationFrame(step);
 }
 const REEL_TO_FILM = [[3.94, .84], [4.50, 1.10], [5.30, 2.10], [5.60, 2.55], [5.80, 2.95], [6.05, 3.25], [6.94, 5.16]];
-let reelTime = 3.94, diveQ = 1, circleTr = 9.0;
+let reelTime = 3.94, diveQ = 0, circleTr = 6.94;
 let seekTarget = null, seekTimer = 0, lastSeekAt = 0;
 function scrubTo(ft) {
   filmTime = ft;
@@ -402,8 +400,8 @@ video.addEventListener("seeked", () => {
 
 /* ================= 3D text tags flying out of the vortex ================= */
 const ribCanvas = document.getElementById("ribCanvas");
-const ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "low-power" });
-ribRenderer.outputColorSpace = THREE.SRGBColorSpace;
+let ribRenderer = null;
+try { ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "low-power" }); ribRenderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { console.warn("tags WebGL unavailable", e); }
 const ribScene = new THREE.Scene();
 const ribCam = new THREE.PerspectiveCamera(34, 1, 1, 20000);
 const TAGS = [
@@ -452,10 +450,11 @@ function buildTags() {
     ribBars.push({ ...tag, mesh, tex });
   }
 }
-// tags removed for smoothness
+document.fonts?.load("400 40px Anton").catch(()=>{}).finally(() => { if (!ribBars.length) buildTags(); });
+if (!document.fonts) buildTags();
 const _v = new THREE.Vector3();
 function updateTags(t) {
-  const visible = t > 6.30 && t < 7.30 && ribBars.length;
+  const visible = !!ribRenderer && t > 6.30 && t < 7.30 && ribBars.length;
   ribCanvas.style.opacity = visible
     ? String(smooth(seg(t, 6.30, 6.42)) * (1 - smooth(seg(t, 6.94, 7.25)))) : "0";
   if (!visible) return;
@@ -491,7 +490,7 @@ function updateTags(t) {
   ribRenderer.render(ribScene, ribCam);
 }
 
-/* ================= Section 2: 3D ring carousel of six bags ================= */
+/* ================= Section 2: 3D ring carousel of six coffee cups ================= */
 const PRODUCTS = [
   { name: "سيرادو", notes: "سيرادو · كاكاو / بندق", price: 68, bag: "#4A3427", label: "#C9A27E", ink: "#F2E6D6", labelInk: "#2F2219" },
   { name: "سيدامو", notes: "سيدامو · خوخ / ياسمين", price: 74, bag: "#6B4A35", label: "#A8613A", ink: "#F2E4D2", labelInk: "#F6EADB" },
@@ -502,12 +501,10 @@ const PRODUCTS = [
 ];
 const ringStage = document.getElementById("ringStage");
 const ringCanvas = document.getElementById("ringCanvas");
-const renderer = new THREE.WebGLRenderer({ canvas: ringCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "high-performance" });
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+let renderer = null;
+try { renderer = new THREE.WebGLRenderer({ canvas: ringCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "high-performance" }); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; } catch (e) { console.warn("ring WebGL unavailable", e); }
 const scene = new THREE.Scene();
-const pmrem = new THREE.PMREMGenerator(renderer);
-scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
+if (renderer) { const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; }
 scene.environmentIntensity = .9;
 const key = new THREE.DirectionalLight("#fff3e4", 1.6);
 key.position.set(-300, 600, 700); scene.add(key);
@@ -549,10 +546,11 @@ function layoutRing() {
     pager.style.left = "50%"; pager.style.transform = "translateX(-50%)";
     pager.style.top = (OY + (690 + ringShift) * RU) + "px";
   } else {
-    pager.style.flexDirection = "column";
-    pager.style.transform = "translateY(-50%)";
-    pager.style.left = (38 * RU - 6 + OX) + "px";
-    pager.style.top = (OY + 342 * RU) + "px";
+    // cups are wider than the old bags: a left column would sit on the side
+    // cup, so the pager becomes a centred row under the centre cup
+    pager.style.flexDirection = "row";
+    pager.style.left = "50%"; pager.style.transform = "translateX(-50%)";
+    pager.style.top = (OY + 688 * RU) + "px";
   }
   const cta = document.getElementById("cta");
   if (small) {
@@ -569,7 +567,7 @@ function layoutRing() {
     cta.style.fontSize = 25 * RU + "px";
   }
   const info = document.querySelector(".product-info");
-  info.style.top = (OY + (small ? 14 : 8) * RU) + "px";
+  info.style.top = Math.max(OY + (small ? 14 : 8) * RU, small ? 118 : 150 * Math.min(w / 1440, 1.25) + 6) + "px";
   info.querySelector("h2").style.fontSize = Math.max(26, (small ? 62 : 54) * RU) + "px";
   info.querySelector("#prodNotes").style.fontSize = Math.max(13, 24 * RU) + "px";
   info.querySelector("#prodPrice").style.fontSize = Math.max(14, 26 * RU) + "px";
@@ -633,7 +631,7 @@ let modelsStarted = false;
 async function loadModels() {
   if (modelsStarted) return;
   modelsStarted = true;
-  const { BAG_GLB_B64, CUP_GLB_B64 } = await import("./oat-models.js");
+  const { CUP_GLB_B64 } = await import("./oat-models.js");
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const decode = (b64) => {
@@ -641,10 +639,7 @@ async function loadModels() {
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return bytes.buffer;
   };
-  const [bagGltf, cupGltf] = await Promise.all([
-    loader.parseAsync(decode(BAG_GLB_B64), ""),
-    loader.parseAsync(decode(CUP_GLB_B64), ""),
-  ]);
+  const cupGltf = await loader.parseAsync(decode(CUP_GLB_B64), "");
   const prep = (obj, targetH) => {
     const box = new THREE.Box3().setFromObject(obj);
     const size = box.getSize(new THREE.Vector3());
@@ -655,20 +650,25 @@ async function loadModels() {
     return { wrapG, w: size.x * s, h: targetH, d: size.z * s };
   };
   for (const p of PRODUCTS) {
-    const { wrapG, w, h, d } = prep(bagGltf.scene.clone(true), 470);
+    // The hero of the carousel is now a coffee cup (same ring, glowing orbit
+    // line and switching as before). The cup model is wider than the old bag,
+    // so it stands a little shorter to stay clear of the price line above and
+    // the pager/CTA below on phones.
+    const { wrapG, w, h, d } = prep(cupGltf.scene.clone(true), 360);
     const mats = [];
     let mainMesh = null;
     wrapG.traverse((o) => {
       if (o.isMesh) {
         o.material = o.material.clone();
+        // each product gets its own cup colour, like the bags had
         o.material.color = new THREE.Color(p.bag).multiplyScalar(1.12);
-        o.material.roughness = .78;
+        o.material.roughness = .45;
         o.material.transparent = true;
         mats.push(o.material);
         if (!mainMesh) mainMesh = o;
       }
     });
-    // label decal on the front face
+    // product label decal on the front of the cup
     try {
       wrapG.updateMatrixWorld(true);
       const decalMat = new THREE.MeshStandardMaterial({
@@ -676,29 +676,17 @@ async function loadModels() {
         polygonOffsetFactor: -4, roughness: .8,
       });
       const decal = new THREE.Mesh(
-        new DecalGeometry(mainMesh, new THREE.Vector3(0, h * .55, d / 2),
-          new THREE.Euler(0, 0, 0), new THREE.Vector3(w * .78, h * .52, d * 1.4)),
+        new DecalGeometry(mainMesh, new THREE.Vector3(0, h * .47, d * .30),
+          new THREE.Euler(0, 0, 0), new THREE.Vector3(w * .36, h * .48, d * .9)),
         decalMat);
       wrapG.add(decal); mats.push(decalMat);
     } catch (e) { console.warn("decal", e); }
-    const mkCup = (x, z, s, ry) => {
-      const cup = prep(cupGltf.scene.clone(true), 118 * s);
-      const cm = [];
-      cup.wrapG.traverse((o) => {
-        if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; cm.push(o.material); }
-      });
-      cup.wrapG.position.set(x, 0, z); cup.wrapG.rotation.y = ry;
-      wrapG.add(cup.wrapG);
-      return cm;
-    };
-    const cupsL = [...mkCup(-300, 330, 1.0, .3), ...mkCup(-140, 270, 1.04, -.15)];
-    const cupsR = [...mkCup(300, 250, 1.06, -.5)];
     carousel.add(wrapG);
-    items.push({ group: wrapG, mats, cupsL, cupsR });
+    items.push({ group: wrapG, mats, cupsL: [], cupsR: [] });
   }
   modelsReady = true;
   // warm up shaders/textures during idle so the dive never stalls on first render
-  const warm = () => { try { renderer.compile(scene, cam); renderer.render(scene, cam); } catch {} };
+  const warm = () => { try { renderer?.compile(scene, cam); renderer?.render(scene, cam); } catch {} };
   if ("requestIdleCallback" in window) requestIdleCallback(warm, { timeout: 2000 }); else setTimeout(warm, 600);
   requestFrame();
 }
@@ -754,7 +742,7 @@ const lineMats = [];
 
 /* carousel state */
 let active = 2, offset = -active * Math.PI / 3; // radians; item k at theta=k*60+offset
-let landingL = 1.53, landingDir = 0, lastLandingTick = 0;
+let landingL = 0, landingDir = 0, lastLandingTick = 0;
 let switchAnim = null, queuedSteps = 0;
 const pager = document.getElementById("pager");
 PRODUCTS.forEach((p, i) => {
@@ -865,14 +853,15 @@ function renderRing(now) {
   const landOffset = -Math.PI / 3 * (1 - spin);
   items.forEach((item, k) => {
     const theta = k * Math.PI / 3 + offset + landOffset;
-    item.group.position.set(rx * Math.sin(theta), BASE_Y, rz * (Math.cos(theta) - 1));
+    item.group.position.set(rx * Math.sin(theta), BASE_Y + (small ? 45 : 5), rz * (Math.cos(theta) - 1)); // cups are shorter than the old bags: lift into the frame (less on desktop, clear of the price line)
+    item.group.scale.setScalar(small ? 1 : .9);
     let yaw = -theta * .22;
     if (Math.abs(Math.sin(theta)) < .9) yaw += Math.sin(Math.PI * spin) * Math.PI / 2 * Math.sign(Math.sin(theta) || 1) * (L < .6 ? 1 : 0);
     if (switchAnim && k === active) {
       const kk = clamp((now - switchAnim.start) / switchAnim.dur);
       yaw += Math.sin(Math.PI * kk) * Math.PI;
     }
-    item.group.rotation.y = yaw;
+    item.group.rotation.y = yaw - .42; // turn so the cup handle shows beside the label
     const vis = smooth((Math.cos(theta) + .35) / .55);
     item.mats.forEach((m) => { m.opacity = vis; });
     const centre = 1 - smooth((Math.abs(theta) - .35) / .5);
@@ -883,11 +872,11 @@ function renderRing(now) {
     item.cupsR.forEach((m) => { m.opacity = vis * rightSide; });
     item.group.visible = vis > .01;
   });
-  carousel.position.y = -560 * (1 - eout(seg(circleTr, 8.30, 8.66))) - 30 - (small ? ringShift : 0); // clear of name/price; ringShift = phone-only drop into the empty band below the CTA
+  carousel.position.y = -560 * (1 - eout(seg(circleTr, 8.30, 8.66))) - (small ? ringShift : 0); // clear of name/price; ringShift = phone-only drop into the empty band below the CTA
   // stage warmth
   const dim = new THREE.Color("#D9CEC1"), lit = new THREE.Color("#F2ECE4");
   ringStage.style.background = "#" + dim.lerp(lit, warm).getHexString();
-  renderer.toneMappingExposure = lerp(.62, 1.0, warm);
+  if (renderer) renderer.toneMappingExposure = lerp(.62, 1.0, warm);
   const cta = document.getElementById("cta");
   cta.style.setProperty("--fill", warm);
   cta.style.opacity = ctaLine;
@@ -895,7 +884,7 @@ function renderRing(now) {
   ringStage.querySelectorAll(".bean").forEach((b) => { b.style.opacity = lerp(.55, 1, warm); });
   lineMats.forEach((m) => { m.uniforms.uOp.value = m === lineMats[0] ? 1 : m === lineMats[1] ? .45 : .16; });
   lineUniforms.time.value = now / 1000;
-  if (modelsReady) renderer.render(scene, cam);
+  if (modelsReady && renderer) renderer.render(scene, cam);
   return { navA };
 }
 
@@ -908,29 +897,66 @@ function requestFrame() {
     rafPending = false;
     const busy = landingDir !== 0 || switchAnim;
     lastRingRender = now;
-    if (ringVisible || busy) renderRing(now);
-    nav.style.opacity = 1;
-    if (busy) requestFrame();
+    updateTags(diveQ > 0 ? circleTr : reelTime);
+    let navA = 1 - smooth(seg(reelTime, 5.85, 6.15));
+    if (ringVisible || busy || diveQ > 0) navA = renderRing(now).navA;
+    if (diveQ > 0 && diveQ < .995) navA = 0;
+    else if (diveQ >= .995) navA = smooth(seg(landingL, .60, .80));
+    if (scrollY > filmSection.offsetHeight + innerHeight * .92) navA = 0; // store below: nav must not cover headings
+    nav.style.opacity = navA;
+    nav.style.pointerEvents = navA > .5 ? "auto" : "none";
+    if (busy || (diveQ >= .995 && ringVisible && !REDUCED)) requestFrame();
   });
 }
 let cachedVH = innerHeight, lastClipR = -1;
 const diveShade = document.getElementById("diveShade");
 function updateScroll() {
-  // Normal scrolling: the page moves like any page. No film scrubbing,
-  // no sticky dive, no circle clip — that was the lag the user felt.
-  scrollHint.style.opacity = scrollY > 40 ? 0 : 1;
-  headline.style.opacity = 1;
-  outline.style.opacity = .30;
-  if (scrollY > innerHeight * .6) kickModels();
+  const vh = cachedVH || innerHeight;
+  const sc = Math.max(0, -filmSection.getBoundingClientRect().top);
+  const p = clamp(sc / (3 * vh));
+  reelTime = 3.94 + 3.0 * p;
+  diveQ = clamp((sc - 3 * vh) / vh);
+  circleTr = diveQ < .3 ? 6.94 + 1.36 * diveQ / .3 : 8.30 + .70 * (diveQ - .3) / .7;
+  if (!introPlaying) {
+    const ft = p === 0 && !introDone ? introTime : knots(reelTime, REEL_TO_FILM);
+    scrubTo(ft);
+  }
+  headline.style.opacity = 1 - smooth(seg(reelTime, 4.55, 4.90));
+  outline.style.opacity = smooth(seg(reelTime, 4.57, 4.90)) * (1 - smooth(seg(reelTime, 5.80, 6.00)));
+  outline.style.transform = `scale(${1 + .07 * seg(reelTime, 4.57, 5.38)})`;
+  scrollHint.style.opacity = sc > 40 ? 0 : 1;
+  const dv = smooth(seg(circleTr, 6.94, 8.30));
+  filmCanvas.style.transform = dv ? `scale(${1 + .22 * dv})` : "";
+  filmCanvas.style.filter = dv && !MOBILE() ? `brightness(${1 - .38 * dv}) saturate(${1 + .25 * dv})` : "";
+  diveShade.style.opacity = MOBILE() ? dv * .34 : 0;
+  // circle reveal centred on centre bag projection (approx: stage centre, bag middle)
+  if (REDUCED && diveQ > .5 || diveQ >= .995) {
+    if (lastClipR !== -2) { ringStage.style.clipPath = "none"; lastClipR = -2; }
+  } else {
+    const full = Math.hypot(innerWidth, innerHeight) / 2 + 40;
+    const r = Math.max(0, knots(circleTr, [[8.30,0],[8.38,.09*innerWidth],[8.50,.12*innerWidth],[8.62,.20*innerWidth],[8.74,.32*innerWidth],[8.86,.45*innerWidth],[9.00,full]]));
+    if (Math.abs(r - lastClipR) > 1) {
+      ringStage.style.clipPath = `circle(${r}px at 50% 54%)`;
+      lastClipR = r;
+    }
+  }
+  if (diveQ > 0) {
+    kickModels();
+    lineUniforms.lo.value = 0;
+    if (!switchAnim) lineUniforms.hi.value = diveQ >= .995 ? lerp(.3, 1, eio(seg(landingL, 0, .55))) : .3 * smooth(seg(circleTr, 8.70, 9.0));
+  }
+  if (diveQ >= .995 && landingDir === 0 && landingL < 1.53) { landingDir = 1; lastLandingTick = performance.now(); }
+  if (diveQ < .995 && landingL > 0) { landingDir = -1; lastLandingTick = performance.now(); }
+  requestFrame();
 }
 function resize() {
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -1;
   sizeFilm();
-  ribRenderer.setPixelRatio(DPR(MOBILE() ? 1 : 2));
-  ribRenderer.setSize(innerWidth, innerHeight, false);
-  renderer.setPixelRatio(DPR(MOBILE() ? 1 : 2));
-  renderer.setSize(innerWidth, innerHeight, false);
+  ribRenderer?.setPixelRatio(DPR(MOBILE() ? 1 : 2));
+  ribRenderer?.setSize(innerWidth, innerHeight, false);
+  renderer?.setPixelRatio(DPR(MOBILE() ? 1 : 2));
+  renderer?.setSize(innerWidth, innerHeight, false);
   layoutRing();
   drawFilm();
   updateScroll();
@@ -942,8 +968,8 @@ addEventListener("scroll", () => {
   requestAnimationFrame(() => { scrollQueued = false; updateScroll(); });
 }, { passive: true });
 addEventListener("resize", resize);
-window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},get videoTime(){return video.currentTime},get videoReady(){return videoReady},get videoPaused(){return video.paused},scene,cam,carousel};
-refreshProductUI(1);
+window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},get videoTime(){return video.currentTime},get videoReady(){return videoReady},get videoPaused(){return video.paused},scene,cam,carousel,get gl(){return gl},get renderer(){return renderer},get ribRenderer(){return ribRenderer},drawFilm,renderRing};
+refreshProductUI(0);
 resize();
 runSplash();
-if (REDUCED) { introTime = 1.15; filmTime = 1.15; }
+if (REDUCED) { introTime = .84; filmTime = .84; landingL = 1.53; }
