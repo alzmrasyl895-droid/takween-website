@@ -58,7 +58,7 @@ function runSplash() {
   if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
   document.documentElement.classList.add("lock");
   const ctx = splash.getContext("2d");
-  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, MOBILE() ? 640 : 1280);
+  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, MOBILE() ? 960 : 1600);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const tailDrops = Array.from({ length: 12 }, () => ({ u: rnd() * 1.4, v: .3 + rnd() * .7, s: .05 + rnd() * .08, j: rnd() - .5 }));
@@ -233,7 +233,7 @@ const scrollHint = document.querySelector(".scroll-hint");
 const video = document.createElement("video");
 video.muted = true; video.playsInline = true; video.preload = "none"; // frames are pre-extracted; video is only a fallback
 // no src: pre-extracted frames are the film; fetching video only competes with them
-const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 960 : 1920);
+const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 1440 : 1920);
 let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
 video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
 
@@ -244,6 +244,7 @@ if (gl) {
   const fs = `precision mediump float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
     void main(){
       vec2 uv = focus + (v - .5) * cover;
+      if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) { gl_FragColor = vec4(0.); return; }
       vec3 c = texture2D(tex, uv).rgb;
       float m = max(c.r, c.b);
       float a = 1. - smoothstep(.06, .32, c.g - m);
@@ -363,7 +364,7 @@ function startFrameCache() {
 }
 let lastDrawKey = "";
 function sizeFilm() { drawFilm.streamCleared = false;
-  const dpr = MOBILE() ? .65 : DPR(2), w = innerWidth, h = innerHeight;
+  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, 1.5) : DPR(2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
@@ -389,15 +390,16 @@ function drawFilm(force) {
   if (canvasAspect < videoAspect) coverX = canvasAspect / videoAspect;
   else coverY = videoAspect / canvasAspect;
   const portrait = innerWidth < innerHeight * .9;
-  const fx = portrait ? lerp(.345, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5;
-  const fy = .5;
+  const fx = portrait ? lerp(.365, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5;
+  const fy = portrait ? .47 : .5;
+  if (portrait) { coverX *= 1.6; coverY *= 1.6; } // phone fit: whole cup on screen, not a tight crop
   vortexShift = portrait ? (fx - .5) / Math.max(coverX, .001) * coverX : 0;
   gl.uniform2f(uCover, coverX, coverY);
   gl.uniform2f(uFocus, fx, fy);
   // upload a downscaled copy on mobile: far cheaper than the 1080p frame
   let upload = src;
   if (MOBILE() && !(src instanceof ImageBitmap)) {
-    const tw = 854, th = 480;
+    const tw = 1280, th = 720;
     if (texCanvas.width !== tw) { texCanvas.width = tw; texCanvas.height = th; }
     try { texCanvas.getContext("2d").drawImage(src, 0, 0, tw, th); upload = texCanvas; } catch {}
   }
@@ -671,7 +673,7 @@ function layoutRing() {
 
 function labelTexture(p) {
   const c = document.createElement("canvas"); c.width = 512; c.height = 600;
-  const x = c.getContext("2d"); if (MOBILE()) { c.width = 384; c.height = 450; x.scale(.75, .75); }
+  const x = c.getContext("2d");
   x.textAlign = "center";
   // elegant cream badge so the product on each cup reads clearly
   x.fillStyle = "rgba(247,240,228,.96)";
@@ -1048,9 +1050,9 @@ function resize() {
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
-  ribRenderer?.setPixelRatio(MOBILE() ? .6 : DPR(2));
+  ribRenderer?.setPixelRatio(MOBILE() ? 1 : DPR(2));
   ribRenderer?.setSize(innerWidth, innerHeight, false);
-  renderer?.setPixelRatio(MOBILE() ? .75 : DPR(2));
+  renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, 1.25) : DPR(2));
   renderer?.setSize(innerWidth, innerHeight, false);
   layoutRing();
   drawFilm();

@@ -87,13 +87,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .logo{left:auto;inset-inline-start:calc(34*var(--n));transform:none;text-align:right;top:calc(16*var(--n))}
   .logo-ar{font-size:max(20px,calc(32*var(--n)))}
   .logo-en{font-size:max(10px,calc(14*var(--n)))}
-  .links{top:calc(96*var(--n));gap:calc(20*var(--n));font-size:max(12.5px,calc(18*var(--n)))}
+  .links{top:calc(96*var(--n));gap:14px;font-size:12px;width:100%;justify-content:center;padding-inline:10px}
   .tools{inset-inline-end:calc(24*var(--n));gap:calc(14*var(--n));top:calc(20*var(--n))}
   .icon-btn{width:40px;height:40px}
   .icon-btn svg{width:max(20px,calc(26*var(--n)));height:max(20px,calc(26*var(--n)))}
   .signin{font-size:max(12.5px,calc(18*var(--n)));height:max(34px,calc(41*var(--n)));padding:0 16px}
-  .headline{left:auto;right:6%;top:max(112px,13svh);max-width:88vw}
-  .headline h1{font-size:calc(112*var(--u));line-height:1.08}
+  .headline{left:auto;right:4%;top:max(112px,13svh);max-width:68vw}
+  .headline h1{font-size:calc(104*var(--u));line-height:1.08}
   .spec{font-size:max(12px,calc(34*var(--u)));text-align:right}
   .sub{display:none}
   .outline-word{left:4%;top:23%;font-size:calc(250*var(--u))}
@@ -111,7 +111,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (max-width:819px),(orientation:portrait) and (max-width:1024px){
   .bean{display:none}
   .best-badge{font-size:13px;margin-top:14px}
-  .headline .sub{display:block;font-size:14px;max-width:62vw}
+  .headline .sub{display:block;font-size:13.5px;max-width:54vw}
 }
 
 /* --- mobile smoothness: shorter, coordinated swipe travel --- */

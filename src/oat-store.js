@@ -1,5 +1,5 @@
 import "./oat-store.css";
-const U=id=>id.startsWith("http")?id:`https://images.unsplash.com/photo-${id}?w=440&q=70&auto=format&fit=crop`;
+const U=id=>id.startsWith("http")?id:`https://images.unsplash.com/photo-${id}?w=720&q=80&auto=format&fit=crop`;
 const items=[
 ["فلات وايت","حليب مبخر وريستريتو مزدوج",19,"hot","1509042239860-f550ce710b93",1],
 ["كورتادو","إسبريسو متوازن بحليب دافئ",17,"hot","1610889556528-9a770e32642f",1],
@@ -25,7 +25,7 @@ $("#cats").innerHTML=cats.map(c=>`<button data-cat="${c[0]}" class="${c[0]=='all
 function render(){
  const q=$("#search").value.trim();
  const list=items.filter(x=>(cat=="all"||cat=="best"&&x.best||x.cat==cat)&&(x.name+x.desc).includes(q));
- $("#grid").innerHTML=list.length?list.map(x=>`<article class="card"><img loading="lazy" decoding="async" width="440" height="330" src="${x.img}" alt="${x.name}" onerror="this.src='${U('1514432324607-a09d9b4aefdd')}'"><div class="card-body">${x.best?'<span class="badge">★ الأكثر طلبًا</span>':''}<h3>${x.name}</h3><p>${x.desc}</p><div class="price-row"><span class="price">${money(x.price)}</span><button class="add" data-add="${x.id}">خصّص وأضف</button></div></div></article>`).join(""):'<div class="empty">ما لقينا شي بهذا الاسم</div>';
+ $("#grid").innerHTML=list.length?list.map(x=>`<article class="card"><img loading="lazy" decoding="async" width="720" height="540" src="${x.img}" alt="${x.name}" onerror="this.src='${U('1514432324607-a09d9b4aefdd')}'"><div class="card-body">${x.best?'<span class="badge">★ الأكثر طلبًا</span>':''}<h3>${x.name}</h3><p>${x.desc}</p><div class="price-row"><span class="price">${money(x.price)}</span><button class="add" data-add="${x.id}">خصّص وأضف</button></div></div></article>`).join(""):'<div class="empty">ما لقينا شي بهذا الاسم</div>';
 }
 $("#cats").onclick=e=>{const b=e.target.closest("[data-cat]");if(!b)return;cat=b.dataset.cat;document.querySelectorAll("#cats button").forEach(x=>x.classList.toggle("on",x==b));render()};
 $("#search").oninput=render;
