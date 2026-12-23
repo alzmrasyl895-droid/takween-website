@@ -12,6 +12,12 @@ for (const name of readdirSync("assets-src/videos")) {
   writeFileSync(`public/videos/${name.slice(0, -4)}`, data);
 }
 
+// Desktop entrance film ships in three base64 parts (push size limit).
+{
+  const parts = [1, 2, 3].map((i) => readFileSync(`assets-src/videos/oat-intro.mp4.${i}.b64`, "utf8").trim());
+  writeFileSync("public/videos/oat-intro.mp4", Buffer.from(parts.join(""), "base64"));
+}
+
 mkdirSync("public", { recursive: true });
 for (const name of readdirSync("assets-src/images")) {
   if (!name.endsWith(".b64")) continue;
