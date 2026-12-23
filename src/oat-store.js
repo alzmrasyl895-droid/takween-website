@@ -46,7 +46,7 @@ function drawOpts(){
 $("#opts").onclick=e=>{const s=e.target.closest("[data-size]"),x=e.target.closest("[data-extra]");if(s)size=+s.dataset.size;if(x){const i=+x.dataset.extra;extras.has(i)?extras.delete(i):extras.add(i)}drawOpts()};
 $("#minus").onclick=()=>{qty=Math.max(1,qty-1);drawOpts()};$("#plus").onclick=()=>{qty++;drawOpts()};
 $("#addBtn").onclick=()=>{cart.push({name:current.name,qty,total:+$("#addBtn").dataset.total,note:[size?"كبير":"عادي",...[...extras].map(i=>["جرعة إسبريسو إضافية","حليب شوفان","كراميل"][i])].join("، ")});closeSheets();drawCart()};
-function totals(){const sub=cart.reduce((a,x)=>a+x.total,0),fee=mode=="delivery"&&sub<60?12:0;return{sub,fee,total:sub+fee}}
+function totals(){const sub=cart.reduce((a,x)=>a+x.total,0),fee=mode=="delivery"&&sub>0&&sub<60?12:0;return{sub,fee,total:sub+fee}}
 function drawCart(){
  const t=totals(),n=cart.reduce((a,x)=>a+x.qty,0);
  $("#cartBar").classList.toggle("show",n>0);$("#cartInfo").textContent=`${n} منتج · ${money(t.total)}`;

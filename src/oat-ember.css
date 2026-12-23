@@ -134,3 +134,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   #filmCanvas,#ringCanvas{will-change:auto}
   .best-badge{box-shadow:0 8px 18px rgba(139,94,60,.22)}
 }
+
+/* ===== 2026-12-23 phone composition pass ===== */
+@media (max-width:819px),(orientation:portrait) and (max-width:1024px){
+  .outline-word{left:3%;font-size:calc(172*var(--u));letter-spacing:0;max-width:94vw}
+  .logo-ar{font-size:19px}
+  .logo-en{font-size:9.5px}
+  .signin{padding:0 13px;font-size:12px;height:33px}
+  .icon-btn{width:34px;height:34px}
+  .tools{gap:8px;inset-inline-end:14px}
+  .logo{inset-inline-start:14px}
+  .links{font-size:11px;padding-inline:14px;top:88px}
+  .headline{top:max(126px,15svh);max-width:62vw}
+  .headline h1{font-size:calc(96*var(--u))}
+}
+
+@media (max-width:819px){.outline-word{-webkit-text-stroke-color:rgba(90,55,30,.85)}}

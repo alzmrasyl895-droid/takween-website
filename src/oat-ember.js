@@ -252,23 +252,44 @@ if (gl) {
       float glow = 1. - smoothstep(0., .75, distance(v, vec2(.5, .46)));
       return bg + glow * vec3(.045, .030, .012);
     }
+    vec3 keyed(vec3 c, out float a){
+      float m = max(c.r, c.b);
+      a = 1. - smoothstep(.06, .32, c.g - m);
+      c.g = min(c.g, min(m * .96, (c.r + c.b) * .5 + .05));
+      return c;
+    }
     void main(){
       vec2 uv = focus + (v - .5) * cover;
+      // Portrait composition: the film sits wider (clearer, cup complete) and
+      // the rest of the screen is filled by a soft extension of the frame's
+      // own edge colours blended into the linen backdrop — full screen with
+      // no hard letterbox and no brutal upscale of a narrow slice.
+      vec2 cuv = clamp(uv, vec2(.002), vec2(.998));
+      vec2 bt = vec2(texel.x * 42., texel.y * 3.);
+      vec3 ext = (texture2D(tex, cuv).rgb
+        + texture2D(tex, clamp(cuv + vec2(bt.x, 0.), vec2(.002), vec2(.998))).rgb
+        + texture2D(tex, clamp(cuv - vec2(bt.x, 0.), vec2(.002), vec2(.998))).rgb
+        + texture2D(tex, clamp(cuv + vec2(0., bt.y), vec2(.002), vec2(.998))).rgb
+        + texture2D(tex, clamp(cuv - vec2(0., bt.y), vec2(.002), vec2(.998))).rgb) * .2;
+      float extA; ext = keyed(ext, extA);
+      vec3 bg = mix(backdrop(), ext, extA * mix(.30, .05, v.y)); // no stream ghost through the header
       if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) {
-        gl_FragColor = fill > .5 ? vec4(backdrop(), 1.) : vec4(0.); return;
+        gl_FragColor = fill > .5 ? vec4(bg, 1.) : vec4(0.); return;
       }
       vec3 c = texture2D(tex, uv).rgb;
-      vec2 t = texel * 1.6;
+      vec2 t = texel * 1.15;
       vec3 blur = (texture2D(tex, uv + vec2(t.x, 0.)).rgb + texture2D(tex, uv - vec2(t.x, 0.)).rgb
         + texture2D(tex, uv + vec2(0., t.y)).rgb + texture2D(tex, uv - vec2(0., t.y)).rgb) * .25;
-      c = clamp(c + (c - blur) * .55, 0., 1.); // unsharp: portrait crop upscales, keep it crisp
-      float m = max(c.r, c.b);
-      float a = 1. - smoothstep(.06, .32, c.g - m);
-      c.g = min(c.g, min(m * .96, (c.r + c.b) * .5 + .05));
-      if (fill > .5) gl_FragColor = vec4(mix(backdrop(), c, a), 1.);
+      c = clamp(c + (c - blur) * .30, 0., 1.); // gentle unsharp, no pixel halos
+      float a; c = keyed(c, a);
+      // feather the film band into the extension so no seam shows
+      float edge = smoothstep(0., .055, uv.y) * smoothstep(1., .945, uv.y)
+                 * smoothstep(0., .03, uv.x) * smoothstep(1., .97, uv.x);
+      a *= mix(.15, 1., edge);
+      if (fill > .5) gl_FragColor = vec4(mix(bg, c, a), 1.);
       else gl_FragColor = vec4(c * a, a);
     }`;
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.warn("film shader", gl.getShaderInfoLog(s)); return s; };
   glProg = gl.createProgram();
   gl.attachShader(glProg, sh(gl.VERTEX_SHADER, vs));
   gl.attachShader(glProg, sh(gl.FRAGMENT_SHADER, fs));
@@ -410,10 +431,15 @@ function drawFilm(force) {
   if (canvasAspect < videoAspect) coverX = canvasAspect / videoAspect;
   else coverY = videoAspect / canvasAspect;
   const portrait = innerWidth < innerHeight * .9;
-  const fx = portrait ? lerp(.34, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5;
-  const fy = portrait ? .47 : .5;
-  // portrait: true full-bleed cover, no letterbox zoom-out; the shader
-  // backdrop fills the keyed green so the film owns the whole screen
+  const fx = portrait ? lerp(.445, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5; // stream left of the headline
+  const fy = portrait ? lerp(.49, .42, smooth(seg(filmTime, 2.6, 4.2))) : .5;
+  if (portrait) {
+    // Wider slice = far clearer on a phone and the whole cup stays in frame;
+    // the shader extension fills the rest of the screen from the frame
+    // itself. Tighten gradually through the dive for the full-screen feel.
+    const zoom = knots(filmTime, [[0, 1.46], [.84, 1.42], [1.6, 1.34], [2.4, 1.24], [3.2, 1.17], [5.16, 1.12]]);
+    coverX *= zoom; coverY *= zoom;
+  }
   vortexShift = portrait ? (fx - .5) / Math.max(coverX, .001) * coverX : 0;
   gl.uniform2f(uCover, coverX, coverY);
   gl.uniform2f(uFocus, fx, fy);
@@ -495,7 +521,7 @@ function scrubTo(ft) {
 /* ================= 3D text tags flying out of the vortex ================= */
 const ribCanvas = document.getElementById("ribCanvas");
 let ribRenderer = null;
-try { ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "low-power" }); ribRenderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { console.warn("tags WebGL unavailable", e); }
+try { ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: true, powerPreference: "low-power" }); ribRenderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { console.warn("tags WebGL unavailable", e); }
 const ribScene = new THREE.Scene();
 const ribCam = new THREE.PerspectiveCamera(34, 1, 1, 20000);
 const TAGS = [
@@ -511,7 +537,7 @@ const ribBars = [];
 function buildTags() {
   for (const tag of TAGS) {
     const len = Math.hypot(tag.rn - tag.rf, tag.dn);
-    const W = MOBILE() ? 1024 : 2048, H = Math.max(24, Math.round(W * tag.w / len));
+    const W = 2048, H = Math.max(24, Math.round(W * tag.w / len));
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
     const g = x.createLinearGradient(0, 0, W, 0);
@@ -530,7 +556,7 @@ function buildTags() {
       x.fillText(tag.text, 0, 0); x.restore();
     }
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MOBILE() ? 2 : 8;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
@@ -557,19 +583,21 @@ function updateTags(t) {
   ribCam.aspect = w / h;
   ribCam.setViewOffset(w, h, -vortexShift * w, 0, w, h);
   ribCam.updateProjectionMatrix();
-  const SQ = portrait ? .62 : 1;
-  const Z = t < 6.62 ? lerp(2600, 1150, eout(seg(t, 6.32, 6.62)))
+  const SQ = portrait ? .40 : 1;
+  const YS = portrait ? .66 : 1;
+  let Z = t < 6.62 ? lerp(2600, 1150, eout(seg(t, 6.32, 6.62)))
     : t < 6.94 ? lerp(1150, 700, seg(t, 6.62, 6.94))
     : lerp(700, 380, seg(t, 6.94, 7.30));
+  if (portrait) Z *= 1.22; // tags stay inside the phone screen, readable
   const spin = (t - 6.6) * .35;
   const proj = (p) => _v.copy(p).project(ribCam).clone();
   for (const bar of ribBars) {
     const alpha = bar.a * Math.PI / 180 + spin;
-    const A = new THREE.Vector3(Math.cos(alpha) * SQ * bar.rf, Math.sin(alpha) * bar.rf, -Z);
-    const B = new THREE.Vector3(Math.cos(alpha) * SQ * bar.rn, Math.sin(alpha) * bar.rn, -(Z + bar.dn));
+    const A = new THREE.Vector3(Math.cos(alpha) * SQ * bar.rf, Math.sin(alpha) * YS * bar.rf, -Z);
+    const B = new THREE.Vector3(Math.cos(alpha) * SQ * bar.rn, Math.sin(alpha) * YS * bar.rn, -(Z + bar.dn));
     const D = B.clone().sub(A).normalize();
     const N = A.clone().add(B).multiplyScalar(-.5).normalize();
-    const Wv = new THREE.Vector3().crossVectors(D, N).normalize().multiplyScalar(bar.w / 2);
+    const Wv = new THREE.Vector3().crossVectors(D, N).normalize().multiplyScalar(bar.w / 2 * (portrait ? .74 : 1));
     const pos = bar.mesh.geometry.attributes.position;
     const verts = [A.clone().add(Wv), A.clone().sub(Wv), B.clone().add(Wv), B.clone().sub(Wv)];
     verts.forEach((p, i) => pos.setXYZ(i, p.x, p.y, p.z));
@@ -618,7 +646,7 @@ function layoutRing() {
     // that band (design units, 1 unit = RU px), capped so the CTA always
     // stays clear of the footer line on short screens.
     const ctaH = Math.max(48, 70 * RU);
-    ringShift = Math.max(0, Math.min(100, (h - 44 - ctaH - OY) / RU - 745));
+    ringShift = Math.max(0, Math.min(150, (h - 44 - ctaH - OY) / RU - 745));
   } else {
     ringShift = 0;
     RU = Math.min(w / 1440, h / 728);
@@ -715,13 +743,13 @@ function labelTexture(p) {
   x.beginPath(); x.moveTo(0, -42); x.bezierCurveTo(-18, -14, 18, 14, 0, 42); x.stroke(); x.restore();
   x.fillStyle = "#2F2219";
   x.font = "800 84px Alexandria, sans-serif";
-  x.fillText(p.name, 256, 410);
+  x.fillText(p.name, 256, 398);
   x.fillStyle = p.label;
   x.font = "700 40px Alexandria, sans-serif";
-  x.fillText(p.notes.split("· ")[1] || "", 256, 466);
+  x.fillText(p.notes.split("· ")[1] || "", 256, 452);
   x.fillStyle = "#2F2219";
   x.font = "800 38px Alexandria, sans-serif";
-  x.fillText(`${p.price} ر.س · ٢٥٠غ`, 256, 516);
+  x.fillText(`${p.price} ر.س · ٢٥٠غ`, 256, 498);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MOBILE() ? 2 : 8;
   return tex;
@@ -970,12 +998,12 @@ function renderRing(now) {
   refreshProductUI(clamp(labelFade));
 
   const small = SMALL();
-  const rx = small ? 520 : 720, rz = 1190;
+  const rx = small ? 465 : 720, rz = 1190;
   const landOffset = -Math.PI / 3 * (1 - spin);
   items.forEach((item, k) => {
     const theta = k * Math.PI / 3 + offset + landOffset;
     item.group.position.set(rx * Math.sin(theta), BASE_Y + (small ? 45 : 5), rz * (Math.cos(theta) - 1)); // cups are shorter than the old bags: lift into the frame (less on desktop, clear of the price line)
-    item.group.scale.setScalar(small ? 1 : .9);
+    item.group.scale.setScalar(small ? .88 : .9);
     let yaw = -theta * .22;
     if (Math.abs(Math.sin(theta)) < .9) yaw += Math.sin(Math.PI * spin) * Math.PI / 2 * Math.sign(Math.sin(theta) || 1) * (L < .6 ? 1 : 0);
     if (switchAnim && k === active) {
@@ -1092,14 +1120,14 @@ function updateScroll() {
   if (diveQ < .995 && landingL > 0) { landingDir = -1; lastLandingTick = performance.now(); }
   requestFrame();
 }
-let lastW = innerWidth, lastH = innerHeight;
+let lastW = 0, lastH = 0; // 0: the first resize() must always size the canvases
 function resize() {
   if (MOBILE() && innerWidth === lastW && Math.abs(innerHeight - lastH) < 140) return;
   lastW = innerWidth; lastH = innerHeight;
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
-  ribRenderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, 1.5) : DPR(2));
+  ribRenderer?.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); // tag text must stay crisp
   ribRenderer?.setSize(innerWidth, innerHeight, false);
   renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, 1.25) : DPR(2));
   renderer?.setSize(innerWidth, innerHeight, false);
