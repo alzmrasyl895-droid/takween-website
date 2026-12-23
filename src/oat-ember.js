@@ -231,7 +231,7 @@ const outline = document.querySelector(".outline-word");
 const scrollHint = document.querySelector(".scroll-hint");
 
 const video = document.createElement("video");
-video.muted = true; video.playsInline = true; video.preload = "auto";
+video.muted = true; video.playsInline = true; video.preload = "none"; // frames are pre-extracted; video is only a fallback
 video.src = "/videos/oat-film-mobile.mp4"; // local light film for all screens: cup always appears, no 7MB remote wait
 const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 960 : 1920);
 let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
@@ -273,6 +273,78 @@ if (gl) {
 }
 let filmTime = 0, streamAlpha = 1, vortexShift = 0;
 const texCanvas = document.createElement("canvas");
+/* Frame cache (brief §6): the film plays through once hidden, every frame is
+   kept as a JPEG blob, and scroll draws the nearest cached frame. Seeking a
+   live <video> on scroll stalls/freezes on real devices, so scrubbing never
+   seeks — it only picks a cached frame. */
+const frameBlobs = new Map(), frameBitmaps = new Map(), framePending = new Set();
+let cacheDone = false, cacheStarted = false;
+/* Frames ship as five lazily-loaded base64 WebP segments (the repo push
+   route is text-only, so binary frame files cannot be published). */
+const frameSegs = new Map(), frameSegPending = new Map();
+const segLoaders = [
+  () => import("./oat-frames-0.js"), () => import("./oat-frames-1.js"),
+  () => import("./oat-frames-2.js"), () => import("./oat-frames-3.js"),
+  () => import("./oat-frames-4.js"),
+];
+function loadSeg(seg) {
+  if (frameSegs.has(seg)) return Promise.resolve(frameSegs.get(seg));
+  if (!frameSegPending.has(seg)) {
+    frameSegPending.set(seg, segLoaders[seg]().then((m) => {
+      frameSegs.set(seg, m.default); return m.default;
+    }).catch(() => { frameSegPending.delete(seg); return null; }));
+  }
+  return frameSegPending.get(seg);
+}
+function loadFrame(idx) {
+  if (idx < 0 || idx > 129 || frameBlobs.has(idx) || framePending.has("f" + idx)) return;
+  framePending.add("f" + idx);
+  const seg = Math.floor(idx / 26);
+  loadSeg(seg).then((arr) => {
+    framePending.delete("f" + idx);
+    if (!arr) return;
+    const bin = atob(arr[idx - seg * 26]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    frameBlobs.set(idx, new Blob([bytes], { type: "image/webp" }));
+    decodeFrame(idx);
+  }).catch(() => framePending.delete("f" + idx));
+}
+function decodeFrame(idx) {
+  if (idx < 0 || idx > 129 || frameBitmaps.has(idx) || framePending.has("d" + idx)) return;
+  if (!frameBlobs.has(idx)) { loadFrame(idx); return; }
+  framePending.add("d" + idx);
+  createImageBitmap(frameBlobs.get(idx), { imageOrientation: "flipY" }).then((bm) => {
+    framePending.delete("d" + idx);
+    frameBitmaps.set(idx, bm);
+    while (frameBitmaps.size > 18) {
+      const oldest = frameBitmaps.keys().next().value;
+      if (oldest === idx) break;
+      frameBitmaps.get(oldest)?.close?.();
+      frameBitmaps.delete(oldest);
+    }
+    if (Math.abs(idx - Math.round(filmTime * 25)) <= 2) drawFilm(true);
+  }).catch(() => framePending.delete("d" + idx));
+}
+function nearestBitmap(want) {
+  let best = -1, bestD = 1e9;
+  for (const idx of frameBitmaps.keys()) {
+    const d = Math.abs(idx - want);
+    if (d < bestD) { bestD = d; best = idx; }
+  }
+  return best;
+}
+function startFrameCache() {
+  if (cacheStarted || REDUCED) return;
+  cacheStarted = true;
+  // Pre-extracted frames of the same film: intro frames first, then a stride
+  // across the whole film so any scroll jump lands near a ready frame.
+  // Capturing frames live from <video> stalls on real devices, so scrubbing
+  // only ever picks a ready frame and prefetches its neighbours.
+  for (let i = 0; i <= 21; i += 2) loadFrame(i);
+  for (let i = 0; i <= 129; i += 10) loadFrame(i);
+  cacheDone = true;
+}
 let lastDrawKey = "";
 function sizeFilm() {
   const dpr = DPR(MOBILE() ? 1 : 2), w = innerWidth, h = innerHeight;
@@ -283,10 +355,14 @@ function sizeFilm() {
 }
 function drawFilm(force) {
   if (!gl) return;
-  const src = (videoReady && video.readyState >= 2) ? video
+  const want = Math.min(129, Math.max(0, Math.round(filmTime * 25)));
+  if (frameBlobs.has(want) && !frameBitmaps.has(want)) decodeFrame(want);
+  const near = nearestBitmap(want);
+  const src = near >= 0 ? frameBitmaps.get(near)
+    : (videoReady && video.readyState >= 2) ? video
     : (still.complete && still.naturalWidth) ? still : null;
   if (!src) return;
-  const frameKey = src === video ? Math.round(video.currentTime * 25) : -1;
+  const frameKey = near >= 0 ? near : src === video ? Math.round(video.currentTime * 25) : -1;
   const drawKey = frameKey + "|" + Math.round(streamAlpha * 20) + "|" + filmCanvas.width + "x" + filmCanvas.height;
   if (!force && drawKey === lastDrawKey) return;
   lastDrawKey = drawKey;
@@ -304,7 +380,7 @@ function drawFilm(force) {
   gl.uniform2f(uFocus, fx, fy);
   // upload a downscaled copy on mobile: far cheaper than the 1080p frame
   let upload = src;
-  if (MOBILE()) {
+  if (MOBILE() && !(src instanceof ImageBitmap)) {
     const tw = 854, th = 480;
     if (texCanvas.width !== tw) { texCanvas.width = tw; texCanvas.height = th; }
     try { texCanvas.getContext("2d").drawImage(src, 0, 0, tw, th); upload = texCanvas; } catch {}
@@ -333,70 +409,42 @@ function drawFilm(force) {
 }
 still.addEventListener("load", () => drawFilm());
 
-video.addEventListener("timeupdate", () => {
-  if (introPlaying && video.currentTime >= .84) {
-    try { video.pause(); } catch {}
-    if (Math.abs(video.currentTime - .84) > .04) { try { video.currentTime = .84; } catch {} }
-    filmTime = .84; streamAlpha = 1; drawFilm(true);
-  }
-});
 function startFilmIntro() {
-  if (introDone) { introTime = .84; return; }
+  if (introDone) { introTime = .84; filmTime = .84; drawFilm(true); return; }
   introPlaying = true;
-  const t0 = performance.now();
-  let playing = false;
-  const tryPlay = () => {
-    if (playing || !videoReady) return;
-    playing = true;
-    try { video.currentTime = 0; video.play()?.catch(() => { playing = false; }); } catch { playing = false; }
+  const waitStart = performance.now();
+  const begin = () => {
+    const t0 = performance.now();
+    const step = (now) => {
+      introTime = clamp((now - t0) / 1000, 0, .84);
+      filmTime = introTime;
+      streamAlpha = 1;
+      drawFilm();
+      if (introTime < .84) requestAnimationFrame(step);
+      else {
+        introPlaying = false; introDone = true; introTime = .84; filmTime = .84;
+        drawFilm(true);
+        updateScroll();
+      }
+    };
+    requestAnimationFrame(step);
   };
-  tryPlay();
-  video.addEventListener("loadeddata", tryPlay);
-  const step = (now) => {
-    introTime = playing && !video.paused
-      ? Math.min(.84, video.currentTime)
-      : Math.min(.84, (now - t0) / 1000);
-    if (!playing && videoReady && Math.abs(video.currentTime - introTime) > .08 && !video.seeking) {
-      try { video.currentTime = introTime; } catch {}
-    }
-    filmTime = introTime;
-    streamAlpha = 1 - smooth(seg(introTime, 1.60, 1.85));
-    drawFilm();
-    if (introTime < .84 && now - t0 < 5000) requestAnimationFrame(step);
-    else {
-      try { video.pause(); if (video.currentTime > .88) video.currentTime = .84; } catch {}
-      introPlaying = false; introDone = true; introTime = .84; filmTime = .84; drawFilm(true);
-      updateScroll();
-    }
+  // brief: wait until the intro frames are cached (at most ~2.5s), then pour
+  const wait = () => {
+    if (frameBitmaps.size >= 6 || performance.now() - waitStart > 1800 || scrollY > 40) begin();
+    else setTimeout(wait, 50);
   };
-  requestAnimationFrame(step);
+  wait();
 }
 const REEL_TO_FILM = [[3.94, .84], [4.50, 1.10], [5.30, 2.10], [5.60, 2.55], [5.80, 2.95], [6.05, 3.25], [6.94, 5.16]];
 let reelTime = 3.94, diveQ = 0, circleTr = 6.94;
-let seekTarget = null, seekTimer = 0, lastSeekAt = 0;
 function scrubTo(ft) {
   filmTime = ft;
   streamAlpha = diveQ > 0 ? 0 : 1 - smooth(seg(ft, 1.60, 1.85));
-  if (!videoReady) { drawFilm(); return; }
-  seekTarget = Math.round(ft * 25) / 25; // one seek per film frame at most
-  const pump = () => {
-    seekTimer = 0;
-    if (seekTarget === null || video.seeking) return;
-    if (Math.abs(seekTarget - video.currentTime) <= .021) { seekTarget = null; drawFilm(); return; }
-    lastSeekAt = performance.now();
-    try { video.currentTime = seekTarget; } catch {}
-  };
-  if (!seekTimer && !video.seeking) {
-    const wait = Math.max(0, (MOBILE() ? 40 : 16) - (performance.now() - lastSeekAt));
-    seekTimer = setTimeout(pump, wait);
-  }
+  const want = Math.round(ft * 25);
+  decodeFrame(want - 2); decodeFrame(want + 2); decodeFrame(want + 6); // prefetch neighbours
+  drawFilm(); // nearest cached frame; never seeks the live video
 }
-video.addEventListener("seeked", () => {
-  drawFilm();
-  if (seekTarget !== null && Math.abs(seekTarget - video.currentTime) > .021 && !seekTimer) {
-    seekTimer = setTimeout(() => { seekTimer = 0; scrubTo(filmTime); }, MOBILE() ? 24 : 0);
-  } else seekTarget = null;
-});
 
 /* ================= 3D text tags flying out of the vortex ================= */
 const ribCanvas = document.getElementById("ribCanvas");
@@ -601,7 +649,7 @@ function layoutRing() {
 }
 
 function labelTexture(p) {
-  const c = document.createElement("canvas"); c.width = 512; c.height = 600; if (MOBILE()) { c.width = 384; c.height = 450; c.getContext("2d").scale(.75, .75); }
+  const c = document.createElement("canvas"); c.width = 512; c.height = 600; if (MOBILE() && !(src instanceof ImageBitmap)) { c.width = 384; c.height = 450; c.getContext("2d").scale(.75, .75); }
   const x = c.getContext("2d");
   x.textAlign = "center";
   // elegant cream badge so the product on each cup reads clearly
@@ -916,7 +964,7 @@ function requestFrame() {
     if (busy || (diveQ >= .995 && ringVisible && !REDUCED)) requestFrame();
   });
 }
-let cachedVH = innerHeight, lastClipR = -1;
+let cachedVH = innerHeight, lastClipR = -999;
 const diveShade = document.getElementById("diveShade");
 function updateScroll() {
   const vh = cachedVH || innerHeight;
@@ -925,6 +973,7 @@ function updateScroll() {
   reelTime = 3.94 + 3.0 * p;
   diveQ = clamp((sc - 3 * vh) / vh);
   circleTr = diveQ < .3 ? 6.94 + 1.36 * diveQ / .3 : 8.30 + .70 * (diveQ - .3) / .7;
+  if (introPlaying && sc > 40) { introPlaying = false; introDone = true; } // user scrolled: film follows scroll now
   if (!introPlaying) {
     const ft = p === 0 && !introDone ? introTime : knots(reelTime, REEL_TO_FILM);
     scrubTo(ft);
@@ -943,7 +992,7 @@ function updateScroll() {
   } else {
     const full = Math.hypot(innerWidth, innerHeight) / 2 + 40;
     const r = Math.max(0, knots(circleTr, [[8.30,0],[8.38,.09*innerWidth],[8.50,.12*innerWidth],[8.62,.20*innerWidth],[8.74,.32*innerWidth],[8.86,.45*innerWidth],[9.00,full]]));
-    if (Math.abs(r - lastClipR) > 1) {
+    if (Math.abs(r - lastClipR) > .5) {
       ringStage.style.clipPath = `circle(${r}px at 50% 54%)`;
       lastClipR = r;
     }
@@ -959,7 +1008,7 @@ function updateScroll() {
 }
 function resize() {
   cachedVH = innerHeight;
-  lastDrawKey = ""; lastClipR = -1;
+  lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
   ribRenderer?.setPixelRatio(DPR(MOBILE() ? 1 : 2));
   ribRenderer?.setSize(innerWidth, innerHeight, false);
@@ -976,8 +1025,9 @@ addEventListener("scroll", () => {
   requestAnimationFrame(() => { scrollQueued = false; updateScroll(); });
 }, { passive: true });
 addEventListener("resize", resize);
-window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},get videoTime(){return video.currentTime},get videoReady(){return videoReady},get videoPaused(){return video.paused},scene,cam,carousel,get gl(){return gl},get renderer(){return renderer},get ribRenderer(){return ribRenderer},drawFilm,renderRing};
+window.__oat={get active(){return active},get landingL(){return landingL},get diveQ(){return diveQ},get items(){return items.length},get modelsReady(){return modelsReady},get videoTime(){return video.currentTime},get videoReady(){return videoReady},get videoPaused(){return video.paused},get filmTime(){return filmTime},get cachedFrames(){return frameBlobs.size},get bitmapFrames(){return [...frameBitmaps.keys()]},get pendingFrames(){return [...framePending]},get cacheDone(){return cacheDone},scene,cam,carousel,get gl(){return gl},get renderer(){return renderer},get ribRenderer(){return ribRenderer},drawFilm,renderRing};
 refreshProductUI(0);
 resize();
+startFrameCache();
 runSplash();
 if (REDUCED) { introTime = .84; filmTime = .84; landingL = 1.53; }

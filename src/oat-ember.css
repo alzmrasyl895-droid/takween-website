@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 /* ---------- Section 2 ring ---------- */
 .ringwrap{height:300vh;height:300svh;margin-top:-200vh;margin-top:-200svh;position:relative;z-index:2}
-.ring{position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:var(--linen)}
+.ring{position:sticky;top:0;height:100vh;height:100svh;min-height:560px;overflow:hidden;background:var(--linen);clip-path:circle(0px at 50% 54%)}
 #ringCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
 #ringCanvas:active{cursor:grabbing}
 .bean{position:absolute;border-radius:50%;mix-blend-mode:multiply;pointer-events:none;
