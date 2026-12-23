@@ -69,3 +69,12 @@ $("#checkout").onclick=()=>{
 };
 $("#trackBtn").onclick=()=>{const v=$("#trackInput").value.trim();$("#trackResult").innerHTML=v?`<div class="track"><div class="done"><i>✓</i>استلمناه</div><div class="done"><i>☕</i>يُحضّر</div><div><i>🛵</i>بالطريق</div><div><i>★</i>اكتمل</div></div><p class="small">طلب ${v} قيد التحضير في فرع ${branch}</p>`:"اكتب رقم الطلب"};
 render();drawCart();
+
+// Story video: load + play only while visible (light on mobile data)
+const storyVideo = document.querySelector(".story-video");
+if (storyVideo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  new IntersectionObserver((es) => es.forEach((e) => {
+    if (e.isIntersecting) storyVideo.play().catch(() => {});
+    else storyVideo.pause();
+  }), { threshold: .35 }).observe(storyVideo);
+}

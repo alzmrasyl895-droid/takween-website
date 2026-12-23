@@ -49,7 +49,7 @@
 .story h2,.steps h2,.reviews h2{font-size:clamp(30px,4.5vw,52px);font-weight:900;color:var(--head);line-height:1.25}
 .story p{color:#6b5138;line-height:2;font-weight:600;margin:14px 0}
 .kicker{color:var(--mocha)!important;font-weight:900;letter-spacing:.02em}
-.story img{width:100%;height:420px;object-fit:cover;border-radius:28px;box-shadow:0 24px 60px #8b5e3c2a}
+.story img,.story video{width:100%;height:420px;object-fit:cover;border-radius:28px;box-shadow:0 24px 60px #8b5e3c2a}
 .story-cta{display:inline-block;background:var(--ink);color:#fff;padding:14px 28px;border-radius:999px;font-weight:900}
 .steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:24px}
 .steps-grid div{background:#2f2219;color:#f2ece4;border-radius:22px;padding:22px}
@@ -62,7 +62,7 @@
 .sub-box p{color:#6b5138;font-weight:700;line-height:1.9;margin-top:8px}
 .card{transition:transform .25s,box-shadow .25s}.card:hover{transform:translateY(-4px);box-shadow:0 20px 45px #8b5e3c26}
 .freebar{height:8px;background:#e4d5c2;border-radius:99px;overflow:hidden;margin:8px 0 4px}.freebar i{display:block;height:100%;background:var(--mocha);border-radius:99px;transition:width .3s}
-@media(max-width:900px){.steps-grid,.trust{grid-template-columns:repeat(2,1fr)}.story{grid-template-columns:1fr}.story img{height:280px}.rev-grid{grid-template-columns:1fr}}
+@media(max-width:900px){.steps-grid,.trust{grid-template-columns:repeat(2,1fr)}.story{grid-template-columns:1fr}.story img,.story video{height:280px}.rev-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.pro{padding:48px 14px 0}.trust b{font-size:21px}.story{margin:44px 0}.sub-box{padding:24px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 
@@ -89,7 +89,7 @@
   .add{width:100%;min-height:38px;padding:8px 6px;font-size:12.5px;white-space:nowrap}
   .pro{padding:40px 12px 0}
   .story h2,.steps h2,.reviews h2{font-size:26px}
-  .story img{height:210px}
+  .story img,.story video{height:210px}
   .trust div{padding:14px 4px;border-radius:16px}
   .trust b{font-size:18px}.trust span{font-size:11px}
 }
