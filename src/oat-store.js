@@ -3,24 +3,24 @@ const U=id=>`https://images.unsplash.com/photo-${id}?w=700&q=80&auto=format&fit=
 const items=[
 ["فلات وايت","حليب مبخر وريستريتو مزدوج",19,"hot","1509042239860-f550ce710b93",1],
 ["كورتادو","إسبريسو متوازن بحليب دافئ",17,"hot","1610889556528-9a770e32642f",1],
-["لاتيه الشوفان","حليب شوفان وقهوة مختصة",21,"hot","1541167760496-1628856ab772",1],
+["لاتيه بحليب الشوفان","حليب شوفان وقهوة مختصة",21,"hot","1541167760496-1628856ab772",1],
 ["كابتشينو الجمر","رغوة كثيفة ولمسة كاكاو",18,"hot","1572442388796-11668a67e53d",0],
 ["أمريكانو","قهوة سوداء نظيفة ومتوازنة",15,"hot","1514432324607-a09d9b4aefdd",0],
 ["قهوة مقطرة V60","محصول اليوم بتحضير يدوي",24,"hot","1442512595331-e89e73853f31",1],
 ["آيس لاتيه","إسبريسو وحليب بارد وثلج",20,"cold","1461023058943-07fcbe16d735",1],
 ["كولد برو","استخلاص بارد ١٨ ساعة",22,"cold","1517959105821-eaf2591984ca",0],
-["آيس سبانش لاتيه","حليب مكثف وإسبريسو بارد",23,"cold","1517701550927-30cf4ba1dba5",1],
+["سبانش لاتيه بارد","حليب مكثف وإسبريسو بارد",23,"cold","1517701550927-30cf4ba1dba5",1],
 ["ماتشا لاتيه","ماتشا يابانية وحليب شوفان",24,"hot","1515823064-d6e0c04616a7",0],
 ["محصول أنتيوكيا ٢٥٠غ","توفي وكاكاو، تحميص طازج",72,"beans","1559056199-641a0ac8b55e",1],
-["محصول سيدامو ٢٥٠غ","خوخ وياسمين",78,"beans","1611854779393-1b2da9d400fe",0],
-["محصول يرغاتشيف ٢٥٠غ","برغموت وحمضيات",82,"beans","1524350876685-274059332603",0],
+["محصول سيدامو ٢٥٠غ","خوخ وياسمين",74,"beans","1611854779393-1b2da9d400fe",0],
+["محصول يرغاتشيف ٢٥٠غ","برغموت وحمضيات",78,"beans","1524350876685-274059332603",0],
 ["كرواسون زبدة","يُخبز كل صباح",14,"bakery","1555507036-ab1f4038808a",1],
-["كيكة تمر","تمر سكري وكراميل",18,"bakery","1551024506-0bccd828d307",0],
+["كيكة التمر","تمر سكري وكراميل",18,"bakery","1551024506-0bccd828d307",0],
 ["تشيز كيك التوت","قوام كريمي وتوت طازج",24,"bakery","1533134242443-d4fd215305ad",0],
 ].map((a,i)=>({id:i,name:a[0],desc:a[1],price:a[2],cat:a[3],img:U(a[4]),best:a[5]}));
 let cat="all",branch="الياسمين",mode="delivery",cart=[],current=null,qty=1,size=0,extras=new Set(),order=null;
 const $=s=>document.querySelector(s), money=n=>n+" ر.س";
-const cats=[["all","الكل"],["best","الأكثر طلبًا"],["hot","قهوة ساخنة"],["cold","باردة"],["beans","المحاصيل"],["bakery","المخبوزات"]];
+const cats=[["all","الكل"],["best","الأكثر طلبًا"],["hot","مشروبات ساخنة"],["cold","باردة"],["beans","المحاصيل"],["bakery","المخبوزات"]];
 $("#cats").innerHTML=cats.map(c=>`<button data-cat="${c[0]}" class="${c[0]=='all'?'on':''}">${c[1]}</button>`).join("");
 function render(){
  const q=$("#search").value.trim();
@@ -37,7 +37,7 @@ document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);
 document.querySelectorAll(".sheet").forEach(s=>s.onclick=e=>{if(e.target==s)closeSheets()});
 function openItem(x){current=x;qty=1;size=0;extras.clear();$("#itemTitle").textContent=x.name;$("#itemDesc").textContent=x.desc;drawOpts();openSheet("#itemSheet")}
 function drawOpts(){
- const sizes=[["عادي",0],["كبير",4]], ex=[["شوت إضافي",5],["حليب شوفان",3],["كراميل",3]];
+ const sizes=[["عادي",0],["كبير",4]], ex=[["جرعة إسبريسو إضافية",5],["حليب شوفان",3],["كراميل",3]];
  $("#opts").innerHTML="<b>الحجم</b>"+sizes.map((s,i)=>`<button class="opt ${size==i?'on':''}" data-size="${i}"><span>${s[0]}</span><span>+${s[1]} ر.س</span></button>`).join("")+"<b>إضافات</b>"+ex.map((s,i)=>`<button class="opt ${extras.has(i)?'on':''}" data-extra="${i}"><span>${extras.has(i)?'✓ ':''}${s[0]}</span><span>+${s[1]} ر.س</span></button>`).join("");
  $("#qty").textContent=qty;
  const total=(current.price+sizes[size][1]+[...extras].reduce((a,i)=>a+ex[i][1],0))*qty;
@@ -45,7 +45,7 @@ function drawOpts(){
 }
 $("#opts").onclick=e=>{const s=e.target.closest("[data-size]"),x=e.target.closest("[data-extra]");if(s)size=+s.dataset.size;if(x){const i=+x.dataset.extra;extras.has(i)?extras.delete(i):extras.add(i)}drawOpts()};
 $("#minus").onclick=()=>{qty=Math.max(1,qty-1);drawOpts()};$("#plus").onclick=()=>{qty++;drawOpts()};
-$("#addBtn").onclick=()=>{cart.push({name:current.name,qty,total:+$("#addBtn").dataset.total,note:[size?"كبير":"عادي",...[...extras].map(i=>["شوت إضافي","حليب شوفان","كراميل"][i])].join("، ")});closeSheets();drawCart()};
+$("#addBtn").onclick=()=>{cart.push({name:current.name,qty,total:+$("#addBtn").dataset.total,note:[size?"كبير":"عادي",...[...extras].map(i=>["جرعة إسبريسو إضافية","حليب شوفان","كراميل"][i])].join("، ")});closeSheets();drawCart()};
 function totals(){const sub=cart.reduce((a,x)=>a+x.total,0),fee=mode=="delivery"&&sub<60?12:0;return{sub,fee,total:sub+fee}}
 function drawCart(){
  const t=totals(),n=cart.reduce((a,x)=>a+x.qty,0);
