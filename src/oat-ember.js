@@ -59,7 +59,7 @@ function runSplash() {
   if (REDUCED || scrollY > 20) { splash.remove(); startEntrance(); return; }
   document.documentElement.classList.add("lock");
   const ctx = splash.getContext("2d");
-  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, MOBILE() ? 960 : 1600);
+  const pour = new Image(); pour.crossOrigin = "anonymous"; pour.src = wrap(POUR_URL, MOBILE() ? 720 : 1600);
   let seed = 7;
   const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const tailDrops = Array.from({ length: 12 }, () => ({ u: rnd() * 1.4, v: .3 + rnd() * .7, s: .05 + rnd() * .08, j: rnd() - .5 }));
@@ -102,7 +102,7 @@ function runSplash() {
   function frame(now) {
     if (t0 === null) t0 = now;
     const t = (now - t0) / 1000;
-    const W = innerWidth, H = innerHeight, dpr = DPR(MOBILE() ? 1.5 : 2);
+    const W = innerWidth, H = innerHeight, dpr = DPR(MOBILE() ? 1.25 : 2);
     if (splash.width !== W * dpr) { splash.width = W * dpr; splash.height = H * dpr; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (first) { splash.style.background = "transparent"; first = false; }
@@ -234,7 +234,7 @@ const scrollHint = document.querySelector(".scroll-hint");
 const video = document.createElement("video");
 video.muted = true; video.playsInline = true; video.preload = "none"; // frames are pre-extracted; video is only a fallback
 // no src: pre-extracted frames are the film; fetching video only competes with them
-const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 1440 : 1920);
+const still = new Image(); still.crossOrigin = "anonymous"; still.src = wrap(STILL_URL, MOBILE() ? 960 : 1920);
 let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED;
 video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
 
@@ -242,7 +242,7 @@ const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: tru
 let glProg, glTex, uCover, uFocus, uFill, uTexel;
 if (gl) {
   const vs = `attribute vec2 p; varying vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
-  const fs = `precision ${gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision > 0 ? "highp" : "mediump"} float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
+  const fs = `precision ${!MOBILE() && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision > 0 ? "highp" : "mediump"} float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
     uniform float fill; uniform vec2 texel;
     vec3 backdrop(){
       vec3 top = vec3(.949, .925, .894);
@@ -269,9 +269,7 @@ if (gl) {
       vec2 bt = vec2(texel.x * 42., texel.y * 3.);
       vec3 ext = (texture2D(tex, cuv).rgb
         + texture2D(tex, clamp(cuv + vec2(bt.x, 0.), vec2(.002), vec2(.998))).rgb
-        + texture2D(tex, clamp(cuv - vec2(bt.x, 0.), vec2(.002), vec2(.998))).rgb
-        + texture2D(tex, clamp(cuv + vec2(0., bt.y), vec2(.002), vec2(.998))).rgb
-        + texture2D(tex, clamp(cuv - vec2(0., bt.y), vec2(.002), vec2(.998))).rgb) * .2;
+        + texture2D(tex, clamp(cuv - vec2(bt.x, 0.), vec2(.002), vec2(.998))).rgb) * .3333;
       float extA; ext = keyed(ext, extA);
       vec3 bg = mix(backdrop(), ext, extA * mix(.30, .05, v.y)); // no stream ghost through the header
       if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) {
@@ -281,7 +279,7 @@ if (gl) {
       vec2 t = texel * 1.0;
       vec3 blur = (texture2D(tex, uv + vec2(t.x, 0.)).rgb + texture2D(tex, uv - vec2(t.x, 0.)).rgb
         + texture2D(tex, uv + vec2(0., t.y)).rgb + texture2D(tex, uv - vec2(0., t.y)).rgb) * .25;
-      c = clamp(c + (c - blur) * .42, 0., 1.); // crisper unsharp on the HQ frames, still no halos
+      c = clamp(c + (c - blur) * .34, 0., 1.); // gentle unsharp keeps the light frames crisp, no halos
       float a; c = keyed(c, a);
       // feather the film band into the extension so no seam shows
       float edge = smoothstep(0., .055, uv.y) * smoothstep(1., .945, uv.y)
@@ -307,7 +305,7 @@ if (gl) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
   const aniso = gl.getExtension("EXT_texture_filter_anisotropic");
-  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   uCover = gl.getUniformLocation(glProg, "cover");
@@ -357,12 +355,12 @@ function decodeFrame(idx) {
   framePending.add("d" + idx);
   // flipY at decode: UNPACK_FLIP_Y_WEBGL is ignored for ImageBitmap uploads,
   // so without this the film renders upside down (cup inverted).
-  const bmpOpts = { imageOrientation: "flipY" }; // native 1280x720: full-screen portrait crop needs every pixel
+  const bmpOpts = { imageOrientation: "flipY" }; // light 1024x576 frames: clear on phones, far less decode/upload
   createImageBitmap(frameBlobs.get(idx), bmpOpts)
     .catch(() => createImageBitmap(frameBlobs.get(idx))).then((bm) => {
     framePending.delete("d" + idx);
     frameBitmaps.set(idx, bm);
-    while (frameBitmaps.size > (MOBILE() ? 16 : 18)) {
+    while (frameBitmaps.size > (MOBILE() ? 12 : 18)) {
       const oldest = frameBitmaps.keys().next().value;
       if (oldest === idx) break;
       frameBitmaps.get(oldest)?.close?.();
@@ -381,17 +379,16 @@ function nearestBitmap(want) {
 }
 let lastScrollAt = 0;
 function preloadWhenStill() {
-  const jobs = [
-    () => loadSeg(1), () => kickModels(), () => loadSeg(2), () => loadSeg(3),
-    () => loadSeg(4), () => loadSeg(5), () => loadSeg(6), () => loadSeg(7),
-    () => loadSeg(8), () => loadSeg(9),
-  ];
+  // Light: only the two segments right after the intro. The rest load on
+  // demand as the finger approaches them (see scrubTo) — preloading all
+  // ten segments + models was the heaviness: MBs of download/parse/decode.
+  const jobs = [() => loadSeg(1), () => loadSeg(2)];
   let i = 0;
   const step = () => {
     if (i >= jobs.length) return;
     if (performance.now() - lastScrollAt < 700 || introPlaying) { setTimeout(step, 700); return; }
     jobs[i++]();
-    setTimeout(step, 900);
+    setTimeout(step, 1400);
   };
   setTimeout(step, 1600);
 }
@@ -408,7 +405,7 @@ function startFrameCache() {
 }
 let lastDrawKey = "";
 function sizeFilm() { drawFilm.streamCleared = false;
-  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, STRONG ? 1.75 : 1.5) : DPR(2), w = innerWidth, h = innerHeight;
+  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, STRONG ? 1.35 : 1.25) : DPR(2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
@@ -447,11 +444,11 @@ function drawFilm(force) {
   gl.uniform2f(uCover, coverX, coverY);
   gl.uniform2f(uFocus, fx, fy);
   gl.uniform1f(uFill, portrait ? 1 : 0);
-  gl.uniform2f(uTexel, 1 / (src.width || src.naturalWidth || 1280), 1 / (src.height || src.naturalHeight || 720));
+  gl.uniform2f(uTexel, 1 / (src.width || src.naturalWidth || 1024), 1 / (src.height || src.naturalHeight || 576));
   // upload a downscaled copy on mobile: far cheaper than the 1080p frame
   let upload = src;
   if (MOBILE() && !(src instanceof ImageBitmap)) {
-    const tw = 1280, th = 720;
+    const tw = 1024, th = 576;
     if (texCanvas.width !== tw) { texCanvas.width = tw; texCanvas.height = th; }
     try { texCanvas.getContext("2d").drawImage(src, 0, 0, tw, th); upload = texCanvas; } catch {}
   }
@@ -517,6 +514,7 @@ function scrubTo(ft) {
   if (frameBlobs.has(want)) decodeFrame(want); else loadFrame(want);
   const ahead = want + (want >= (scrubTo.last ?? 0) ? 3 : -3);
   if (frameBlobs.has(ahead)) decodeFrame(ahead);
+  if (want % SEG_SIZE > 7) loadSeg(Math.min(9, Math.floor(want / SEG_SIZE) + 1)); // next segment ready before the finger gets there
   scrubTo.last = want;
   drawFilm(); // nearest cached frame; never seeks the live video
 }
@@ -524,7 +522,7 @@ function scrubTo(ft) {
 /* ================= 3D text tags flying out of the vortex ================= */
 const ribCanvas = document.getElementById("ribCanvas");
 let ribRenderer = null;
-try { ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: true, powerPreference: "low-power" }); ribRenderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { console.warn("tags WebGL unavailable", e); }
+try { ribRenderer = new THREE.WebGLRenderer({ canvas: ribCanvas, alpha: true, antialias: !MOBILE(), powerPreference: "low-power" }); ribRenderer.outputColorSpace = THREE.SRGBColorSpace; } catch (e) { console.warn("tags WebGL unavailable", e); }
 const ribScene = new THREE.Scene();
 const ribCam = new THREE.PerspectiveCamera(34, 1, 1, 20000);
 const TAGS = [
@@ -540,7 +538,7 @@ const ribBars = [];
 function buildTags() {
   for (const tag of TAGS) {
     const len = Math.hypot(tag.rn - tag.rf, tag.dn);
-    const W = 2048, H = Math.max(24, Math.round(W * tag.w / len));
+    const W = MOBILE() ? 1024 : 2048, H = Math.max(24, Math.round(W * tag.w / len));
     const c = document.createElement("canvas"); c.width = W; c.height = H;
     const x = c.getContext("2d");
     const g = x.createLinearGradient(0, 0, W, 0);
@@ -559,7 +557,7 @@ function buildTags() {
       x.fillText(tag.text, 0, 0); x.restore();
     }
     const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     const geo = new THREE.BufferGeometry();
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(12), 3));
@@ -754,7 +752,7 @@ function labelTexture(p) {
   x.font = "800 38px Alexandria, sans-serif";
   x.fillText(`${p.price} ر.س · ٢٥٠غ`, 256, 498);
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   return tex;
 }
 
@@ -1130,9 +1128,9 @@ function resize() {
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
-  ribRenderer?.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); // tag text must stay crisp
+  ribRenderer?.setPixelRatio(Math.min(devicePixelRatio || 1, MOBILE() ? 1.25 : 2)); // crisp enough, half the pixels
   ribRenderer?.setSize(innerWidth, innerHeight, false);
-  renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, STRONG ? 1.5 : 1.25) : DPR(2));
+  renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, STRONG ? 1.25 : 1.1) : DPR(2));
   renderer?.setSize(innerWidth, innerHeight, false);
   layoutRing();
   drawFilm();
