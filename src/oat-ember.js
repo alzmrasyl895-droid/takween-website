@@ -238,18 +238,35 @@ let videoReady = false, introTime = 0, introPlaying = false, introDone = REDUCED
 video.addEventListener("loadeddata", () => { videoReady = true; drawFilm(); });
 
 const gl = filmCanvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: !MOBILE(), antialias: false });
-let glProg, glTex, uCover, uFocus;
+let glProg, glTex, uCover, uFocus, uFill, uTexel;
 if (gl) {
   const vs = `attribute vec2 p; varying vec2 v; void main(){ v = p*.5+.5; gl_Position = vec4(p,0.,1.); }`;
   const fs = `precision mediump float; varying vec2 v; uniform sampler2D tex; uniform vec2 cover; uniform vec2 focus;
+    uniform float fill; uniform vec2 texel;
+    vec3 backdrop(){
+      vec3 top = vec3(.949, .925, .894);
+      vec3 mid = vec3(.905, .835, .725);
+      vec3 bot = vec3(.700, .520, .350);
+      vec3 bg = mix(bot, mid, smoothstep(0., .55, v.y));
+      bg = mix(bg, top, smoothstep(.55, 1., v.y));
+      float glow = 1. - smoothstep(0., .75, distance(v, vec2(.5, .46)));
+      return bg + glow * vec3(.045, .030, .012);
+    }
     void main(){
       vec2 uv = focus + (v - .5) * cover;
-      if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) { gl_FragColor = vec4(0.); return; }
+      if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) {
+        gl_FragColor = fill > .5 ? vec4(backdrop(), 1.) : vec4(0.); return;
+      }
       vec3 c = texture2D(tex, uv).rgb;
+      vec2 t = texel * 1.6;
+      vec3 blur = (texture2D(tex, uv + vec2(t.x, 0.)).rgb + texture2D(tex, uv - vec2(t.x, 0.)).rgb
+        + texture2D(tex, uv + vec2(0., t.y)).rgb + texture2D(tex, uv - vec2(0., t.y)).rgb) * .25;
+      c = clamp(c + (c - blur) * .55, 0., 1.); // unsharp: portrait crop upscales, keep it crisp
       float m = max(c.r, c.b);
       float a = 1. - smoothstep(.06, .32, c.g - m);
       c.g = min(c.g, min(m * .96, (c.r + c.b) * .5 + .05));
-      gl_FragColor = vec4(c * a, a);
+      if (fill > .5) gl_FragColor = vec4(mix(backdrop(), c, a), 1.);
+      else gl_FragColor = vec4(c * a, a);
     }`;
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   glProg = gl.createProgram();
@@ -271,6 +288,8 @@ if (gl) {
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   uCover = gl.getUniformLocation(glProg, "cover");
   uFocus = gl.getUniformLocation(glProg, "focus");
+  uFill = gl.getUniformLocation(glProg, "fill");
+  uTexel = gl.getUniformLocation(glProg, "texel");
 }
 let filmTime = 0, streamAlpha = 1, vortexShift = 0;
 const texCanvas = document.createElement("canvas");
@@ -314,9 +333,7 @@ function decodeFrame(idx) {
   framePending.add("d" + idx);
   // flipY at decode: UNPACK_FLIP_Y_WEBGL is ignored for ImageBitmap uploads,
   // so without this the film renders upside down (cup inverted).
-  const bmpOpts = MOBILE()
-    ? { imageOrientation: "flipY", resizeWidth: 1024, resizeHeight: 576, resizeQuality: "high" }
-    : { imageOrientation: "flipY" };
+  const bmpOpts = { imageOrientation: "flipY" }; // native 1280x720: full-screen portrait crop needs every pixel
   createImageBitmap(frameBlobs.get(idx), bmpOpts)
     .catch(() => createImageBitmap(frameBlobs.get(idx))).then((bm) => {
     framePending.delete("d" + idx);
@@ -367,7 +384,7 @@ function startFrameCache() {
 }
 let lastDrawKey = "";
 function sizeFilm() { drawFilm.streamCleared = false;
-  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, 1.25) : DPR(2), w = innerWidth, h = innerHeight;
+  const dpr = MOBILE() ? Math.min(devicePixelRatio || 1, 1.5) : DPR(2), w = innerWidth, h = innerHeight;
   filmCanvas.width = w * dpr; filmCanvas.height = h * dpr;
   const navH = nav.offsetHeight + 6;
   streamCanvas.width = w * dpr; streamCanvas.height = navH * dpr;
@@ -393,12 +410,15 @@ function drawFilm(force) {
   if (canvasAspect < videoAspect) coverX = canvasAspect / videoAspect;
   else coverY = videoAspect / canvasAspect;
   const portrait = innerWidth < innerHeight * .9;
-  const fx = portrait ? lerp(.365, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5;
+  const fx = portrait ? lerp(.34, .5, smooth(seg(filmTime, 1.1, 2.1))) : .5;
   const fy = portrait ? .47 : .5;
-  if (portrait) { coverX *= 1.6; coverY *= 1.6; } // phone fit: whole cup on screen, not a tight crop
+  // portrait: true full-bleed cover, no letterbox zoom-out; the shader
+  // backdrop fills the keyed green so the film owns the whole screen
   vortexShift = portrait ? (fx - .5) / Math.max(coverX, .001) * coverX : 0;
   gl.uniform2f(uCover, coverX, coverY);
   gl.uniform2f(uFocus, fx, fy);
+  gl.uniform1f(uFill, portrait ? 1 : 0);
+  gl.uniform2f(uTexel, 1 / (src.width || src.naturalWidth || 1280), 1 / (src.height || src.naturalHeight || 720));
   // upload a downscaled copy on mobile: far cheaper than the 1080p frame
   let upload = src;
   if (MOBILE() && !(src instanceof ImageBitmap)) {
@@ -1079,7 +1099,7 @@ function resize() {
   cachedVH = innerHeight;
   lastDrawKey = ""; lastClipR = -999;
   sizeFilm();
-  ribRenderer?.setPixelRatio(MOBILE() ? 1 : DPR(2));
+  ribRenderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, 1.5) : DPR(2));
   ribRenderer?.setSize(innerWidth, innerHeight, false);
   renderer?.setPixelRatio(MOBILE() ? Math.min(devicePixelRatio || 1, 1.25) : DPR(2));
   renderer?.setSize(innerWidth, innerHeight, false);
