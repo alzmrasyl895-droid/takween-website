@@ -125,10 +125,12 @@ function MatchCard({ match, waHref }) {
         <small>{top.category} · {top.tag}</small>
         <small className="ap-match-why">{top.reason}</small>
         <span className="ap-match-btns">
-          <Link className="ap-match-try" to={top.to}>جرّب النموذج</Link>
+          {top.to === "/oat-ember"
+            ? <a className="ap-match-try" href={top.to}>جرّب النموذج</a>
+            : <Link className="ap-match-try" to={top.to}>جرّب النموذج</Link>}
           <a className="ap-match-like" href={waHref} target="_blank" rel="noreferrer"><MessageCircle size={15} /> أبغى مثله</a>
         </span>
-        {alt && <span className="ap-match-alt">أو هذا: <Link to={alt.to}>{alt.name}</Link><small> · {alt.style}</small></span>}
+        {alt && <span className="ap-match-alt">أو هذا: {alt.to === "/oat-ember" ? <a href={alt.to}>{alt.name}</a> : <Link to={alt.to}>{alt.name}</Link>}<small> · {alt.style}</small></span>}
       </span>
     </span>
   );
@@ -191,7 +193,7 @@ export default function AssistantPage() {
     const r = brain(text, /ابدأ من جديد/.test(text) ? { step: "cat" } : ctxRef.current);
     if (r.ctx) { ctxRef.current = r.ctx; setKnown(r.ctx); }
     const c = r.ctx || {};
-    const demoA = (r.actions || []).find((a) => a.to && a.to.startsWith("/demo/"));
+    const demoA = (r.actions || []).find((a) => a.to && (a.to.startsWith("/demo/") || a.to === "/oat-ember"));
     let card = r.card || null;
     if (!card && (c.plan || (demoA && c.cat))) card = { kind: "demo", cat: c.cat, plan: c.plan, demoTo: demoA?.to };
     if (card?.kind === "match-preview" || card?.kind === "preview") card = { ...card, info: { cat: c.cat, bizName: c.bizName, city: c.city, district: c.district, branches: c.branches, need: c.need, needs: c.needs, plan: c.plan } };
@@ -260,6 +262,7 @@ export default function AssistantPage() {
           <span><b>مساعد تكوين</b><small><i className="ap-dot" /> {status}<span className="ap-slogan"> · كل فرع مربوط، وكل طلب محسوب</span></small></span>
         </span>
         <span className="ap-head-btns">
+          <Link className="ap-back" to="/#gallery" aria-label="تصفح نماذج تكوين"><span>النماذج</span></Link>
           <button onClick={() => send("عدّل معلومة")} aria-label="عدّل معلومة" title="عدّل معلومة"><Pencil size={16} /></button>
           <button onClick={clearAll} aria-label="ابدأ من جديد ومسح المحادثة" title="ابدأ من جديد"><RotateCcw size={16} /></button>
         </span>
@@ -298,7 +301,7 @@ export default function AssistantPage() {
                 {m.card?.kind === "demo" && (
                   <span className="ap-card">
                     {m.card.cat && <span className="ap-card-row"><Store size={17} /><span><b>نموذج {m.card.cat}</b><small>جرّبه بنفسك كعميل</small></span>
-                      {m.card.demoTo && <Link to={m.card.demoTo}>جرّب النموذج</Link>}</span>}
+                      {m.card.demoTo && (m.card.demoTo === "/oat-ember" ? <a href={m.card.demoTo}>جرّب النموذج</a> : <Link to={m.card.demoTo}>جرّب النموذج</Link>)}</span>}
                     {m.card.plan && <span className="ap-card-row"><Sparkles size={17} /><span><b>باقة «{m.card.plan}»</b><small>الأنسب تقريبًا — السعر والمدة حسب مشروعك</small></span></span>}
                   </span>)}
                 {m.from === "bot" && hasVoice(m) && (
@@ -307,7 +310,7 @@ export default function AssistantPage() {
                     {speakingId === i ? <Pause size={15} /> : <Volume2 size={15} />}</button>)}
                 {m.actions && <span className="ap-actions">
                   {m.actions.map((a) => a.to
-                    ? <Link key={a.label} to={a.to}>{a.label}</Link>
+                    ? (a.to === "/oat-ember" ? <a key={a.label} href={a.to}>{a.label}</a> : <Link key={a.label} to={a.to}>{a.label}</Link>)
                     : <a key={a.label} className={a.final ? "ap-final" : undefined} href={a.href} target="_blank" rel="noreferrer"><MessageCircle size={15} /> {a.label}</a>)}
                 </span>}
                 {i === msgs.length - 1 && !typing && m.quick && renderQuick(m.quick)}

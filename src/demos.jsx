@@ -417,8 +417,8 @@ function StoreHeader({ demo, cartCount, onCart }) {
   return (
     <div className="store-header">
       <nav className="store-nav" aria-label="تنقل المتجر">
-        <Link className="store-back" to="/#gallery" aria-label="رجوع إلى نماذج تكوين">
-          <ArrowRight size={17} /> النماذج
+        <Link className="store-back" to="/" aria-label="رجوع إلى منصة تكوين الرئيسية">
+          <ArrowRight size={17} /> المنصة الرئيسية
         </Link>
         <span className="store-logo">{demo.name}</span>
         <span className="store-nav-links">
@@ -426,6 +426,8 @@ function StoreHeader({ demo, cartCount, onCart }) {
           <a href="#demo-reviews">التقييمات</a>
           <a href="#demo-about">قصتنا</a>
           <a href="#demo-visit">زرنا</a>
+          <Link to="/#gallery">كل النماذج</Link>
+          <Link to="/assistant">مساعد تكوين</Link>
         </span>
         <a className="store-nav-cta" href={(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "#demo-reserve" : "#demo-menu"}>
           {(demo.type === "restaurant" || demo.type === "cafe" || demo.type === "service") ? "احجز" : identityOf(demo).cta}
@@ -1064,7 +1066,7 @@ export default function DemoPage() {
         </div>
         <div className="demo-footer-bottom">
           <span>© {new Date().getFullYear()} {demo.name} · جميع الحقوق محفوظة</span>
-          <Link to="/">صُنع بواسطة تكوين TAKWEEN</Link>
+          <span><Link to="/">المنصة الرئيسية</Link> · <Link to="/assistant">اسأل مساعد تكوين</Link> · <Link to="/">صُنع بواسطة تكوين TAKWEEN</Link></span>
         </div>
       </footer>
       {cart.count > 0 && !cartOpen && (
@@ -1086,7 +1088,7 @@ export default function DemoPage() {
           <ShoppingBag size={21} /><span>السلة</span>
           {cart.count > 0 && <em>{cart.count}</em>}
         </button>
-        <Link to="/#gallery"><ArrowRight size={21} /><span>رجوع للنماذج</span></Link>
+        <Link to="/"><ArrowRight size={21} /><span>المنصة الرئيسية</span></Link>
       </nav>
       <a className="wa-float" target="_blank" rel="noreferrer"
         aria-label="تواصل مع المتجر عبر واتساب"

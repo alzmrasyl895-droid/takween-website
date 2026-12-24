@@ -245,7 +245,7 @@ function Header({ onRequest }) {
   const loc = useLocation();
   useEffect(() => setOpen(false), [loc.pathname, loc.hash]);
   const links = [
-    ["#motion", "شوفها تتحرك"], ["#gallery", "النماذج"], ["#plans", "الباقات"], ["#contact", "تواصل"],
+    ["#motion", "شوفها تتحرك"], ["#gallery", "النماذج"], ["/assistant", "المساعد"], ["#plans", "الباقات"], ["#contact", "تواصل"],
   ];
   return (
     <header className={`header ${scrolled ? "scrolled" : ""}`}>
@@ -254,7 +254,7 @@ function Header({ onRequest }) {
         <Brand />
         <nav className={`nav ${open ? "nav-open" : ""}`} aria-label="التنقل الرئيسي">
           {links.map(([href, label]) => (
-            <a key={href} href={`/${href}`} onClick={() => setOpen(false)}>{label}</a>
+            <a key={href} href={href.startsWith("/") ? href : `/${href}`} onClick={() => setOpen(false)}>{label}</a>
           ))}
           <button className="btn btn-primary nav-mobile-cta"
             onClick={() => { setOpen(false); onRequest(""); }}>
@@ -527,10 +527,15 @@ export default function Home() {
                     <p>{d.desc}</p>
                     <span className="site-argument">✦ {cardArgument[d.category]}</span>
                     <div className="site-actions">
-                      <Link className="btn btn-primary" to={`/demo/${d.slug}`}
-                        {...(standalone ? {} : { target: "_blank", rel: "noreferrer" })}>
-                        <Eye size={15} /> جرّب النموذج
-                      </Link>
+                      {d.slug === "cafe-rukn"
+                        ? <a className="btn btn-primary" href="/oat-ember"
+                            {...(standalone ? {} : { target: "_blank", rel: "noreferrer" })}>
+                            <Eye size={15} /> جرّب النموذج
+                          </a>
+                        : <Link className="btn btn-primary" to={`/demo/${d.slug}`}
+                            {...(standalone ? {} : { target: "_blank", rel: "noreferrer" })}>
+                            <Eye size={15} /> جرّب النموذج
+                          </Link>}
                       <button className="btn btn-ghost"
                         onClick={() => request(`${d.category} — مثل ${d.name}`)}>
                         أريد مثله
@@ -592,7 +597,7 @@ export default function Home() {
           <Brand />
           <p>نصنع حضورًا رقميًا يليق بطموحك.</p>
           <div className="footer-links">
-            <a href="#gallery">النماذج</a><a href="#plans">الباقات</a><a href="#contact">تواصل معنا</a>
+            <a href="#gallery">النماذج</a><a href="/assistant">مساعد تكوين</a><a href="#plans">الباقات</a><a href="#contact">تواصل معنا</a>
             <a href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> واتساب <span dir="ltr">+{waNumber}</span></a>
             {instagramUrl && <a href={instagramUrl} target="_blank" rel="noreferrer"><Instagram size={16} /> إنستغرام</a>}
           </div>

@@ -17,8 +17,16 @@ function NotFound() {
       <p>ربما تغيّر الرابط أو كُتب خطأ. ارجع للرئيسية أو تصفح النماذج التجريبية.</p>
       <Link className="btn btn-primary" to="/">العودة للرئيسية</Link>
       <Link className="btn btn-ghost" to="/#gallery">تصفح النماذج التجريبية</Link>
+      <Link className="btn btn-ghost" to="/assistant">اسأل مساعد تكوين</Link>
     </main>
   );
+}
+
+// شوفان وجمر صفحة مستقلة خارج التطبيق: أي تنقّل داخلي لها يتحول لتحميل كامل
+// حتى لا تسقط في 404، والرابط القديم للكافيه يودّي لها مباشرة.
+function HardRedirect({ to }) {
+  useEffect(() => { window.location.assign(to); }, [to]);
+  return <main className="demo-missing"><p>جارٍ فتح النموذج...</p></main>;
 }
 
 const isStandalone = () =>
@@ -115,6 +123,8 @@ export default function App() {
       <Routes location={loc}>
         <Route path="/" element={<Home />} />
         <Route path="/assistant" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل المساعد...</p></main>}><AssistantPage /></Suspense>} />
+        <Route path="/oat-ember" element={<HardRedirect to="/oat-ember" />} />
+        <Route path="/demo/cafe-rukn" element={<HardRedirect to="/oat-ember" />} />
         <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج...</p></main>}><DemoPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
