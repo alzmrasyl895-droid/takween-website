@@ -3,14 +3,16 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Check, Coffee, Croissant, Download, Flower2, MessageCircle, Pause, Pencil, RefreshCw, RotateCcw, Send, Shirt, ShoppingBasket, Sparkles, Store, UtensilsCrossed, Volume2 } from "lucide-react";
 import { brain, CATS } from "./assistant-brain.js";
 import { drawPreview } from "./preview-image.js";
-import { speak, stopSpeaking } from "./voice.js";
+import { speakSeq, stopSpeaking, hasVoice } from "./voice.js";
+import { seqForText } from "./voice-map.js";
 import "./assistant-page.css";
 
 // صفحة مساعد تكوين المستقلة v3 — فهم وتفاعل أكبر + صورة معاينة محلية.
 
 // صفحة مساعد تكوين المستقلة — نفس عقل assistant-brain.js، تجربة 3D خفيفة.
-const HELLO = { from: "bot", text: "هلا فيك بتكوين 👑 أنا مساعدك الذكي، اسألني أي شي عن الموقع والفكرة والباقات والدفع والفروع، أو قل لي نشاطك وأدلّك على النموذج المناسب.",
+const HELLO = { from: "bot", voice: "hello", voiceSeq: null, text: "هلا فيك بتكوين 👑 أنا مساعدك الذكي، اسألني أي شي عن الموقع والفكرة والباقات والدفع والفروع، أو قل لي نشاطك وأدلّك على النموذج المناسب.",
   chips: ["وش فكرة تكوين؟", "كم السعر تقريبًا؟"], quick: { type: "cat", options: CATS.map((c) => c.id) } };
+HELLO.voiceSeq = seqForText(HELLO.text);
 
 // نقاط ضوئية ثابتة المواضع (بدون عشوائية حتى لا تتغير بين الرسمات)
 const PARTICLES = [
@@ -145,7 +147,6 @@ export default function AssistantPage() {
   const [speakingId, setSpeakingId] = useState(-1);
   const autoReadRef = useRef(false); autoReadRef.current = autoRead;
   const ctxRef = useRef({ step: "cat" });
-  const speakTimer = useRef(0);
   const stageTimer = useRef(0);
   const orbState = typing ? "thinking" : stage !== "idle" ? stage : speaking ? "speaking" : (focused || input.trim()) ? "listening" : "idle";
   const status = { idle: "يرد فورًا", listening: "يسمعك…", thinking: "يفكّر…", speaking: "يرد عليك", choosing: "اختر…", present: "هذا الأقرب لطلبك 👑", celebrate: "اكتمل طلبك 👑" }[orbState];
@@ -200,19 +201,17 @@ export default function AssistantPage() {
       ...(c.step === "done" ? ["طلّع أقرب نموذج", "كيف الدفع؟"] : []),
     ])].slice(0, 6);
     setTimeout(() => {
-      setTyping(false); setSpeaking(true);
-      clearTimeout(speakTimer.current);
-      speakTimer.current = setTimeout(() => setSpeaking(false), 1700);
+      setTyping(false);
       if (r.stage) {
         setStage(r.stage); clearTimeout(stageTimer.current);
         stageTimer.current = setTimeout(() => setStage("idle"), r.stage === "celebrate" ? 2600 : 2000);
         if (r.stage === "celebrate") navigator.vibrate?.([18, 60, 28]);
       }
       setMsgs((m) => {
-        const next = [...m, { from: "bot", text: r.text, chips, actions, card, quick: r.quick }];
+        const next = [...m, { from: "bot", text: r.text, voice: r.voice, voiceSeq: r.voiceSeq, chips, actions, card, quick: r.quick }];
         if (autoReadRef.current) {
           const id = next.length - 1;
-          setTimeout(() => readAloud(r.text, id), 60);
+          setTimeout(() => readAloud(r, id), 60);
         }
         return next;
       });
@@ -220,9 +219,9 @@ export default function AssistantPage() {
     }, 650 + Math.random() * 500);
   };
 
-  const readAloud = (text, id = -2) => {
+  const readAloud = (msg, id = -2) => {
     if (speakingId === id) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); return; }
-    speak(text, {
+    speakSeq(msg?.voiceSeq, {
       onStart: () => { setSpeaking(true); setSpeakingId(id); },
       onEnd: () => { setSpeaking(false); setSpeakingId(-1); },
     });
@@ -302,9 +301,9 @@ export default function AssistantPage() {
                       {m.card.demoTo && <Link to={m.card.demoTo}>جرّب النموذج</Link>}</span>}
                     {m.card.plan && <span className="ap-card-row"><Sparkles size={17} /><span><b>باقة «{m.card.plan}»</b><small>الأنسب تقريبًا — السعر والمدة حسب مشروعك</small></span></span>}
                   </span>)}
-                {m.from === "bot" && "speechSynthesis" in window && (
-                  <button className="ap-speak" onClick={() => readAloud(m.text, i)}
-                    aria-label={speakingId === i ? "أوقف القراءة" : "اسمع الرد"}>
+                {m.from === "bot" && hasVoice(m) && (
+                  <button className="ap-speak" onClick={() => readAloud(m, i)}
+                    aria-label={speakingId === i ? "أوقف الصوت" : "اسمع صوتها"}>
                     {speakingId === i ? <Pause size={15} /> : <Volume2 size={15} />}</button>)}
                 {m.actions && <span className="ap-actions">
                   {m.actions.map((a) => a.to
@@ -318,11 +317,11 @@ export default function AssistantPage() {
               </div>))}
             {typing && <div className="ap-msg bot ap-typing" aria-label="يكتب"><i /><i /><i /></div>}
           </div>
-          {"speechSynthesis" in window && (
+          {(
             <div className="ap-voicebar">
               <button className={autoRead ? "on" : ""} aria-pressed={autoRead}
                 onClick={() => { setAutoRead((v) => !v); if (autoRead) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); } }}>
-                <Volume2 size={15} /> اقرأ الردود تلقائيًا
+                <Volume2 size={15} /> اسمع صوتها تلقائيًا
               </button>
             </div>)}
           <form className="ap-input" onSubmit={(e) => { e.preventDefault(); send(input); inputRef.current?.focus(); }}>

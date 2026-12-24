@@ -1,89 +1,45 @@
-// صوت المساعد — أقصى طبيعية مجانية من أصوات المتصفح نفسه، بدون خادم أو مفتاح.
-// الجودة النهائية تعتمد على أصوات جهاز الزبون؛ الصوت البشري الكامل يحتاج خدمة خارجية.
+// صوت المساعد — تسجيلات بصوت بنت واحد تنطق الرد كاملًا.
+// الرد الثابت جمل مسجلة، والديناميكي سلسلة مقاطع مركّبة؛ تُحمّل عند الضغط فقط.
 
-export function cleanSpeech(text) {
-  return String(text || "")
-    .replace(/https?:\/\/\S+/g, " ")
-    .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}👑•·|_~^]/gu, " ")
-    .replace(/«([^»]+)»/g, "$1")
-    .replace(/\s+/g, " ").trim();
-}
+let current = null;
+let generation = 0;
 
-// تقسيم الرد لعبارات بوقفات طبيعية وتنغيم حسب نوع الجملة
-export function splitSpeech(text) {
-  const clean = cleanSpeech(text);
-  if (!clean) return [];
-  const parts = clean.match(/[^.؟!،؛:\n]+[.؟!،؛:]?/g) || [clean];
-  return parts.map((p) => p.trim()).filter(Boolean).map((p) => {
-    const q = p.endsWith("؟") || p.endsWith("?");
-    const ex = p.endsWith("!");
-    const comma = /[،؛:]$/.test(p);
-    return {
-      text: p.replace(/[.،؛:]$/, ""),
-      rate: q ? 0.93 : 0.97,
-      pitch: q ? 1.08 : ex ? 1.05 : 1.0,
-      pause: q || ex ? 340 : comma ? 200 : 280,
-    };
-  });
-}
-
-const NATURAL = /natural|neural|premium|enhanced|wavenet|online/i;
-// صوت واحد ثابت مختار بعناية: Natural/Neural ar-SA أولًا، ثم أفضل عربي متاح بصمت
-export function pickVoice(voices, preferredName) {
-  const list = voices || [];
-  if (preferredName) {
-    const hit = list.find((v) => v.name === preferredName);
-    if (hit) return hit;
-  }
-  const ar = list.filter((v) => /^ar([-_]|$)/i.test(v.lang || ""));
-  if (!ar.length) return null;
-  const score = (v) =>
-    (/^ar[-_]SA/i.test(v.lang) ? 40 : /^ar/i.test(v.lang) ? 20 : 0) +
-    (NATURAL.test(v.name) ? 30 : 0) +
-    (/google/i.test(v.name) ? 12 : 0) +
-    (/microsoft/i.test(v.name) ? 10 : 0) +
-    (v.default ? 2 : 0);
-  return [...ar].sort((a, b) => score(b) - score(a))[0];
-}
-export const arabicVoices = (voices) =>
-  (voices || []).filter((v) => /^ar([-_]|$)/i.test(v.lang || ""));
-
-// انتظار تحميل قائمة الأصوات (بعض المتصفحات تحملها متأخرة)
-export function loadVoices(timeout = 1500) {
-  return new Promise((resolve) => {
-    if (!("speechSynthesis" in window)) return resolve([]);
-    const now = speechSynthesis.getVoices();
-    if (now.length) return resolve(now);
-    let done = false;
-    const finish = () => { if (!done) { done = true; resolve(speechSynthesis.getVoices()); } };
-    speechSynthesis.addEventListener?.("voiceschanged", finish, { once: true });
-    setTimeout(finish, timeout);
-  });
-}
-
-// قراءة طبيعية: عبارات متتابعة بوقفات، ونداءات بداية/نهاية لحركة الكرة
-export async function speak(text, { onStart, onEnd } = {}) {
-  if (!("speechSynthesis" in window)) { onEnd?.(); return false; }
-  const chunks = splitSpeech(text);
-  if (!chunks.length) { onEnd?.(); return false; }
-  const voices = await loadVoices();
-  const voice = pickVoice(voices);
-  speechSynthesis.cancel();
-  onStart?.();
-  let i = 0;
-  const next = () => {
-    if (i >= chunks.length) { onEnd?.(); return; }
-    const c = chunks[i++];
-    const u = new SpeechSynthesisUtterance(c.text);
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "ar-SA";
-    u.rate = c.rate; u.pitch = c.pitch; u.volume = 1;
-    u.onend = () => setTimeout(next, c.pause);
-    u.onerror = () => { onEnd?.(); };
-    speechSynthesis.speak(u);
-  };
-  next();
-  return true;
-}
 export function stopSpeaking() {
-  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  generation++;
+  if (current) { current.onended = null; current.onerror = null; current.pause(); current = null; }
+}
+
+export const hasVoice = (msg) => Array.isArray(msg?.voiceSeq) && msg.voiceSeq.length > 0;
+
+// تشغيل سلسلة مقاطع متتابعة بسلاسة: تحميل المقطع التالي أثناء الحالي،
+// إيقاف واحد يوقف السلسلة كلها، وonStart/onEnd مرة وحدة للسلسلة كاملة.
+export function speakSeq(ids, { onStart, onEnd } = {}) {
+  const list = (ids || []).filter(Boolean);
+  if (!list.length) { onEnd?.(); return false; }
+  stopSpeaking();
+  const gen = generation;
+  let i = 0;
+  let preloaded = null;
+  const make = (id) => { const a = new Audio(`/audio/assistant/${id}.mp3`); a.preload = "auto"; return a; };
+  const finish = () => { if (gen === generation) { current = null; onEnd?.(); } };
+  const playNext = () => {
+    if (gen !== generation) return;
+    if (i >= list.length) return finish();
+    const audio = preloaded || make(list[i]);
+    preloaded = null;
+    current = audio;
+    if (i + 1 < list.length) preloaded = make(list[i + 1]); // preload التالي
+    const advance = () => {
+      if (gen !== generation || current !== audio) return;
+      i++;
+      if (i >= list.length) return finish();
+      setTimeout(playNext, 90); // فاصل طبيعي قصير بين المقاطع
+    };
+    audio.onended = advance;
+    audio.onerror = advance; // مقطع تالف لا يوقف بقية الرد
+    audio.play().catch(advance);
+  };
+  onStart?.();
+  playNext();
+  return true;
 }

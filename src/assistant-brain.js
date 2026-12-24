@@ -4,6 +4,7 @@
 // لا سعر ولا مدة محددة أبدًا: تقريبًا وحسب المشروع، ثم عرض من صاحب تكوين.
 import { visibleDemos, waLink } from "./data.js";
 import { matchDemos, demoRoute } from "./demo-match.js";
+import { seqForText, frag } from "./voice-map.js";
 
 // ---------- تطبيع النص ----------
 export const norm = (s) => String(s || "").toLowerCase()
@@ -161,13 +162,13 @@ export const NEEDS = [
   { id: "متجر وسلة شراء", keys: ["متجر", "سله", "بيع اونلاين", "شراء", "منتجات"] },
   { id: "حضور ومعرض أعمال", keys: ["حضور", "معرض", "تعريفي", "صفحه تعريفيه"] },
 ];
-const PLANS = {
+export const PLANS = {
   "الانطلاقة": "صفحة رئيسية غنية، معرض أعمال أو قائمة خدمات، نموذج طلب يصلك مباشرة، ربط واتساب وإنستغرام، وتصميم متجاوب مع الجوال.",
   "الاحترافية": "كل مزايا الانطلاقة، وكل فرع مربوط وكل طلب محسوب، طلبات كل فرع وحالاتها ظاهرة لك، وحجز أو طلب أونلاين.",
   "المتجر": "كل مزايا الاحترافية، منتجات وسلة شراء وفلاتر، إدارة منتجات وأسعار، عروض وكوبونات، وتقارير طلبات ومبيعات.",
 };
-const DISTRICTS = { "النرجس":"الرياض","الياسمين":"الرياض","ظهرة لبن":"الرياض","لبن":"الرياض","الملز":"الرياض","الشفا":"الرياض","الروضة":"الرياض","النسيم":"الرياض","العليا":"الرياض","حطين":"الرياض","الملقا":"الرياض","قرطبة":"الرياض","الصفا":"جدة","السلامة":"جدة","الرويس":"جدة","ابحر":"جدة","الحمدانية":"جدة","العزيزية":"الدمام","الشاطئ":"الدمام" };
-const CITIES = ["الرياض", "جدة", "مكة", "المدينة", "الدمام", "الخبر", "الظهران", "الطائف", "تبوك", "ابها", "خميس مشيط", "جازان", "نجران", "حائل", "القصيم", "بريدة", "عنيزة", "الاحساء", "الهفوف", "ينبع", "الجبيل", "حفر الباطن", "صنعاء", "عدن", "تعز", "الحديدة", "اب", "المكلا", "دبي", "ابوظبي", "الشارقة", "الدوحة", "الكويت", "المنامة", "مسقط", "القاهرة", "عمان"];
+export const DISTRICTS = { "النرجس":"الرياض","الياسمين":"الرياض","ظهرة لبن":"الرياض","لبن":"الرياض","الملز":"الرياض","الشفا":"الرياض","الروضة":"الرياض","النسيم":"الرياض","العليا":"الرياض","حطين":"الرياض","الملقا":"الرياض","قرطبة":"الرياض","الصفا":"جدة","السلامة":"جدة","الرويس":"جدة","ابحر":"جدة","الحمدانية":"جدة","العزيزية":"الدمام","الشاطئ":"الدمام" };
+export const CITIES = ["الرياض", "جدة", "مكة", "المدينة", "الدمام", "الخبر", "الظهران", "الطائف", "تبوك", "ابها", "خميس مشيط", "جازان", "نجران", "حائل", "القصيم", "بريدة", "عنيزة", "الاحساء", "الهفوف", "ينبع", "الجبيل", "حفر الباطن", "صنعاء", "عدن", "تعز", "الحديدة", "اب", "المكلا", "دبي", "ابوظبي", "الشارقة", "الدوحة", "الكويت", "المنامة", "مسقط", "القاهرة", "عمان"];
 const NUMWORDS = { "واحد": 1, "وحده": 1, "واحدة": 1, "اثنين": 2, "اثنان": 2, "تنين": 2, "فرعين": 2, "محلين": 2, "ثلاثه": 3, "ثلاث": 3, "تلاته": 3, "اربعه": 4, "اربع": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6, "سبعه": 7, "سبع": 7, "ثمانيه": 8, "ثمان": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10, "عشرين": 20 };
 
 export function brain(raw, ctx = {}) {
@@ -244,6 +245,19 @@ export function brain(raw, ctx = {}) {
   if (prev.branches && next.branches && prev.branches !== next.branches) corrections.push(`الفروع صارت ${next.branches}`);
   if (prev.city && next.city && prev.city !== next.city) corrections.push(`المدينة صارت ${next.city}`);
   const correctionLead = corrections.length ? `تمام، عدّلتها: ${corrections.join("، ")} 👑\n\n` : "";
+  const branchFragN = (b) => { const n = parseInt(b, 10); return b === "3+" || !n || n > 20 ? "many" : String(n); };
+  const needList = () => (next.needs?.length ? next.needs : next.need ? next.need.split(" + ") : []);
+  // سبب اختيار النموذج منطوقًا كاملًا بمقاطع (كلمات الزبون نفسها لا تُنطق ملخبطة)
+  const reasonSeq = (m) => {
+    const seq = [frag.choose(m.top.slug)];
+    const why = m.top.why || [];
+    if (why.some((w) => w.includes("مثل نشاطك"))) seq.push(frag.because(CATS.findIndex((c) => c.id === m.top.category)));
+    if (why.some((w) => w.includes("مثل ما طلبت"))) seq.push(frag.hitwords);
+    for (const n of needList()) if (why.some((w) => w.includes(n))) seq.push(frag.fits(NEEDS.findIndex((x) => x.id === n)));
+    if (why.some((w) => w.includes("فروع مربوطة"))) seq.push(frag.branchesBuilt);
+    if (seq.length === 1) seq.push(frag.style(m.top.slug));
+    return seq;
+  };
 
   const summaryText = () => [
     `السلام عليكم، أنا ${next.name ? next.name + "، " : ""}عميل من موقع تكوين وخلّصت المحادثة مع المساعد الذكي 👑`,
@@ -265,26 +279,46 @@ export function brain(raw, ctx = {}) {
   const finalAction = () => ({ label: "أرسل الملخص لتكوين واتساب", href: waLink(summaryText()), final: true });
   const done = () => next.step === "done";
   const withFinal = (a = []) => (done() ? [...a, finalAction()] : a);
-  const R = (text, extra = {}) => ({ text, ...extra, ctx: { ...next, ...(extra.ctx || {}) } });
+  const correctionSeq = () => {
+    if (!corrections.length) return [];
+    const seq = [frag.corrected];
+    if (prev.cat && next.cat && prev.cat !== next.cat) seq.push(frag.corrCat(CATS.findIndex((c) => c.id === next.cat)));
+    if (prev.branches && next.branches && prev.branches !== next.branches) seq.push(frag.corrBranches(branchFragN(next.branches)));
+    if (prev.city && next.city && prev.city !== next.city) seq.push(frag.corrCity(CITIES.indexOf(next.city)));
+    return seq;
+  };
+  const R = (text, extra = {}) => {
+    let voiceSeq = extra.voiceSeq;
+    if (!voiceSeq) {
+      const rest = correctionLead && text.startsWith(correctionLead) ? text.slice(correctionLead.length) : text;
+      const base = seqForText(rest);
+      voiceSeq = base ? [...(rest !== text ? correctionSeq() : []), ...base] : null;
+    }
+    return { text, voice: extra.voice, ...extra, voiceSeq, ctx: { ...next, ...(extra.ctx || {}) } };
+  };
   const demoAction = () => next.matchedSlug ? [{ label: `جرّب «${next.matchedDemo}»`, to: demoRoute(next.matchedSlug) }] : catObj() ? [{ label: `جرّب نموذج ${next.cat}`, to: demoRoute(catObj().demo) }] : [{ label: "تصفح النماذج", to: "/#gallery" }];
 
   // ---- خطوات التأهيل ----
-  const askBranches = () => R(pick("branches", [
-    `تمام${next.name ? " " + next.name : ""}، ${next.cat} 👑 كم فرع عندك؟`,
-    `اختيار موفق. ${next.cat} وكل فرع مربوط وكل طلب محسوب. كم فرع عندك الحين؟`,
-    `حلو. عشان أضبط لك الاقتراح: كم فرع لنشاطك؟`,
-  ]), { chips: ["فرع واحد", "فرعين", "3 فروع أو أكثر"], quick: { type: "branches", options: ["فرع واحد", "فرعين", "3 فروع", "أكثر من 3"] }, ctx: { step: "branches" } });
+  const askBranches = () => {
+    const ci = CATS.findIndex((c) => c.id === next.cat);
+    const v = pick("branches", [
+      { text: `تمام${next.name ? " " + next.name : ""}، ${next.cat} 👑 كم فرع عندك؟`, voiceSeq: [frag.askb1(ci)] },
+      { text: `اختيار موفق. ${next.cat} وكل فرع مربوط وكل طلب محسوب. كم فرع عندك الحين؟`, voiceSeq: [frag.askb2(ci)] },
+      { text: `حلو. عشان أضبط لك الاقتراح: كم فرع لنشاطك؟` },
+    ]);
+    return R(v.text, { voiceSeq: v.voiceSeq, chips: ["فرع واحد", "فرعين", "3 فروع أو أكثر"], quick: { type: "branches", options: ["فرع واحد", "فرعين", "3 فروع", "أكثر من 3"] }, voice: "ask-branches", ctx: { step: "branches" } });
+  };
   const askNeed = () => R(pick("need", [
     "وش أهم شي تحتاجه بالموقع؟",
     "تمام. وش أولويتك: طلبات، حجز، متجر وسلة، ولا حضور يعرض شغلك؟",
     "وصلت. وش الشي اللي لو ضبطناه بيفرق معك أكثر؟",
-  ]), { chips: NEEDS.map((n) => n.id), quick: { type: "need", multi: true, options: NEEDS.map((n) => n.id) }, ctx: { step: "need" } });
+  ]), { chips: NEEDS.map((n) => n.id), quick: { type: "need", multi: true, options: NEEDS.map((n) => n.id) }, voice: "ask-need", ctx: { step: "need" } });
   const askCity = () => R(pick("city", [
     "آخر سؤال: وش مدينتك؟",
     "قربنا نخلص 👑 نشاطك بأي مدينة؟",
     "تمام، وين موقع نشاطك؟ اكتب المدينة أو اختر:",
-  ]), { chips: ["الرياض", "جدة", "الدمام", "مدينة ثانية"], quick: { type: "city", options: ["الرياض", "جدة", "الدمام", "مكة", "المدينة", "صنعاء"] }, ctx: { step: "city" } });
-  const askCat = (lead) => R(lead, { chips: CATS.map((c) => c.id), quick: { type: "cat", options: CATS.map((c) => c.id) }, ctx: { step: done() ? "done" : "cat" } });
+  ]), { chips: ["الرياض", "جدة", "الدمام", "مدينة ثانية"], quick: { type: "city", options: ["الرياض", "جدة", "الدمام", "مكة", "المدينة", "صنعاء"] }, voice: "ask-city", ctx: { step: "city" } });
+  const askCat = (lead, voice = "ask-cat") => R(lead, { voice, chips: CATS.map((c) => c.id), quick: { type: "cat", options: CATS.map((c) => c.id) }, ctx: { step: done() ? "done" : "cat" } });
   const recommend = () => {
     const c = catObj() || CATS[0];
     next.plan = (next.needs || []).includes("متجر وسلة شراء") ? "المتجر"
@@ -293,9 +327,24 @@ export function brain(raw, ctx = {}) {
     const understood = `فهمت عليك${next.name ? " " + next.name : ""}: ${next.bizName ? `«${next.bizName}» ` : ""}${c.id}${next.city ? ` في ${next.city}${next.district ? "، حي " + next.district : ""}` : ""}${next.branches ? `، ${next.branches === "1" ? "فرع واحد" : next.branches + " فروع"}` : ""}، وتبغى ${next.need || "موقعًا يبيع عنك"}${next.urgent ? " وبسرعة" : ""}.`;
     const m = matchDemos(next);
     next.matchedDemo = m.top.name; next.matchedSlug = m.top.slug;
-    return R(`${correctionLead}${understood}\n\n${m.top.reason}\n\nالأنسب لك تقريبًا: باقة «${next.plan}» — ${PLANS[next.plan]}\n\n${c.pitch}\n\nتحت أقرب نموذج لطلبك تجرّبه بنفسك، وصورة معاينة حقيقية باسمك ومدينتك وفروعك 👇 السعر والمدة تقريبًا حسب مشروعك، واضغط «أبغى مثله» وبيوصل ملخصك كاملًا لصاحب تكوين واتساب.`,
-      { actions: [finalAction()], chips: ["غيّر شكل الصورة", "كم السعر تقريبًا؟", "كيف الدفع؟", "عدّل معلومة"],
-        card: { kind: "match-preview", cat: c.id, plan: next.plan, match: m, waHref: waLink(summaryText()) }, stage: "celebrate" });
+    const needs = needList();
+    const voiceSeq = [
+      ...correctionSeq(), frag.understood, frag.act(CATS.indexOf(c)),
+      ...(next.city ? [CITIES.includes(next.city) ? frag.city(CITIES.indexOf(next.city)) : frag.cityGeneric] : []),
+      ...(next.district && DISTRICTS[next.district] ? [frag.district(Object.keys(DISTRICTS).indexOf(next.district))] : []),
+      ...(next.branches ? [frag.branches(branchFragN(next.branches))] : []),
+      ...(needs.length ? needs.map((n, i) => (i === 0 ? frag.need : frag.needMore)(NEEDS.findIndex((x) => x.id === n))) : [frag.needGeneric]),
+      ...(next.urgent ? [frag.urgent] : []),
+      "f-label-model", ...reasonSeq(m),
+      frag.plan(Object.keys(PLANS).indexOf(next.plan)),
+      ...(seqForText(PLANS[next.plan]) || []),
+      "f-label-why", ...(seqForText(c.pitch) || []),
+      "f-label-next",
+      ...(seqForText("جرّب النموذج تحت بنفسك، وشوف صورة معاينة حقيقية باسمك ومدينتك وفروعك 👇 السعر والمدة تقريبًا حسب مشروعك، واضغط «أبغى مثله» وبيوصل ملخصك كاملًا لصاحب تكوين واتساب.") || []),
+    ];
+    return R(`${correctionLead}${understood}\n\nأقرب نموذج لطلبك:\n${m.top.reason}\n\nالأنسب لك تقريبًا باقة «${next.plan}»:\n${PLANS[next.plan]}\n\nليش يفيدك؟\n${c.pitch}\n\nالخطوة التالية:\nجرّب النموذج تحت بنفسك، وشوف صورة معاينة حقيقية باسمك ومدينتك وفروعك 👇 السعر والمدة تقريبًا حسب مشروعك، واضغط «أبغى مثله» وبيوصل ملخصك كاملًا لصاحب تكوين واتساب.`,
+      { voiceSeq, actions: [finalAction()], chips: ["غيّر شكل الصورة", "كم السعر تقريبًا؟", "كيف الدفع؟", "عدّل معلومة"],
+        voice: "recommend", card: { kind: "match-preview", cat: c.id, plan: next.plan, match: m, waHref: waLink(summaryText()) }, stage: "celebrate" });
   };
   // إكمال الخطوة التالية حسب ما نعرفه
   const advance = () => {
@@ -326,7 +375,7 @@ export function brain(raw, ctx = {}) {
   // ---- قاعدة المعرفة: كل ما حول تكوين وفكرته ----
   // كل نية: مفاتيح، ردود متعددة الصيغ، أزرار متابعة ذكية
   const KB = [
-    { id: "idea", label: "فكرة تكوين", keys: ["فكره", "ما تكوين", "عن تكوين", "وش تسوون", "ما تسوون", "خدماتكم", "خدمات", "تقدمون", "شغلكم", "عملكم", "تصميم مواقع"],
+    { id: "idea", label: "فكرة تكوين", keys: ["فكره تكوين", "وش فكره", "فكره", "ما تكوين", "عن تكوين", "وش تسوون", "ما تسوون", "خدماتكم", "خدمات", "تقدمون", "شغلكم", "عملكم", "تصميم مواقع"],
       replies: () => [pick("idea", [
         "فكرة تكوين بسيطة وتضرب 👑 مو بس موقع شكله حلو، موقع يبيع عنك: عميلك يتصفح ويطلب بضغطة بدون ما ينتظر ردك، وكل فرع مربوط وكل طلب محسوب، تعرف أي فرع يبيع وأي فرع نايم. تخصصنا ست فئات: مطعم، كافيه، مخبز، ملابس، بقالة، ورود، وكل فئة لها نموذج حي تجرّبه بنفسك كعميل.",
         "تكوين يصمم مواقع ومتاجر لست فئات: مطعم، كافيه، مخبز، ملابس، بقالة، ورود. الفرق مو الشكل بس: طلب عميلك ما يضيع بين رسائل واتساب، وكل فرع له حسابه. جرّب نموذج نشاطك واحكم بنفسك.",
@@ -455,7 +504,7 @@ export function brain(raw, ctx = {}) {
     { id: "start", label: "كيف نبدأ؟", keys: ["نبدا", "كيف ابدا", "خطوات", "اطلب موقع", "ابغى موقع", "اشترك", "سجل طلبي", "وش تحتاجون مني", "المطلوب مني"],
       replies: () => [pick("start", [
         "البداية بسيطة: تجاوبني هنا عن نشاطك وفروعك وحاجتك ومدينتك، وملخصك يوصل لصاحب تكوين واتساب بضغطة، ويرجع لك بعرض سعر ومدة تقريبية. بعد الاتفاق ترسل قائمتك أو منتجاتك وصورك إن وجدت، ونبني ونراجع معك قبل الإطلاق.",
-        "ثلاث خطوات: ملخص من هالمحادثة، عرض تقريبي واضح، ثم بناء ومراجعة وإطلاق. منك بس معلومات نشاطك وقائمتك.",
+        "ثلاث خطوات مرتبة:\n١) ملخص من هالمحادثة.\n٢) عرض سعر ومدة تقريبية واضحة.\n٣) بناء ومراجعة معك، ثم إطلاق موقعك.\nمنك بس معلومات نشاطك وقائمتك.",
       ])], chips: CATS.map((c) => c.id) },
     { id: "agreement", label: "الاتفاق والدفعات", keys: ["اتفاق", "استرجاع", "الغاء الطلب", "دفعه اولى", "عربون", "متى ادفع"],
       replies: () => [pick("agree", [
@@ -487,6 +536,21 @@ export function brain(raw, ctx = {}) {
         "زبائنك يجونك الحين، بس كم واحد راح لمنافسك لأنه طلب منه بضغطة؟ الموقع يمسك العميل المستعجل اللي ما ينتظر رد، ويحسب لك طلب كل فرع.",
         "اللي يجونك تعرفهم، واللي راحوا ما شفتهم. الموقع يفتح لك باب العميل اللي يطلب من جواله الحين.",
       ])], chips: ["جرّب نموذج نشاطي"] },
+    { id: "objection-think", label: "يفكّر ويشاور", keys: ["افكر", "بفكر", "اشاور", "استخير", "ارد لك", "بعدين اقرر", "خليني افكر"],
+      replies: () => [pick("think", [
+        "خذ راحتك، القرار قرارك 👑 بس لا تقرر على كلامي: جرّب نموذج نشاطك بنفسك كعميل، وشوف الطلب يخلص بضغطة وكل فرع مربوط وكل طلب محسوب. وبعدها ملخصك جاهز هنا متى ما حبيت ترسله، بدون أي التزام.",
+        "حقك تشاور وتفكر. خلّي عندك دليل قبل القرار: نموذج حي تجربه، وملخص جاهز بعرض تقريبي. القرار بعدها أسهل عليك وعلى شريكك.",
+      ])], chips: ["جرّب نموذج نشاطي", "وش نشاطي؟ أبدأ"] },
+    { id: "objection-time", label: "ما عنده وقت", keys: ["ما عندي وقت", "مشغول", "مو فاضي", "ما عندي مجال", "وقتي ضيق"],
+      replies: () => [pick("notime", [
+        "وهذا بالضبط سبب الموقع 👑 عميلك يطلب بضغطة بدون ما ينتظر ردك، وطلب كل فرع محسوب عندك، فشغلك يمشي وأنت مشغول. ومنك الحين بس تجاوبني أسئلة بسيطة وأجهّز ملخصك.",
+        "مشغول؟ الموقع يشتغل عنك: طلب وحجز وتتبع بدون رسائل رايحة جاية. كمّل معي دقيقة وأجهّز لك الملخص.",
+      ])], chips: ["وش نشاطي؟ أبدأ", "جرّب نموذج نشاطي"] },
+    { id: "objection-price", label: "السعر غالي", keys: ["غالي مره", "غالي جدا", "سعركم غالي", "مكلف مره", "ما اقدر على السعر"],
+      replies: () => [pick("expensive", [
+        "أفهمك، وما نبي نبيعك شي فوق حاجتك. السعر تقريبًا حسب نشاطك وفروعك وحجم موقعك، وفيه باقة بداية خفيفة للحضور وعرض الشغل. الغالي فعلًا عميل يروح لمنافسك لأنه طلب منه بضغطة. كمّل معي وأجهّز ملخصك لعرض يناسبك، وقرر بعد ما تشوفه، بدون التزام.",
+        "خلّنا نضبطها على قدك: باقة أخف تقريبًا حسب مشروعك، وتكبر متى ما كبر شغلك. ملخصك يوصل لصاحب تكوين ويرجع لك بعرض واضح، والقرار لك.",
+      ])], chips: ["وش الباقات؟", "وش نشاطي؟ أبدأ"] },
     { id: "other-cat", label: "نشاط خارج الستة", keys: ["صالون", "حلاقه", "عياده", "اسنان", "نادي رياضي", "جيم", "عقارات", "سيارات", "اثاث", "الكترونيات", "جوالات", "صيدليه", "ورشه", "مغسله", "فندق", "سفر", "تعليم", "مدرسه", "مكتب", "محاماه", "عطور", "مجوهرات"],
       replies: () => [pick("othercat", [
         "بصراحة تخصصنا الحالي ست فئات نتقنها: مطعم، كافيه، مخبز، ملابس، بقالة، ورود. نشاطك سجّلته وبيوصل لصاحب تكوين مع ملخصك، وهو يقولك وش يقدر يسوي لك. وجرّب أي نموذج تشوف مستوى الشغل.",
@@ -511,7 +575,8 @@ export function brain(raw, ctx = {}) {
   // ---- تدفق المحادثة ----
   if (/ابدا من جديد|من الصفر|امسح المحادثه|محادثه جديده/.test(t0)) {
     const fresh = { step: "cat", counts: next.counts, topics: [], questions: [] };
-    return { text: "تمام، بدينا من جديد 👑 وش نوع نشاطك؟", chips: CATS.map((c) => c.id),
+    return { text: "تمام، بدينا من جديد 👑 وش نوع نشاطك؟", voice: "restart",
+      voiceSeq: seqForText("تمام، بدينا من جديد 👑 وش نوع نشاطك؟"), chips: CATS.map((c) => c.id),
       quick: { type: "cat", options: CATS.map((c) => c.id) }, stage: "choosing", ctx: fresh };
   }
   const editM = t.match(/(?:عدل|غير|بدل) (?:معلومه|النشاط|نشاطي|الفروع|عدد الفروع|الحاجه|المدينه|مدينتي)/);
@@ -521,7 +586,7 @@ export function brain(raw, ctx = {}) {
     if (/فروع/.test(what)) { next.branches = ""; next.step = "branches"; return askBranches(); }
     if (/حاجه/.test(what)) { next.need = ""; next.needs = []; next.step = "need"; return askNeed(); }
     if (/مدينه/.test(what)) { next.city = ""; next.citySkipped = false; next.step = "city"; return askCity(); }
-    return R("وش المعلومة اللي أعدّلها؟", { chips: ["عدّل النشاط", "عدّل الفروع", "عدّل الحاجة", "عدّل المدينة"], stage: "choosing" });
+    return R("وش المعلومة اللي أعدّلها؟", { voice: "edit-which", chips: ["عدّل النشاط", "عدّل الفروع", "عدّل الحاجة", "عدّل المدينة"], stage: "choosing" });
   }
   if (/وريني|شكل موقعي|اقرب نموذج|صوره.*(موقعي|طلبي|تشبه)|معاينه|غير شكل|شكل ثاني/.test(t0)) {
     const c = catObj();
@@ -530,6 +595,9 @@ export function brain(raw, ctx = {}) {
     next.matchedDemo = m.top.name; next.matchedSlug = m.top.slug;
     return R(`${m.top.reason}\n\nوهذي صورة معاينة حقيقية تشبه طلبك${next.bizName ? ` «${next.bizName}»` : ""} 👇 ${next.city ? `في ${next.city}` : ""}${next.branches ? ` · ${next.branches} فروع` : ""} — وكل فرع مربوط، وكل طلب محسوب.`,
       { card: { kind: "match-preview", cat: c.id, plan: next.plan, match: m, waHref: waLink(summaryText()), variant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) },
+        voice: "preview", voiceSeq: [...reasonSeq(m), frag.preview,
+          ...(next.city && CITIES.includes(next.city) ? [frag.city(CITIES.indexOf(next.city))] : next.city ? [frag.cityGeneric] : []),
+          ...(next.branches ? [frag.branches(branchFragN(next.branches))] : []), frag.slogan],
         actions: done() ? [finalAction()] : [],
         chips: ["غيّر شكل الصورة", "أرسل الملخص", "عدّل معلومة"], stage: "present",
         ctx: { previewVariant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) } });
@@ -538,7 +606,7 @@ export function brain(raw, ctx = {}) {
     "أبشر 👑 اضغط الزر الأخضر وبيوصل ملخص محادثتنا كاملًا لصاحب تكوين واتساب.",
     "تمام. خطوة وحدة بس: الزر الأخضر تحت يرسل ملخصك جاهزًا، ما تحتاج تكتب شي.",
     "جاهز. ملخصك مكتوب، اضغط الإرسال وبيوصله على طول.",
-  ]), { actions: [finalAction()] });
+  ]), { voice: "send", actions: [finalAction()] });
 
   // إجابة عن سؤال أو سؤالين معًا، ثم استئناف التأهيل بذكاء
   if (scored.length && !(ctx.step === "cat" && catMentioned && scored[0].s < 4 && !isQuestion)) {
@@ -555,32 +623,40 @@ export function brain(raw, ctx = {}) {
     const actions = withFinal(top[0].k.actions || (["demos", "booking", "cart", "delivery", "design", "speed", "trust", "diff", "objection-have", "objection-noneed", "social"].includes(top[0].k.id) ? demoAction() : []));
     if (!done() && next.cat && next.branches && next.need && (next.city || next.citySkipped)) {
       const rec = recommend();
-      return { ...rec, text: text + "\n\n" + rec.text };
+      const kbSeq = seqForText(correctionLead && text.startsWith(correctionLead) ? text.slice(correctionLead.length) : text);
+      return { ...rec, voice: top[0].k.id, text: text + "\n\n" + rec.text,
+        voiceSeq: kbSeq && rec.voiceSeq ? [...kbSeq, ...rec.voiceSeq] : null };
     }
     const extraCard = top.some((x) => x.k.id === "plans") ? { kind: "plans" }
       : top.some((x) => x.k.id === "start") ? { kind: "steps" } : undefined;
-    if (top[0].k.id === "start" || top[0].k.id === "plans") { const a = advanceWith(text); return { ...a, card: extraCard }; }
-    return R(text + resume(), { actions, card: extraCard, chips: done() ? [...new Set([...chips, "أرسل الملخص"])].slice(0, 4) : chips });
+    if (top[0].k.id === "start" || top[0].k.id === "plans") { const a = advanceWith(text, top[0].k.id); return { ...a, card: extraCard }; }
+    return R(text + resume(), { voice: top[0].k.id, actions, card: extraCard, chips: done() ? [...new Set([...chips, "أرسل الملخص"])].slice(0, 4) : chips });
   }
-  function advanceWith(lead) {
+  function advanceWith(lead, voiceId) {
     const a = advance();
-    return { ...a, text: lead + "\n\n" + a.text };
+    const leadSeq = seqForText(correctionLead && lead.startsWith(correctionLead) ? lead.slice(correctionLead.length) : lead);
+    return { ...a, voice: voiceId, text: lead + "\n\n" + a.text,
+      voiceSeq: leadSeq && a.voiceSeq ? [...(correctionLead && lead.startsWith(correctionLead) ? correctionSeq() : []), ...leadSeq, ...a.voiceSeq] : null };
   }
 
   if (bye) return R(pick("bye", [
     "مع السلامة 👑 متى ما جهزت، ملخصك هنا وزر الإرسال جاهز، أو ارجع واسألني أي شي.",
     "في أمان الله. نماذجنا حية متى ما حبيت تجربها.",
-  ]), { actions: withFinal() });
-  if (greeting && !catMentioned)
-    return askCat(pick("hello", [
+  ]), { voice: "bye", actions: withFinal() });
+  if (greeting && !catMentioned) {
+    const g = pick("hello", [
       `هلا فيك بتكوين${next.name ? " " + next.name : ""} 👑 نصمم مواقع تبيع عنك، وكل فرع مربوط وكل طلب محسوب. وش نوع نشاطك؟`,
       "يا هلا 👑 أنا مساعد تكوين، أجاوبك عن الموقع والفكرة والباقات وأجهّز ملخصك. وش نشاطك؟",
       "نورت تكوين. قل لي نشاطك وأدلّك على النموذج والباقة المناسبة تقريبًا.",
-    ]));
+    ]);
+    const r = askCat(g, "greeting");
+    if (next.name) r.voiceSeq = seqForText(g.replace(" " + next.name, ""));
+    return r;
+  }
   if (thanks) return R(pick("thanks", [
     "العفو 👑 إذا جاهز، كمّل معي أو أرسل ملخصك بالزر الأخضر وبيوصل لصاحب تكوين كاملًا.",
     "تسلم. أي سؤال ثاني عن الموقع أو الفكرة أنا حاضر.",
-  ]) + resume(), { actions: withFinal(), chips: resumeChips() });
+  ]) + resume(), { voice: "thanks", actions: withFinal(), chips: resumeChips() });
   // إجابات التأهيل الصريحة
   if (ctx.step === "city" || (!next.city && next.cat && next.branches && next.need && cityFound)) {
     if (/مدينه ثانيه|تخطي|ما ابغى اقول/.test(t)) { next.citySkipped = true; next.city = ""; }
@@ -591,15 +667,16 @@ export function brain(raw, ctx = {}) {
   if ((catMentioned || next.branches || next.need || next.city) && (infoChanged || !done())) {
     if (next.cat && next.branches && next.need && (next.city || next.citySkipped)) return recommend();
     const a = advance();
-    return correctionLead ? { ...a, text: correctionLead + a.text } : a;
+    return correctionLead ? { ...a, text: correctionLead + a.text,
+      voiceSeq: a.voiceSeq ? [...correctionSeq(), ...a.voiceSeq] : null } : a;
   }
   if (ctx.step !== "cat" && !done()) return advance();
 
   // سؤال ما عرفناه: صدق + تسجيله للملخص + خيارات ذكية
   if (String(raw).trim().length > 2) next.questions = [...new Set([...next.questions, String(raw).trim().slice(0, 120)])].slice(-5);
   return R(pick("fallback", [
-    "سؤالك سجّلته وبيوصل لصاحب تكوين مع ملخصك عشان يجاوبك بنفسه، ما أبغى أفتي عليك. أنا أجاوب عن فكرة تكوين والنماذج والباقات والسعر والمدة تقريبًا والدفع والدومين والتطبيق والأمان والفروع والحجز والسلة. وش أقرب شي لسؤالك؟",
+    "سؤالك سجّلته وبيوصل لصاحب تكوين مع ملخصك عشان يجاوبك بنفسه، ما أبغى أفتي عليك.\n\nأنا أجاوب عن:\n• فكرة تكوين والنماذج والباقات.\n• السعر والمدة تقريبًا والدفع والدومين.\n• التطبيق والأمان والفروع والحجز والسلة.\n\nوش أقرب شي لسؤالك؟",
     "هذي ما عندي جوابها المضبوط، وسجّلتها لصاحب تكوين مع ملخصك. جرّب تسألني عن الفكرة، النماذج، الباقات، الدفع، أو الفروع، أو قل لي نشاطك ونكمل.",
     "ما أبغى أعطيك معلومة غلط، فسؤالك بيوصله مع الملخص. وش نوع نشاطك عشان أجهّز لك الاقتراح والملخص؟",
-  ]) + (done() ? "" : resume()), { actions: withFinal(), chips: ["وش فكرة تكوين؟", "كم السعر تقريبًا؟", "جرّب نموذج نشاطي", ...(!next.cat ? CATS.slice(0, 3).map((c) => c.id) : [])].slice(0, 6) });
+  ]) + (done() ? "" : resume()), { voice: "fallback", actions: withFinal(), chips: ["وش فكرة تكوين؟", "كم السعر تقريبًا؟", "جرّب نموذج نشاطي", ...(!next.cat ? CATS.slice(0, 3).map((c) => c.id) : [])].slice(0, 6) });
 }

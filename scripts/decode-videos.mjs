@@ -35,3 +35,12 @@ for (const cat of readdirSync("assets-src/preview")) {
     writeFileSync(`public/images/preview/${cat}/${name.slice(0, -4)}`, data);
   }
 }
+
+// Assistant recorded voice clips ship as base64 text; decoded at build time,
+// loaded by the page only when the customer taps play.
+mkdirSync("public/audio/assistant", { recursive: true });
+for (const name of readdirSync("assets-src/audio")) {
+  if (!name.endsWith(".b64")) continue;
+  const data = Buffer.from(readFileSync(`assets-src/audio/${name}`, "utf8"), "base64");
+  writeFileSync(`public/audio/assistant/${name.slice(0, -4)}`, data);
+}
