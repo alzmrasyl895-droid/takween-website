@@ -99,15 +99,20 @@ create index if not exists events_demo_idx on public.events(demo_slug, created_a
 -- Anti-spam: max 5 leads / 10 demo orders per phone per hour (when phone given)
 create or replace function public.shared_rate_limit() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare n int; lim int;
+declare n int; lim int; ph text;
 begin
-  if tg_table_name='leads' and new.phone is not null then
-    select count(*) into n from public.leads where phone=new.phone and created_at > now()-interval '1 hour';
+  -- to_jsonb: leads.phone vs demo_orders.customer_phone differ; direct
+  -- new.<field> references fail on the other table's record type.
+  ph := case when tg_table_name='leads' then to_jsonb(new)->>'phone'
+             else to_jsonb(new)->>'customer_phone' end;
+  if ph is null then return new; end if;
+  if tg_table_name='leads' then
+    select count(*) into n from public.leads where phone=ph and created_at > now()-interval '1 hour';
     lim := 5;
-  elsif tg_table_name='demo_orders' and new.customer_phone is not null then
-    select count(*) into n from public.demo_orders where customer_phone=new.customer_phone and created_at > now()-interval '1 hour';
+  else
+    select count(*) into n from public.demo_orders where customer_phone=ph and created_at > now()-interval '1 hour';
     lim := 10;
-  else return new; end if;
+  end if;
   if n >= lim then raise exception 'rate_limited'; end if;
   return new;
 end $$;
