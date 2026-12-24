@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Check, Coffee, Croissant, Download, Flower2, MessageCircle, Pause, Pencil, RefreshCw, RotateCcw, Send, Shirt, ShoppingBasket, Sparkles, Store, UtensilsCrossed, Volume2 } from "lucide-react";
 import { brain, CATS } from "./assistant-brain.js";
 import { drawPreview } from "./preview-image.js";
-import { speakSeq, stopSpeaking, hasVoice } from "./voice.js";
+import { speakSeq, stopSpeaking, hasVoice, preloadVoice } from "./voice.js";
 import { seqForText } from "./voice-map.js";
 import { saveLead, trackEvent, demoSlugOf } from "./lib/shared-db.js";
 import "./assistant-page.css";
@@ -11,7 +11,7 @@ import "./assistant-page.css";
 // صفحة مساعد تكوين المستقلة v3 — فهم وتفاعل أكبر + صورة معاينة محلية.
 
 // صفحة مساعد تكوين المستقلة — نفس عقل assistant-brain.js، تجربة 3D خفيفة.
-const HELLO = { from: "bot", voice: "hello", voiceSeq: null, text: "هلا فيك بتكوين 👑 أنا مساعدك الذكي، اسألني أي شي عن الموقع والفكرة والباقات والدفع والفروع، أو قل لي نشاطك وأدلّك على النموذج المناسب.",
+const HELLO = { from: "bot", voice: "hello", voiceSeq: null, text: "هلا فيك بتكوين 👑 أنا أصيل، مساعدك الذكي، اسألني أي شي عن الموقع والفكرة والباقات والدفع والفروع، أو قل لي نشاطك وأدلّك على النموذج المناسب.",
   chips: ["وش فكرة تكوين؟", "كم السعر تقريبًا؟"], quick: { type: "cat", options: CATS.map((c) => c.id) } };
 HELLO.voiceSeq = seqForText(HELLO.text);
 
@@ -24,28 +24,42 @@ const PARTICLES = [
 
 // «نبض تكوين»: منصة رئيسية بالمنتصف وستة فروع مربوطة، نقاط طلبات تسافر وعدّادات تنبض.
 const NODES = [
-  { x: 20, y: 15 }, { x: 80, y: 15 }, { x: 17, y: 45 },
-  { x: 83, y: 45 }, { x: 23, y: 74 }, { x: 77, y: 74 },
+  { x: 19, y: 14 }, { x: 81, y: 14 }, { x: 15.5, y: 44 },
+  { x: 84.5, y: 44 }, { x: 19, y: 76 }, { x: 81, y: 76 },
 ];
 const NODE_ICONS = { "مطعم": UtensilsCrossed, "كافيه": Coffee, "مخبز": Croissant, "ملابس": Shirt, "بقالة": ShoppingBasket, "ورود": Flower2 };
 
 // أشكال الشفايف حسب الحرف (من كود Claude، معدّلة لوجهنا الواقعي):
 // ب/م تنغلق، و تستدير وتضيق، ا/ع تفتح، ي تتسع — تُركّب فوق مستوى الصوت الحقيقي.
+// v14: طبقات شفايف حقيقية لكل عائلة حرف: مستديرة (و)، أسنان على شفة (ف)،
+// واسعة (ي/س)، مغلقة (ب/م)، مفتوحة (ا/ع) — تُخلط بسلاسة مع استباق الحرف التالي.
 const shapeFor = (ch) =>
-  "بمف ،.".includes(ch) ? { w: 0.92, o: 0.04 } :
-  "وؤ".includes(ch)     ? { w: 0.62, o: 0.55 } :
-  "اأآإعح".includes(ch) ? { w: 1.0,  o: 0.95 } :
-  "يىئ".includes(ch)    ? { w: 1.22, o: 0.32 } :
-                          { w: 1.0,  o: 0.5 };
+  "بم".includes(ch)     ? { w: 0.92, o: 0.03, v: "press" } :
+  "ف".includes(ch)      ? { w: 0.98, o: 0.16, v: "teeth" } :
+  "وؤ".includes(ch)     ? { w: 0.62, o: 0.55, v: "round" } :
+  "اأآإعحغه".includes(ch) ? { w: 1.0, o: 0.95, v: "open" } :
+  "يىئسشزص".includes(ch) ? { w: 1.2, o: 0.34, v: "wide" } :
+  " ،.؟?!".includes(ch) ? { w: 1.0,  o: 0.05, v: "rest" } :
+                          { w: 1.0,  o: 0.52, v: "half" };
 const lerp = (a, b, k) => a + (b - a) * k;
 const ORDER_SEQ = [0, 3, 1, 4, 2, 5, 3, 0, 5, 2, 1, 4];
 
-function Scene({ state, selected, onPick, speakingText }) {
+// v13: قراءة مشاعر العميل من كلامه لتتفاعل بوجهها قبل ردها
+const moodOf = (t) =>
+  /مع السلامه|مع السلامة|الى اللقاء|إلى اللقاء|وداع|باي|خلاص شكرا|شكرا خلاص|نشوفك/.test(t) ? "farewell" :
+  /واو|معقول|صدق|جد|كيف يعني|وشلون|مستحيل|عجيب|غريب|\?\?|؟؟/.test(t) ? "surprise" :
+  /غالي|مشكله|مشكلة|زعلان|تعبان|صعب|ما اقدر|ماقدر|خايف|قلق/.test(t) ? "care" :
+  /شكر|مشكور|حلو|ممتاز|رائع|جميل|احسنت|أحسنت|يعطيك العافيه|يعطيك العافية|تسلم|اعتمد|تمام|👑|❤|😍|🔥/.test(t) ? "joy" :
+  /سعر|باقه|باقة|دفع|مده|مدة|تفاصيل|عقد|ضمان|فروع|طلبات/.test(t) ? "focus" : null;
+
+function Scene({ state, selected, onPick, speakingText, mood }) {
   const ref = useRef(null);
   const raf = useRef(0);
   const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const faceRef = useRef(null);
   const dotRef = useRef(null);
+  const trailRef = useRef(null);
+  const capTimer = useRef(0);
   const [counts, setCounts] = useState([12, 9, 7, 11, 8, 6]);
   const [pulse, setPulse] = useState(-1);   // فرع وصل طلبه توًا: عدّاد + ابتسامة
   const [active, setActive] = useState(-1); // فرع طلبه مسافر الآن: خط مضيء
@@ -53,7 +67,17 @@ function Scene({ state, selected, onPick, speakingText }) {
   const [reduced] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   // محرك المشهد كله بحلقة واحدة (منطق Claude): صف طلبات متتالية، رمش، نظر، شفايف
   const eng = useRef({ queue: [], order: null, nextIn: 900, seq: 0, happy: 0,
-    blinkIn: 1600, lid: 0, gx: 0, gy: 0, brow: 0, level: 0, mouthW: 1, speechAt: 0 });
+    blinkIn: 1600, blinkT: -1, lid: 0, gx: 0, gy: 0, brow: 0, level: 0, mouthW: 1, speechAt: 0,
+    smile: 0, mouthSm: 0, nodAt: -1e9, wander: { x: 0, y: 0, next: 2200 }, trail: { x: 50, y: 45 },
+    // v12: فيزياء رأس بنابض، نظر يتبع العميل، تحية باللمس، إيقاع كلام، وضعية حية
+    hx: 0, hy: 0, hvx: 0, hvy: 0, pointer: { x: 0, y: 0, at: -1e9 }, greet: 0,
+    beat: 0, prevMouth: 0, posture: 0, postureT: 0, postureNext: 7000,
+    listenNodIn: 2400, blinkDepth: 1, tiltSm: 0, leanSm: 0,
+    // v13: مشاعر ملساء + نظرة خاطفة لاختيار العميل
+    moodType: null, moodUntil: 0, joy: 0, surprise: 0, focus: 0, farewell: 0, care: 0,
+    glance: { x: 0, y: 0, until: 0 },
+    // v14: أوزان طبقات الشفايف ملساء
+    vRound: 0, vTeeth: 0, vWide: 0, jaw: 0 });
   const stateRef = useRef(state); stateRef.current = state;
   const textRef = useRef(""); 
 
@@ -68,7 +92,19 @@ function Scene({ state, selected, onPick, speakingText }) {
     return () => window.removeEventListener("takween-voice-level", onLevel);
   }, []);
 
-  const enqueue = (i) => { if (i >= 0 && i < 6) eng.current.queue.push(i); };
+  const enqueue = (i) => { if (i >= 0 && i < 6 && eng.current.queue.length < 8) eng.current.queue.push(i); };
+
+  // v13: شعور جديد يصلها فتتفاعل فورًا: دهشة توسّع عينها، فرح يومئ، وداع يلوّح بميلان
+  useEffect(() => {
+    if (!mood?.type) return;
+    const s = eng.current, now = performance.now();
+    s.moodType = mood.type;
+    s.moodUntil = now + (mood.type === "farewell" ? 3400 : mood.type === "focus" ? 4200 : 2600);
+    if (mood.type === "joy") { s.nodAt = now; s.happy = Math.max(s.happy, 1500); }
+    if (mood.type === "surprise") { s.blinkIn = Math.max(s.blinkIn, 900); s.blinkDepth = 0.6; }
+    if (mood.type === "farewell") { s.nodAt = now + 500; s.happy = Math.max(s.happy, 2200); }
+    if (mood.type === "care") { s.nodAt = now + 350; }
+  }, [mood]);
 
   useEffect(() => {
     if (reduced) return;
@@ -79,12 +115,17 @@ function Scene({ state, selected, onPick, speakingText }) {
     // معاينة/اختبار: ?face-demo=1 يشغّل كلامًا تجريبيًا بأشكال الحروف
     const demo = new URLSearchParams(location.search).has("face-demo");
     if (demo && !textRef.current) { textRef.current = "هلا فيك بتكوين، كل فرع مربوط وكل طلب محسوب، وأنا أتابع طلبات فروعك لحظة بلحظة"; s.speechAt = performance.now(); }
+    // معاينة v13: تدوير المشاعر لعرضها بالمقطع
+    const demoMoods = ["surprise", "joy", "focus", "care", "farewell"];
+    let demoMoodAt = 0, demoMoodI = 0;
 
     const arrive = (i) => {
       setCounts((c) => c.map((v, j) => (j === i ? v + 1 : v)));
-      setPulse(i); setActive(-1); s.happy = 1500; s.nextIn = 1700;
+      setPulse(i); setActive(-1); s.happy = 1700; s.nextIn = 1800; s.nodAt = performance.now();
+      s.blinkIn = Math.min(s.blinkIn, 420);
       setCaption(`وصل طلب من ${CATS[i].id}… وانحسب ✓`);
-      setTimeout(() => { setPulse(-1); setCaption(null); }, 1600);
+      clearTimeout(capTimer.current);
+      capTimer.current = setTimeout(() => { setPulse(-1); setCaption(null); }, 1700);
     };
 
     const frame = (now) => {
@@ -95,14 +136,33 @@ function Scene({ state, selected, onPick, speakingText }) {
       if (!el) return;
       const busy = stateRef.current === "speaking" || stateRef.current === "thinking";
 
+      const st = stateRef.current;
+      const speakingNow = st === "speaking" || demo;
+
+      // v13: تنعيم المشاعر نحو هدفها، وانطفاؤها بهدوء بعد مدتها
+      if (demo && now > demoMoodAt) {
+        demoMoodAt = now + 2400;
+        s.moodType = demoMoods[demoMoodI++ % demoMoods.length];
+        s.moodUntil = now + 2100;
+        if (s.moodType === "joy" || s.moodType === "farewell") s.nodAt = now + 250;
+        if (s.moodType === "surprise") s.blinkIn = Math.max(s.blinkIn, 850);
+      }
+      const moodOn = now < s.moodUntil ? s.moodType : null;
+      const mK = 1 - Math.exp(-dt / 240);
+      s.joy = lerp(s.joy, moodOn === "joy" ? 1 : 0, mK);
+      s.surprise = lerp(s.surprise, moodOn === "surprise" ? 1 : 0, 1 - Math.exp(-dt / 130));
+      s.focus = lerp(s.focus, moodOn === "focus" ? 1 : 0, mK);
+      s.farewell = lerp(s.farewell, moodOn === "farewell" ? 1 : 0, mK);
+      s.care = lerp(s.care, moodOn === "care" ? 1 : 0, mK);
+
       // طلبات متتالية بصفّ: واحد يسافر، يصل فيُحسب وتبتسم، ثم التالي
       if (!s.order && !s.queue.length && !busy && (s.nextIn -= dt) < 0)
         s.queue.push(ORDER_SEQ[s.seq++ % ORDER_SEQ.length]);
       if (!s.order && s.queue.length) { s.order = { i: s.queue.shift(), p: 0 }; setActive(s.order.i); }
-      let tx = 0, ty = 0, browT = 0;
+      let tx = null, ty = 0, browT = 0;
       if (s.order) {
         const o = s.order, n = NODES[o.i];
-        o.p += dt / (s.queue.length ? 750 : 1500); // يسرّع إذا تراكمت الطلبات
+        o.p += dt / (s.queue.length ? 780 : 1550); // يسرّع إذا تراكمت الطلبات
         const k = Math.min(o.p, 1), q = k * k * (3 - 2 * k); // انطلاق ووصول ناعمان
         const cx = (50 + n.x) / 2, cy = (45 + n.y) / 2 - 4, u = 1 - q;
         const x = u * u * n.x + 2 * u * q * cx + q * q * 50;
@@ -111,46 +171,176 @@ function Scene({ state, selected, onPick, speakingText }) {
           dot.setAttribute("transform", `translate(${x * 6} ${y * 3.4})`);
           dot.style.opacity = k < 0.06 ? k / 0.06 : k > 0.88 ? Math.max(0, (1 - k) / 0.12) : 1;
         }
+        // ذيل ضوئي يلحق الطلب بتأخير خفيف
+        const trK = 1 - Math.exp(-dt / 95);
+        s.trail.x = lerp(s.trail.x, x, trK); s.trail.y = lerp(s.trail.y, y, trK);
+        if (trailRef.current) {
+          trailRef.current.setAttribute("transform", `translate(${s.trail.x * 6} ${s.trail.y * 3.4})`);
+          trailRef.current.style.opacity = dot ? Number(dot.style.opacity || 0) * 0.5 : 0;
+        }
         tx = Math.max(-1, Math.min(1, (x - 50) / 26));
         ty = Math.max(-1, Math.min(1, (y - 45) / 22));
         browT = Math.pow(Math.max(0, Math.min(1, (k - 0.42) / 0.34)), 2);
-        if (o.p >= 1) { const i = o.i; s.order = null; if (dot) dot.style.opacity = 0; arrive(i); }
+        if (o.p >= 1) { const i = o.i; s.order = null; if (dot) dot.style.opacity = 0;
+          if (trailRef.current) trailRef.current.style.opacity = 0; arrive(i); }
       }
 
-      // النظر والحواجب بانسياب
-      const slow = 1 - Math.exp(-dt / 160);
-      s.gx = lerp(s.gx, tx, slow); s.gy = lerp(s.gy, ty, slow); s.brow = lerp(s.brow, browT, slow);
+      // النظر حسب الحالة: طلب مسافر، أو تفكير للأعلى، أو إصغاء للزائر، أو تجوّل حيّ
+      const pointerFresh = now - s.pointer.at < 2800;
+      if (tx === null) {
+        if (now < s.glance.until) { tx = s.glance.x; ty = s.glance.y; } // تنظر لاختيار العميل لحظة
+        else if (s.focus > 0.45) { tx = 0; ty = 0.16; } // تركيز: نظر ثابت للعميل
+        else if (s.farewell > 0.45 || s.care > 0.45) { tx = 0; ty = 0.05; }
+        else if (st === "thinking") { tx = -0.55; ty = -0.52; }
+        else if (pointerFresh && !speakingNow) { tx = s.pointer.x * 0.9; ty = s.pointer.y * 0.75; } // تنظر ليد العميل/مؤشره
+        else if (st === "listening") { tx = 0; ty = 0.1; }
+        else if (st === "celebrate" || st === "present") { tx = 0; ty = -0.06; }
+        else {
+          if ((s.wander.next -= dt) < 0) {
+            s.wander.next = 2400 + Math.random() * 2600;
+            const c = Math.random() < 0.38;
+            s.wander.x = c ? 0 : (Math.random() * 2 - 1) * (speakingNow ? 0.34 : 0.72);
+            s.wander.y = c ? 0.02 : (Math.random() * 2 - 1) * 0.4;
+            // قفزة نظر طبيعية تصاحبها رمشة أحيانًا، مثل الإنسان
+            if (Math.abs(s.wander.x - s.gx) > 0.45 && Math.random() < 0.55)
+              s.blinkIn = Math.min(s.blinkIn, 60);
+          }
+          tx = s.wander.x; ty = s.wander.y;
+        }
+      }
+      // عين سريعة (قفزة) ورأس يلحقها بنابض ناعم بتجاوز خفيف — لا انزلاق آلي
+      const eyeK = 1 - Math.exp(-dt / 62);
+      s.gx = lerp(s.gx, tx, eyeK); s.gy = lerp(s.gy, ty, eyeK);
+      const stiff = 0.00034, damp = Math.exp(-dt / 245);
+      s.hvx = (s.hvx + (s.gx - s.hx) * stiff * dt) * damp;
+      s.hvy = (s.hvy + (s.gy - s.hy) * stiff * dt) * damp;
+      s.hx += s.hvx * dt; s.hy += s.hvy * dt;
+      s.greet = Math.max(0, s.greet - dt);
       s.happy = Math.max(0, s.happy - dt);
 
-      // رمش ناعم عشوائي، وعيناها تضيقان قليلًا مع ابتسامة الوصول
+      // حواجب حقيقية: ترتفع والطلب جاي، ومع التفكير والإصغاء والاحتفال
+      browT = Math.max(browT, s.happy ? 0.55 : 0, s.greet ? 0.9 : 0,
+        s.surprise, s.joy * 0.6, s.focus * 0.3, s.care * 0.45, s.farewell * 0.5,
+        st === "thinking" ? 0.42 : st === "listening" ? 0.34 :
+        st === "celebrate" ? 0.85 : st === "present" ? 0.5 : 0);
+      s.brow = lerp(s.brow, browT, 1 - Math.exp(-dt / 170));
+
+      // الشفايف v14: قوة الصوت تفتح، وعائلة الحرف تختار طبقة الشفايف الحقيقية،
+      // مع استباق (coarticulation): شكلها يبدأ يميل للحرف التالي قبل نطقه كالبشر.
+      let mouth = s.level, wT = 1, vT = { round: 0, teeth: 0, wide: 0 };
+      const text = textRef.current;
+      if (text && speakingNow) {
+        const idx = Math.floor((now - s.speechAt) / 84);
+        const ch = text[idx % text.length], nx = text[(idx + 1) % text.length];
+        const sh = shapeFor(ch || " "), sn = shapeFor(nx || " ");
+        wT = sh.w * 0.72 + sn.w * 0.28;
+        mouth = Math.max(s.level * (0.35 + sh.o * 0.75), demo ? sh.o * 0.85 : 0);
+        if (sh.v === "rest") mouth *= 0.22; // وقفة بين الكلمات
+        const amp = Math.min(1, 0.35 + mouth * 1.15); // الطبقة تظهر بقوة الكلام
+        for (const k of ["round", "teeth", "wide"])
+          vT[k] = ((sh.v === k ? 0.78 : 0) + (sn.v === k ? 0.34 : 0)) * amp;
+      } else mouth = 0;
+      const mTau = mouth > s.mouthSm ? 36 : 108; // فتح سريع وإغلاق أهدأ، بدون رجفة
+      s.mouthSm = lerp(s.mouthSm, Math.min(1, mouth), 1 - Math.exp(-dt / mTau));
+      s.mouthW = lerp(s.mouthW, wT, 1 - Math.exp(-dt / 48));
+      const vK = 1 - Math.exp(-dt / 58); // خلط طبقات الشفايف بلا قفزات
+      s.vRound = lerp(s.vRound, Math.min(1, vT.round), vK);
+      s.vTeeth = lerp(s.vTeeth, Math.min(1, vT.teeth), vK);
+      s.vWide = lerp(s.vWide, Math.min(1, vT.wide), vK);
+      const vMax = Math.max(s.vRound, s.vTeeth, s.vWide);
+      // فكّ ينزل مع الفتحة الكبيرة، ويهدأ أسرع من الشفايف
+      s.jaw = lerp(s.jaw, s.mouthSm, 1 - Math.exp(-dt / 70));
+      // دهشة بلا كلام: فم صغير مستدير لحظة؛ والطبقات الخاصة تخفف العامة
+      const half = Math.min(1, s.mouthSm * 2.1 + (!speakingNow ? s.surprise * 0.5 : 0)) * (1 - vMax * 0.82);
+      const talk = Math.max(0, Math.min(1, (s.mouthSm - 0.3) / 0.58)) * (1 - vMax * 0.85);
+
+      // ابتسامة حقيقية: وصول طلب واحتفال وعرض، وخفيفة بين جمل الكلام
+      const smileT = s.greet ? 1 : s.happy ? 1 : s.joy > 0.4 ? 1 : s.farewell > 0.4 ? 0.92 :
+        s.care > 0.4 ? 0.62 : s.surprise > 0.4 ? 0.18 : s.focus > 0.4 ? 0.34 :
+        st === "celebrate" ? 1 : st === "present" ? 0.85 :
+        speakingNow ? (s.mouthSm < 0.16 ? 0.42 : 0.1) :
+        st === "listening" ? 0.5 : st === "thinking" ? 0.12 : 0.3;
+      s.smile = lerp(s.smile, smileT, 1 - Math.exp(-dt / (smileT > s.smile ? 190 : 340)));
+
+      // رمش طبيعي غير متماثل: إغلاق سريع وفتح أهدأ، ورمشة مزدوجة أحيانًا
       s.blinkIn -= dt;
       let lid = 0;
-      if (s.blinkIn < 150) lid = Math.max(0, 1 - Math.abs(s.blinkIn - 75) / 75);
-      if (s.blinkIn <= 0) s.blinkIn = (Math.random() < 0.2 ? 340 : 2300 + Math.random() * 2700);
-      s.lid = lerp(s.lid, Math.max(lid, s.happy ? 0.16 : 0), 1 - Math.exp(-dt / 34));
-
-      // الشفايف: قوة الصوت تفتح، وشكل الحرف يضبط العرض والفتحة
-      let mouth = s.level, wT = 1;
-      const text = textRef.current;
-      if (text && (stateRef.current === "speaking" || demo)) {
-        const idx = Math.floor((now - s.speechAt) / 88);
-        const ch = text[idx % text.length];
-        const sh = shapeFor(ch || " ");
-        wT = sh.w;
-        mouth = Math.max(s.level * (0.35 + sh.o * 0.75), demo ? sh.o * 0.85 : 0);
-        if (ch === " " || "،.".includes(ch)) mouth *= 0.25; // وقفة بين الكلمات
+      if (s.blinkT < 0 && s.blinkIn <= 0) { s.blinkT = 0; s.blinkDepth = Math.random() < 0.16 ? 0.82 : 1; }
+      if (s.blinkT >= 0) {
+        s.blinkT += dt;
+        const t = s.blinkT;
+        lid = (t < 92 ? (t / 92) ** 1.35 : Math.max(0, 1 - (t - 92) / 152)) * s.blinkDepth;
+        if (t >= 244) { s.blinkT = -1;
+          s.blinkIn = Math.random() < 0.18 ? 300 : 2300 + Math.random() * 2800; }
       }
-      s.mouthW = lerp(s.mouthW, wT, 1 - Math.exp(-dt / 52));
+      // دهشة/تركيز: عين مفتوحة أكثر؛ فرح/وداع: عين تبتسم
+      s.lid = lerp(s.lid, Math.max(lid * (1 - s.surprise * 0.55 - s.focus * 0.3),
+        s.smile * 0.14 + s.joy * 0.1 + s.farewell * 0.08), 1 - Math.exp(-dt / 30));
 
-      el.style.setProperty("--gx", s.gx.toFixed(3));
-      el.style.setProperty("--gy", s.gy.toFixed(3));
-      el.style.setProperty("--brow", s.brow.toFixed(3));
-      el.style.setProperty("--lid", s.lid.toFixed(3));
-      el.style.setProperty("--mouth", Math.min(1, mouth).toFixed(3));
-      el.style.setProperty("--mouthw", s.mouthW.toFixed(3));
+      // إيقاع الكلام: إيماءة رأس صغيرة على المقاطع القوية، وإيماء إصغاء دوري
+      if (speakingNow && s.prevMouth < 0.52 && s.mouthSm >= 0.52) s.beat = 1;
+      s.prevMouth = s.mouthSm;
+      s.beat *= Math.exp(-dt / 190);
+      if (st === "listening" && (s.listenNodIn -= dt) < 0) {
+        s.listenNodIn = 2600 + Math.random() * 1800;
+        if (now - s.nodAt > 1200) s.nodAt = now;
+      }
+      // وضعية حية: نقلة وزن خفيفة كل بضع ثوانٍ، وميلان رأس حسب الحالة
+      if ((s.postureNext -= dt) < 0) {
+        s.postureNext = 8000 + Math.random() * 6000;
+        s.postureT = (Math.random() * 2 - 1) * 0.55;
+      }
+      s.posture = lerp(s.posture, s.postureT, 1 - Math.exp(-dt / 1400));
+      const tiltT = s.farewell > 0.3 ? 2.6 + Math.sin(now / 300) * 1.5 * s.farewell : // تلويح وداع بالميلان
+        s.care > 0.3 ? 3.1 : s.surprise > 0.3 ? -1.2 : s.focus > 0.3 ? 0.7 :
+        st === "listening" ? 2.1 : st === "thinking" ? -2.7 :
+        st === "celebrate" ? Math.sin(now / 260) * 1.6 : s.greet ? 1.8 : s.posture * 1.5;
+      s.tiltSm = lerp(s.tiltSm, tiltT, 1 - Math.exp(-dt / 320));
+      // اقتراب خفيف: إصغاء وتحية واحتفال تقرّبها من العميل؛ دهشة ترجعها قليلًا
+      const leanT = s.surprise > 0.3 ? -0.42 : s.focus > 0.3 ? 0.66 : s.care > 0.3 ? 0.58 :
+        s.joy > 0.3 ? 0.7 : s.farewell > 0.3 ? 0.4 :
+        s.greet ? 1 : st === "listening" ? 0.72 : st === "celebrate" ? 0.85 :
+        speakingNow ? 0.34 : st === "thinking" ? -0.3 : 0;
+      s.leanSm = lerp(s.leanSm, leanT, 1 - Math.exp(-dt / 380));
+
+      // تنفس غير منتظم كالبشر وإيماءة وصول وتمايل رأس بطيء
+      const breath = Math.sin(now / 690) * 0.78 + Math.sin(now / 1730 + 1.3) * 0.22;
+      const sway = Math.sin(now / 5300) * 0.75 + Math.sin(now / 9100) * 0.4;
+      const nodAge = now - s.nodAt;
+      const nod = (nodAge < 900 ? Math.sin(nodAge / 95) * Math.exp(-nodAge / 300) : 0)
+        + (speakingNow ? s.mouthSm * 0.3 + s.beat * 0.42 : 0);
+
+      const root = ref.current;
+      root.style.setProperty("--gx", s.gx.toFixed(3));
+      root.style.setProperty("--gy", s.gy.toFixed(3));
+      root.style.setProperty("--brow", s.brow.toFixed(3));
+      root.style.setProperty("--lid", s.lid.toFixed(3));
+      root.style.setProperty("--mouth", s.mouthSm.toFixed(3));
+      root.style.setProperty("--mouthw", s.mouthW.toFixed(3));
+      root.style.setProperty("--half", half.toFixed(3));
+      root.style.setProperty("--talk", talk.toFixed(3));
+      root.style.setProperty("--smile", s.smile.toFixed(3));
+      root.style.setProperty("--breath", breath.toFixed(3));
+      root.style.setProperty("--sway", sway.toFixed(3));
+      root.style.setProperty("--nod", nod.toFixed(3));
+      root.style.setProperty("--hx", s.hx.toFixed(3));
+      root.style.setProperty("--hy", s.hy.toFixed(3));
+      root.style.setProperty("--tilt", s.tiltSm.toFixed(3));
+      root.style.setProperty("--lean", s.leanSm.toFixed(3));
+      root.style.setProperty("--beat", s.beat.toFixed(3));
+      root.style.setProperty("--yaw", (1 - Math.abs(s.hx) * 0.032).toFixed(4));
+      root.style.setProperty("--joy", s.joy.toFixed(3));
+      root.style.setProperty("--surprise", s.surprise.toFixed(3));
+      root.style.setProperty("--focus", s.focus.toFixed(3));
+      root.style.setProperty("--farewell", s.farewell.toFixed(3));
+      root.style.setProperty("--care", s.care.toFixed(3));
+      root.style.setProperty("--vround", s.vRound.toFixed(3));
+      root.style.setProperty("--vteeth", s.vTeeth.toFixed(3));
+      root.style.setProperty("--vwide", s.vWide.toFixed(3));
+      root.style.setProperty("--jaw", s.jaw.toFixed(3));
     };
     rafId = requestAnimationFrame(frame);
-    return () => { cancelAnimationFrame(rafId); io.disconnect(); };
+    return () => { cancelAnimationFrame(rafId); io.disconnect(); clearTimeout(capTimer.current); };
   }, [reduced]);
 
   const loop = () => {
@@ -172,6 +362,7 @@ function Scene({ state, selected, onPick, speakingText }) {
     const r = el.getBoundingClientRect();
     pos.current.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2));
     pos.current.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - .5) * 2));
+    eng.current.pointer = { x: pos.current.tx, y: pos.current.ty, at: performance.now() };
     kick();
   };
   const untilt = () => { pos.current.tx = 0; pos.current.ty = 0; kick(); };
@@ -181,6 +372,10 @@ function Scene({ state, selected, onPick, speakingText }) {
     <div className={`ap-scene ap-pulse-scene is-${state}`} ref={ref}
       onPointerMove={tilt} onPointerLeave={untilt}>
       <div className="ap-glow" aria-hidden="true" />
+      {!reduced && PARTICLES.map(([x, y, d], i) => (
+        <span key={i} className="ap-particle" aria-hidden="true"
+          style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${-d}s` }} />
+      ))}
       <div className="ap-stage">
         <svg className="ap-net" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true">
           {NODES.map((n, i) => {
@@ -193,19 +388,42 @@ function Scene({ state, selected, onPick, speakingText }) {
           <circle cx="300" cy="153" r="86" className="ap-net-ring" />
           <circle cx="300" cy="153" r="128" className="ap-net-ring faint" />
           {!reduced && (
+            <g ref={trailRef} className="ap-order-trail" style={{ opacity: 0 }}>
+              <circle r="8" className="ap-order-halo" /><circle r="2.8" />
+            </g>
+          )}
+          {!reduced && (
             <g ref={dotRef} className="ap-order-dot" style={{ opacity: 0 }}>
               <circle r="11" className="ap-order-halo" /><circle r="4.6" />
             </g>
           )}
         </svg>
 
-        <div className={`ap-face${pulse >= 0 ? " smiling" : ""}`} ref={faceRef} aria-hidden="true">
+        <div className={`ap-face${pulse >= 0 ? " smiling" : ""}`} ref={faceRef}
+          role="button" tabIndex={-1} aria-label="حيّ أصيل | تكوين"
+          onPointerDown={() => { const s = eng.current, now = performance.now();
+            s.greet = 1500; s.nodAt = now; s.blinkIn = Math.min(s.blinkIn, 240);
+            s.pointer = { x: 0, y: 0.05, at: now }; navigator.vibrate?.(10); }}>
+          <span className="ap-face-aura" /><span className="ap-face-halo" /><span className="ap-face-halo h2" />
           <span className="ap-core-pulse" /><span className="ap-core-pulse p2" />
-          <img className="ap-face-img" src="/assistant-face/face2-closed.webp" alt="" />
-          <img className="ap-face-mouth" src="/assistant-face/face2-open.webp" alt="" />
-          <img className="ap-face-blink" src="/assistant-face/face2-blink.webp" alt="" />
-          <img className="ap-face-smile" src="/assistant-face/face2-open.webp" alt="" />
-          <span className="ap-face-badge"><span className="ap-columns"><i /><i /><i /></span> مساعدة تكوين</span>
+          <img className="ap-face-img" src="/assistant-face/face8-base.webp" alt="" fetchPriority="high" decoding="sync" />
+          <img className="ap-face-layer ap-layer-smile-eyes" src="/assistant-face/face8-smile.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-brow" src="/assistant-face/face8-brow.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-blink" src="/assistant-face/face8-blink.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-smile" src="/assistant-face/face8-smile.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-half" src="/assistant-face/face8-half.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-talk" src="/assistant-face/face8-talk.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-wide" src="/assistant-face/face8-wide.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-teeth" src="/assistant-face/face8-teeth.webp" alt="" decoding="async" />
+          <img className="ap-face-layer ap-layer-round" src="/assistant-face/face8-round.webp" alt="" decoding="async" />
+          <span className="ap-face-sheen" aria-hidden="true" />
+          <span className="ap-face-glass" />
+          {pulse >= 0 && !reduced && (
+            <span key={counts.reduce((a, b) => a + b, 0)} className="ap-burst">
+              {Array.from({ length: 10 }, (_, i) => <i key={i} style={{ "--a": `${i * 36}deg` }} />)}
+            </span>
+          )}
+          <span className="ap-face-badge"><span className="ap-columns"><i /><i /><i /></span> أصيل | تكوين</span>
         </div>
         <span className="ap-eq" aria-hidden="true"><i /><i /><i /><i /><i /></span>
 
@@ -216,7 +434,10 @@ function Scene({ state, selected, onPick, speakingText }) {
             <button key={c.id} type="button"
               className={`ap-node ap-node-${i + 1}${selected === c.id ? " sel" : ""}${pulse === i ? " pulse" : ""}${active === i ? " active" : ""}`}
               style={{ left: `${n.x}%`, top: `${n.y}%` }}
-              onClick={() => { enqueue(i); onPick?.(c.id); }}
+              onClick={() => { enqueue(i);
+                eng.current.glance = { x: Math.max(-1, Math.min(1, (n.x - 50) / 30)),
+                  y: Math.max(-1, Math.min(1, (n.y - 45) / 30)), until: performance.now() + 950 };
+                onPick?.(c.id); }}
               aria-label={`اختر نشاط ${c.id}`} aria-pressed={selected === c.id}>
               <span className="ap-node-ico"><Icon size={17} /></span>
               <span className="ap-node-name">{c.id}</span>
@@ -295,6 +516,7 @@ export default function AssistantPage() {
   const [autoRead, setAutoRead] = useState(false);
   const [speakingId, setSpeakingId] = useState(-1);
   const [speakingText, setSpeakingText] = useState("");
+  const [mood, setMood] = useState(null);
   const autoReadRef = useRef(false); autoReadRef.current = autoRead;
   const ctxRef = useRef({ step: "cat" });
   const stageTimer = useRef(0);
@@ -338,6 +560,7 @@ export default function AssistantPage() {
     if (/ابدا من جديد|ابدأ من جديد/.test(text)) { clearAll(); }
     setMsgs((m) => [...( /ابدأ من جديد/.test(text) ? [HELLO] : m), { from: "me", text }]);
     setInput(""); setMultiSel([]); setTyping(true);
+    const m = moodOf(text); if (m) setMood({ type: m, at: Date.now() });
     const r = brain(text, /ابدأ من جديد/.test(text) ? { step: "cat" } : ctxRef.current);
     if (r.ctx) { ctxRef.current = r.ctx; setKnown(r.ctx); }
     const c = r.ctx || {};
@@ -366,7 +589,7 @@ export default function AssistantPage() {
         return next;
       });
       navigator.vibrate?.(12);
-    }, 650 + Math.random() * 500);
+    }, 320 + Math.random() * 260);
   };
 
   const readAloud = (msg, id = -2) => {
@@ -424,7 +647,7 @@ export default function AssistantPage() {
       </header>
 
       <div className="ap-main">
-        <Scene state={orbState} selected={known.cat} speakingText={speakingText} onPick={(cat)=>send(cat)} />
+        <Scene state={orbState} selected={known.cat} speakingText={speakingText} mood={mood} onPick={(cat)=>send(cat)} />
 
         <section className="ap-chat" aria-label="محادثة مساعد تكوين الذكي">
           {steps.some(([, v]) => v) && (
@@ -460,8 +683,8 @@ export default function AssistantPage() {
                     {m.card.plan && <span className="ap-card-row"><Sparkles size={17} /><span><b>باقة «{m.card.plan}»</b><small>الأنسب تقريبًا — السعر والمدة حسب مشروعك</small></span></span>}
                   </span>)}
                 {m.from === "bot" && hasVoice(m) && (
-                  <button className="ap-speak" onClick={() => readAloud(m, i)}
-                    aria-label={speakingId === i ? "أوقف الصوت" : "اسمع صوتها"}>
+                  <button className="ap-speak" onPointerEnter={() => preloadVoice(m.voiceSeq)} onTouchStart={() => preloadVoice(m.voiceSeq)} onClick={() => readAloud(m, i)}
+                    aria-label={speakingId === i ? "أوقف الصوت" : "اسمع صوته"}>
                     {speakingId === i ? <Pause size={15} /> : <Volume2 size={15} />}</button>)}
                 {m.actions && <span className="ap-actions">
                   {m.actions.map((a) => a.to
@@ -480,7 +703,7 @@ export default function AssistantPage() {
             <div className="ap-voicebar">
               <button className={autoRead ? "on" : ""} aria-pressed={autoRead}
                 onClick={() => { setAutoRead((v) => !v); if (autoRead) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); } }}>
-                <Volume2 size={15} /> اسمع صوتها تلقائيًا
+                <Volume2 size={15} /> اسمع صوته تلقائيًا
               </button>
             </div>)}
           <form className="ap-input" onSubmit={(e) => { e.preventDefault(); send(input); inputRef.current?.focus(); }}>

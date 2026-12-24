@@ -705,3 +705,266 @@
   transform:translate(calc(var(--gx) * 2.2px),calc(var(--gy) * 1.6px)) scale(1.03)}
 .ap-face-img{transform:translate(calc(var(--gx) * 2.2px),calc(var(--gy) * 1.6px)) scale(1.03)}
 @media(prefers-reduced-motion:reduce){.ap-face-blink{display:none}}
+
+/* ===== v11: وجه حيّ — تنفس ونظر وابتسامة وحواجب حقيقية وهالة فاخرة خفيفة =====
+   كل الحركة transform/opacity فقط؛ متغيرات المحرك على .ap-scene وتُورث للوجه والتوهج. */
+.ap-scene{--gx:0;--gy:0;--brow:0;--lid:0;--mouth:0;--mouthw:1;--half:0;--talk:0;
+  --smile:0;--breath:0;--sway:0;--nod:0;height:clamp(288px,37dvh,340px)}
+.ap-glow{animation:none;opacity:calc(.7 + var(--breath) * .16 + var(--talk) * .28 + var(--smile) * .14);
+  transform:translate(50%,-50%) scale(calc(1 + var(--breath) * .045 + var(--talk) * .03))}
+.ap-particle{width:4px;height:4px;z-index:0;box-shadow:0 0 7px rgba(200,241,105,.65)}
+.ap-link{animation-duration:7s}
+.ap-link.hot{stroke-width:2.7;filter:drop-shadow(0 0 5px rgba(200,241,105,.75))}
+.ap-order-trail{fill:#c8f169;pointer-events:none}
+.ap-order-trail .ap-order-halo{fill:rgba(200,241,105,.16)}
+.ap-scene.is-thinking .ap-link{animation-duration:2.4s}
+.ap-scene.is-celebrate .ap-link{stroke:rgba(200,241,105,.85);animation-duration:2s}
+
+.ap-face{--gx:unset;--gy:unset;--brow:unset;--lid:unset;--mouth:unset;--mouthw:unset;
+  --burst-d:98px;width:clamp(144px,40vw,182px);top:45%;animation:none;will-change:transform;
+  transform:translate(calc(-50% + var(--gx) * 6px),
+      calc(-50% + var(--gy) * 3.5px + var(--breath) * 1.7px + var(--nod) * 3.2px))
+    rotate(calc(var(--gx) * 2.1deg + var(--sway) * 1deg))
+    scale(calc(1 + var(--breath) * .005))}
+.ap-face::before{content:"";position:absolute;inset:0;border-radius:50%;background:#07271b;
+  box-shadow:0 26px 54px rgba(0,0,0,.6),0 0 54px rgba(200,241,105,.26)}
+.ap-face-aura{position:absolute;inset:-17%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(200,241,105,.34),rgba(23,138,90,.16) 54%,transparent 76%);
+  opacity:calc(.52 + var(--breath) * .18 + var(--talk) * .34 + var(--smile) * .26);
+  transform:scale(calc(1 + var(--breath) * .035 + var(--smile) * .03))}
+.ap-face-halo{position:absolute;inset:-5.5%;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 0deg,transparent 0 58%,rgba(200,241,105,.25) 72%,rgba(234,255,176,.98) 88%,transparent 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  animation:ap-halo-spin 13s linear infinite;opacity:.95}
+.ap-face-halo.h2{inset:-10.5%;opacity:.45;animation-duration:23s;animation-direction:reverse;
+  background:conic-gradient(from 140deg,transparent 0 70%,rgba(200,241,105,.7) 84%,transparent 96% 100%)}
+.ap-scene.is-thinking .ap-face-halo{animation-duration:4.5s}
+.ap-scene.is-speaking .ap-face-halo{animation-duration:7s}
+.ap-scene.is-celebrate .ap-face-halo{animation-duration:2.6s}
+.ap-face .ap-core-pulse{inset:-3.5%;border-color:rgba(200,241,105,.4);animation-duration:3.8s}
+.ap-face.smiling .ap-core-pulse{border-color:rgba(234,255,176,.85);animation-duration:1.5s}
+
+.ap-face-img{transform:translate(calc(var(--gx) * 2.4px),calc(var(--gy) * 1.8px)) scale(1.035)}
+.ap-face-layer{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;
+  pointer-events:none;transform:translate(calc(var(--gx) * 2.4px),calc(var(--gy) * 1.8px)) scale(1.035)}
+.ap-layer-smile-eyes{opacity:calc(var(--smile) * .92);
+  -webkit-mask-image:radial-gradient(ellipse 23% 6.2% at 50% 40.5%,#000 52%,transparent 96%);
+  mask-image:radial-gradient(ellipse 23% 6.2% at 50% 40.5%,#000 52%,transparent 96%)}
+.ap-layer-brow{opacity:calc(var(--brow) * .95);
+  -webkit-mask-image:radial-gradient(ellipse 24% 6.6% at 50% 32.6%,#000 50%,transparent 96%);
+  mask-image:radial-gradient(ellipse 24% 6.6% at 50% 32.6%,#000 50%,transparent 96%)}
+.ap-layer-blink{opacity:var(--lid);
+  -webkit-mask-image:radial-gradient(ellipse 23% 7.6% at 50.2% 40.2%,#000 55%,transparent 96%);
+  mask-image:radial-gradient(ellipse 23% 7.6% at 50.2% 40.2%,#000 55%,transparent 96%)}
+.ap-layer-smile{opacity:var(--smile);
+  -webkit-mask-image:radial-gradient(ellipse 19.5% 9.8% at 50% 57.8%,#000 54%,transparent 97%);
+  mask-image:radial-gradient(ellipse 19.5% 9.8% at 50% 57.8%,#000 54%,transparent 97%)}
+.ap-layer-half{opacity:var(--half);transform-origin:50% 59.2%;
+  transform:translate(calc(var(--gx) * 2.4px),calc(var(--gy) * 1.8px)) scale(1.035)
+    scale(var(--mouthw),calc(.9 + var(--mouth) * .18));
+  -webkit-mask-image:radial-gradient(ellipse 14.5% 7.2% at 50% 59.2%,#000 56%,transparent 97%);
+  mask-image:radial-gradient(ellipse 14.5% 7.2% at 50% 59.2%,#000 56%,transparent 97%)}
+.ap-layer-talk{opacity:var(--talk);transform-origin:50% 59.4%;
+  transform:translate(calc(var(--gx) * 2.4px),calc(var(--gy) * 1.8px)) scale(1.035)
+    scale(var(--mouthw),calc(.92 + var(--talk) * .14));
+  -webkit-mask-image:radial-gradient(ellipse 14.5% 7.8% at 50% 59.4%,#000 56%,transparent 97%);
+  mask-image:radial-gradient(ellipse 14.5% 7.8% at 50% 59.4%,#000 56%,transparent 97%)}
+.ap-face-glass{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(56% 40% at calc(30% - var(--mx) * 9%) calc(16% - var(--my) * 7%),
+    rgba(255,255,255,.20),rgba(255,255,255,.04) 48%,transparent 70%);
+  box-shadow:inset 0 0 0 2px rgba(200,241,105,.55),inset -18px -22px 38px rgba(0,0,0,.34),
+    inset 10px 12px 28px rgba(255,255,255,.10)}
+.ap-scene.is-listening .ap-face-glass{box-shadow:inset 0 0 0 2.5px rgba(234,255,176,.9),
+  inset -18px -22px 38px rgba(0,0,0,.34),inset 10px 12px 28px rgba(255,255,255,.12)}
+
+/* شرارات وصول الطلب حول الوجه */
+.ap-burst{position:absolute;inset:0;pointer-events:none;z-index:6}
+.ap-burst i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,#c8f169 60%,#57b06a);
+  box-shadow:0 0 10px 2px rgba(200,241,105,.8);animation:ap-burst .95s cubic-bezier(.16,.8,.3,1) both}
+.ap-burst i:nth-child(even){width:3.5px;height:3.5px;animation-delay:.07s}
+@keyframes ap-burst{
+  0%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--burst-d) * -.62)) scale(.4)}
+  22%{opacity:1}
+  100%{opacity:0;transform:rotate(var(--a)) translateY(calc(var(--burst-d) * -1)) scale(.25)}}
+
+.ap-node{transition:transform .2s cubic-bezier(.16,.9,.3,1.3),border-color .2s,box-shadow .2s,background .2s}
+.ap-node.active{transform:translate(-50%,-50%) translateZ(40px) scale(1.06)}
+.ap-node.pulse{animation:ap-node-pop .65s cubic-bezier(.16,.9,.3,1.4) both}
+@keyframes ap-node-pop{
+  0%{transform:translate(-50%,-50%) translateZ(40px) scale(1)}
+  38%{transform:translate(-50%,-50%) translateZ(40px) scale(1.14)}
+  100%{transform:translate(-50%,-50%) translateZ(40px) scale(1.03)}}
+.ap-scene.is-celebrate .ap-node{animation:ap-node-pop .7s cubic-bezier(.16,.9,.3,1.4) both}
+.ap-scene.is-celebrate .ap-node-2{animation-delay:.07s}.ap-scene.is-celebrate .ap-node-3{animation-delay:.14s}
+.ap-scene.is-celebrate .ap-node-4{animation-delay:.21s}.ap-scene.is-celebrate .ap-node-5{animation-delay:.28s}
+.ap-scene.is-celebrate .ap-node-6{animation-delay:.35s}
+.ap-tagline.caption{animation:ap-caption-pop .45s cubic-bezier(.16,.9,.3,1.3) both}
+@keyframes ap-caption-pop{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
+.ap-face-badge{bottom:-12px;padding:6px 12px;backdrop-filter:blur(6px)}
+
+@media(max-width:430px){
+  .ap-face{width:clamp(142px,40vw,164px);--burst-d:94px}
+  .ap-face-badge{font-size:11px;padding:5px 10px;bottom:-10px}
+  .ap-node{font-size:11px;padding:5px 7px 5px 9px;min-height:40px}
+}
+@media(max-width:360px){
+  .ap-scene{height:clamp(284px,37dvh,306px)}
+  .ap-face{width:140px;--burst-d:90px}
+  .ap-node{font-size:10.5px;gap:3px;padding:5px 6px 5px 8px}
+  .ap-node-ico{width:21px;height:21px}
+  .ap-node-count{min-width:19px;font-size:10.5px;padding:1px 4px}
+}
+@media(max-height:640px) and (max-width:959px){
+  .ap-scene{height:248px}
+  .ap-face{width:128px}
+  .ap-pulse-scene .ap-tagline{font-size:15px}
+}
+@media(min-width:960px){
+  .ap-scene{height:100%}
+  .ap-face{width:242px;top:44%;--burst-d:152px}
+  .ap-face-badge{font-size:12.5px;padding:7px 15px;bottom:-14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ap-face,.ap-face-halo,.ap-burst i,.ap-node.pulse,.ap-scene.is-celebrate .ap-node,
+  .ap-tagline.caption,.ap-face .ap-core-pulse{animation:none!important}
+  .ap-particle,.ap-burst,.ap-order-trail{display:none!important}
+  .ap-face{transform:translate(-50%,-50%)}
+  .ap-face-img,.ap-face-layer{transform:scale(1.035)}
+  .ap-layer-smile-eyes,.ap-layer-brow,.ap-layer-blink,.ap-layer-smile,
+  .ap-layer-half,.ap-layer-talk{opacity:0!important}
+  .ap-glow{opacity:.8;transform:translate(50%,-50%)}
+  .ap-link.hot{filter:none}
+}
+
+/* ===== v12: تحركات بنت أطبيع — رأس بنابض، ميلان واقتراب، إيقاع كلام ===== */
+.ap-scene{--hx:0;--hy:0;--tilt:0;--lean:0;--beat:0;--yaw:1}
+.ap-face{cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transform:translate(calc(-50% + var(--hx) * 7px),
+      calc(-50% + var(--hy) * 4px + var(--breath) * 1.7px + var(--nod) * 3.4px - var(--lean) * 2px))
+    rotate(calc(var(--hx) * 1.7deg + var(--sway) * .8deg + var(--tilt) * 1deg))
+    scale(calc((1 + var(--breath) * .005 + var(--lean) * .028 + var(--beat) * .006) * var(--yaw)),
+          calc(1 + var(--breath) * .007 + var(--lean) * .028))}
+.ap-face:active{filter:brightness(1.06)}
+.ap-face-img,.ap-face-layer{
+  transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px)) scale(1.04)}
+.ap-layer-half{transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px)) scale(1.04)
+  scale(var(--mouthw),calc(.9 + var(--mouth) * .18))}
+.ap-layer-talk{transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px)) scale(1.04)
+  scale(var(--mouthw),calc(.92 + var(--talk) * .14))}
+.ap-face-badge{transform:translateX(-50%) rotate(calc(var(--tilt) * -.35deg))}
+.ap-face-aura{opacity:calc(.52 + var(--breath) * .18 + var(--talk) * .34 + var(--smile) * .26 + var(--lean) * .12)}
+@media(prefers-reduced-motion:reduce){
+  .ap-face{transform:translate(-50%,-50%)}
+  .ap-face-img,.ap-face-layer{transform:scale(1.04)}
+  .ap-face-badge{transform:translateX(-50%)}
+}
+
+/* ===== v13: مشاعر ولمعة حجاب وإضاءة تتبع النظر ===== */
+.ap-scene{--joy:0;--surprise:0;--focus:0;--farewell:0;--care:0}
+.ap-face-aura{opacity:calc(.52 + var(--breath) * .18 + var(--talk) * .34 + var(--smile) * .26
+  + var(--lean) * .12 + var(--joy) * .22 + var(--farewell) * .16 + var(--surprise) * .1)}
+.ap-face-glass{background:radial-gradient(56% 40% at calc(30% - var(--mx) * 9% - var(--gx) * 6%)
+    calc(16% - var(--my) * 7% - var(--gy) * 4%),
+    rgba(255,255,255,calc(.2 + var(--joy) * .07 + var(--surprise) * .05)),
+    rgba(255,255,255,.04) 48%,transparent 70%)}
+/* لمعة حريرية تنساب على الحجاب مع التنفس والميلان، بلا تشويه */
+.ap-face-sheen{position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:4;
+  background:linear-gradient(115deg,transparent 30%,
+    rgba(234,255,176,calc(.10 + var(--joy) * .05)) 46%,
+    rgba(255,255,255,.16) 50%,transparent 64%);
+  background-size:240% 240%;
+  background-position:calc(72% - var(--breath) * 9% - var(--hx) * 14% - var(--lean) * 6%)
+    calc(60% - var(--hy) * 10%);
+  -webkit-mask-image:radial-gradient(ellipse 52% 46% at 50% 26%,#000 30%,transparent 78%);
+  mask-image:radial-gradient(ellipse 52% 46% at 50% 26%,#000 30%,transparent 78%);
+  mix-blend-mode:screen}
+.ap-scene.is-celebrate .ap-face-sheen,.ap-face.smiling .ap-face-sheen{opacity:1}
+@media(prefers-reduced-motion:reduce){.ap-face-sheen{display:none}}
+/* v13 وجه عربي واقعي: إطار أهدأ ومواضع أقنعة مضبوطة على ملامحه */
+.ap-face-img,.ap-face-layer{transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px)) scale(1.0)}
+.ap-layer-half{transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px)) scale(1.0) scale(var(--mouthw),calc(.9 + var(--mouth) * .18))}
+.ap-layer-talk{transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px)) scale(1.0) scale(var(--mouthw),calc(.92 + var(--talk) * .14))}
+.ap-layer-brow{-webkit-mask-image:radial-gradient(ellipse 25% 6.4% at 50% 34.2%,#000 50%,transparent 96%);mask-image:radial-gradient(ellipse 25% 6.4% at 50% 34.2%,#000 50%,transparent 96%)}
+.ap-layer-blink{-webkit-mask-image:radial-gradient(ellipse 24% 7.2% at 50% 39.6%,#000 55%,transparent 96%);mask-image:radial-gradient(ellipse 24% 7.2% at 50% 39.6%,#000 55%,transparent 96%)}
+.ap-layer-smile-eyes{-webkit-mask-image:radial-gradient(ellipse 24% 6% at 50% 39.8%,#000 52%,transparent 96%);mask-image:radial-gradient(ellipse 24% 6% at 50% 39.8%,#000 52%,transparent 96%)}
+@media(prefers-reduced-motion:reduce){.ap-face-img,.ap-face-layer{transform:scale(1.0)}}
+
+/* ===== v14: طبقات شفايف حقيقية (و/ف/ي) + فكّ يتحرك ===== */
+.ap-scene{--vround:0;--vteeth:0;--vwide:0;--jaw:0}
+.ap-layer-round,.ap-layer-teeth,.ap-layer-wide{
+  -webkit-mask-image:radial-gradient(ellipse 15.5% 8.4% at 50% 59.4%,#000 56%,transparent 97%);
+  mask-image:radial-gradient(ellipse 15.5% 8.4% at 50% 59.4%,#000 56%,transparent 97%);
+  transform-origin:50% 59.4%;
+  transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px + var(--jaw) * 1.6px)) scale(1.0)}
+.ap-layer-round{opacity:var(--vround)}
+.ap-layer-teeth{opacity:var(--vteeth)}
+.ap-layer-wide{opacity:var(--vwide)}
+/* الفك: طبقتا الفتح تنزلان قليلًا مع قوة الصوت */
+.ap-layer-half,.ap-layer-talk{
+  transform:translate(calc(var(--gx) * 3.1px),calc(var(--gy) * 2.3px + var(--jaw) * 2.2px)) scale(1.0)
+    scale(var(--mouthw),calc(.92 + var(--mouth) * .16))}
+@media(prefers-reduced-motion:reduce){
+  .ap-layer-round,.ap-layer-teeth,.ap-layer-wide{opacity:0!important}
+  .ap-layer-half,.ap-layer-talk{transform:scale(1.0)}
+}
+
+/* ===== v16: وجه أصيل مضبوط أكثر — نسب أهدأ وحركة أنعم وإضاءة أفخم ===== */
+.ap-face{width:clamp(148px,39vw,176px);top:44.5%}
+.ap-face-glass{background:radial-gradient(52% 36% at calc(32% - var(--mx) * 7% - var(--gx) * 5%)
+    calc(14% - var(--my) * 6% - var(--gy) * 3%),
+    rgba(255,255,255,calc(.13 + var(--joy) * .05)),rgba(255,255,255,.025) 48%,transparent 70%);
+  box-shadow:inset 0 0 0 2px rgba(200,241,105,.6),inset -14px -18px 34px rgba(0,0,0,.30),
+    inset 8px 10px 24px rgba(255,255,255,.07)}
+.ap-face-sheen{opacity:.55;
+  -webkit-mask-image:radial-gradient(ellipse 48% 34% at 50% 18%,#000 26%,transparent 76%);
+  mask-image:radial-gradient(ellipse 48% 34% at 50% 18%,#000 26%,transparent 76%)}
+.ap-face-aura{inset:-15%}
+.ap-face-badge{bottom:-11px;box-shadow:0 10px 24px rgba(0,0,0,.5),0 0 18px rgba(200,241,105,.14)}
+/* حركة أهدأ: ميلان واقتراب أقل، بلا مبالغة */
+.ap-face{transform:translate(calc(-50% + var(--hx) * 5.5px),
+      calc(-50% + var(--hy) * 3.2px + var(--breath) * 1.35px + var(--nod) * 2.7px - var(--lean) * 1.6px))
+    rotate(calc(var(--hx) * 1.25deg + var(--sway) * .6deg + var(--tilt) * .72deg))
+    scale(calc((1 + var(--breath) * .004 + var(--lean) * .02 + var(--beat) * .004) * var(--yaw)),
+          calc(1 + var(--breath) * .006 + var(--lean) * .02))}
+.ap-face-img,.ap-face-layer{transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px)) scale(1.0)}
+.ap-layer-half,.ap-layer-talk{transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px + var(--jaw) * 1.8px)) scale(1.0)
+    scale(var(--mouthw),calc(.93 + var(--mouth) * .14))}
+.ap-layer-round,.ap-layer-teeth,.ap-layer-wide{transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px + var(--jaw) * 1.3px)) scale(1.0)}
+@media(max-width:430px){.ap-face{width:clamp(146px,39vw,162px)}}
+@media(max-width:360px){.ap-face{width:142px}.ap-node{font-size:10.5px}}
+@media(min-width:960px){.ap-face{width:234px;top:44%}}
+@media(prefers-reduced-motion:reduce){.ap-face{transform:translate(-50%,-50%)}.ap-face-img,.ap-face-layer{transform:scale(1.0)}}
+
+/* ===== v17: وجه أصيل سينمائي — إضاءة تتبع النظر، موشن أفخم وأخف ===== */
+.ap-scene{height:clamp(292px,38dvh,348px)}
+.ap-face{width:clamp(150px,39.5vw,180px);top:44.5%;
+  filter:drop-shadow(0 22px 34px rgba(0,0,0,.55))}
+.ap-face::before{box-shadow:0 26px 54px rgba(0,0,0,.62),0 0 64px rgba(200,241,105,.30),
+  0 0 130px rgba(23,138,90,.28)}
+/* ضوء مفتاح دافئ من الأعلى وملء بارد، يتحرك مع نظرته */
+.ap-face-glass{background:
+  radial-gradient(58% 42% at calc(30% - var(--mx) * 8% - var(--gx) * 7%)
+    calc(12% - var(--my) * 6% - var(--gy) * 4%),
+    rgba(255,238,200,calc(.16 + var(--joy) * .05)),rgba(255,255,255,.03) 46%,transparent 68%),
+  radial-gradient(46% 60% at calc(86% + var(--gx) * 5%) 58%,
+    rgba(120,220,190,.10),transparent 70%),
+  linear-gradient(180deg,transparent 62%,rgba(3,20,13,.34));
+  box-shadow:inset 0 0 0 2px rgba(200,241,105,.62),inset -16px -20px 36px rgba(0,0,0,.32),
+    inset 9px 11px 26px rgba(255,244,214,.08)}
+.ap-face-halo{animation-duration:16s;opacity:.85}
+.ap-face-halo.h2{animation-duration:28s;opacity:.36}
+.ap-face-aura{inset:-16%;opacity:calc(.48 + var(--breath) * .16 + var(--talk) * .30
+  + var(--smile) * .24 + var(--lean) * .10 + var(--joy) * .20)}
+/* عقد زجاجية أفخم */
+.ap-node{background:linear-gradient(160deg,rgba(16,66,46,.88),rgba(6,34,23,.92));
+  border-color:rgba(200,241,105,.34);backdrop-filter:blur(7px);
+  box-shadow:0 10px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.09)}
+.ap-node.active{border-color:rgba(234,255,176,.9);
+  box-shadow:0 12px 28px rgba(0,0,0,.45),0 0 22px rgba(200,241,105,.35)}
+.ap-link{stroke:rgba(200,241,105,.30)}
+@media(max-width:430px){.ap-face{width:clamp(148px,39.5vw,166px)}}
+@media(max-width:360px){.ap-face{width:144px}}
+@media(min-width:960px){.ap-face{width:240px;top:44%}}
+@media(prefers-reduced-motion:reduce){.ap-face-halo{animation:none!important}}
