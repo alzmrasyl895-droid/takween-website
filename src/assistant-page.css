@@ -227,3 +227,44 @@
   .ap-particle,.ap-glow,.ap-dot,.ap-typing i,.ap-actions a.ap-final{animation:none!important}
   .ap-stage{transition:none}
 }
+
+/* ===== v2: حالات الكرة + تقدم + بطاقات (معاينة) ===== */
+.ap-eq{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%) translateZ(80px);
+  display:flex;gap:4px;align-items:center;height:26px;opacity:0;transition:opacity .3s;pointer-events:none}
+.ap-eq i{width:4px;height:8px;border-radius:4px;background:var(--lime);
+  box-shadow:0 0 10px rgba(200,241,105,.8);transform-origin:center}
+.ap-scene.is-listening .ap-eq,.ap-scene.is-speaking .ap-eq{opacity:1}
+.ap-scene.is-listening .ap-eq i,.ap-scene.is-speaking .ap-eq i{animation:ap-eq .7s ease-in-out infinite}
+.ap-eq i:nth-child(2){animation-delay:.12s}.ap-eq i:nth-child(3){animation-delay:.24s}
+.ap-eq i:nth-child(4){animation-delay:.36s}.ap-eq i:nth-child(5){animation-delay:.48s}
+@keyframes ap-eq{0%,100%{transform:scaleY(.6)}50%{transform:scaleY(2.6)}}
+.ap-scene.is-listening .ap-orb-core{animation-duration:1.6s;opacity:1}
+.ap-scene.is-listening .ap-glow{animation-duration:2.2s}
+.ap-scene.is-listening .ap-orbit{border-color:rgba(200,241,105,.9)}
+.ap-scene.is-speaking .ap-orb-wrap{animation-duration:1.5s}
+.ap-scene.is-speaking .ap-orb-core{animation-duration:1.1s}
+.ap-scene.is-speaking .ap-halo{animation-duration:6s}
+.ap-scene.is-speaking .ap-orb-wrap::before{animation-duration:1.4s}
+.ap-steps{flex:none;display:flex;gap:6px;padding:10px 12px 0;flex-wrap:wrap}
+.ap-steps span{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;
+  padding:5px 10px;border-radius:999px;border:1px dashed rgba(255,255,255,.22);color:#9db8a8;
+  transition:all .35s}
+.ap-steps span.on{border-style:solid;border-color:rgba(200,241,105,.7);color:#0a1f14;
+  background:linear-gradient(135deg,var(--lime),var(--lime2));box-shadow:0 6px 16px rgba(200,241,105,.25)}
+.ap-card{display:flex;flex-direction:column;gap:8px;margin-top:11px}
+.ap-card-row{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:16px;
+  background:linear-gradient(150deg,rgba(200,241,105,.16),rgba(23,138,90,.12));
+  border:1px solid rgba(200,241,105,.45);animation:ap-pop .45s cubic-bezier(.16,.9,.3,1.25) both}
+.ap-card-row>svg{color:var(--lime);flex:none}
+.ap-card-row span{flex:1;min-width:0}
+.ap-card-row b{display:block;font-size:14.5px}
+.ap-card-row small{display:block;color:#b9d8c2;font-size:12px;line-height:1.5}
+.ap-card-row a{flex:none;background:var(--lime);color:#0a1f14;font-weight:900;font-size:13.5px;
+  padding:9px 13px;border-radius:999px;text-decoration:none;min-height:40px;display:inline-flex;align-items:center}
+.ap-speak{margin-top:8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(200,241,105,.4);
+  background:transparent;color:var(--lime);display:grid;place-items:center;cursor:pointer}
+.ap-speak:active{background:rgba(200,241,105,.18);transform:scale(.92)}
+@media(prefers-reduced-motion:reduce){
+  .ap-eq i,.ap-card-row{animation:none!important}
+}
+.ap-steps{position:relative;z-index:2;background:#071c15;padding-bottom:10px;border-bottom:1px solid rgba(200,241,105,.14)}
