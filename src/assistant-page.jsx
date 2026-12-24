@@ -29,93 +29,128 @@ const NODES = [
 ];
 const NODE_ICONS = { "مطعم": UtensilsCrossed, "كافيه": Coffee, "مخبز": Croissant, "ملابس": Shirt, "بقالة": ShoppingBasket, "ورود": Flower2 };
 
-function Scene({ state, selected, onPick }) {
+// أشكال الشفايف حسب الحرف (من كود Claude، معدّلة لوجهنا الواقعي):
+// ب/م تنغلق، و تستدير وتضيق، ا/ع تفتح، ي تتسع — تُركّب فوق مستوى الصوت الحقيقي.
+const shapeFor = (ch) =>
+  "بمف ،.".includes(ch) ? { w: 0.92, o: 0.04 } :
+  "وؤ".includes(ch)     ? { w: 0.62, o: 0.55 } :
+  "اأآإعح".includes(ch) ? { w: 1.0,  o: 0.95 } :
+  "يىئ".includes(ch)    ? { w: 1.22, o: 0.32 } :
+                          { w: 1.0,  o: 0.5 };
+const lerp = (a, b, k) => a + (b - a) * k;
+const ORDER_SEQ = [0, 3, 1, 4, 2, 5, 3, 0, 5, 2, 1, 4];
+
+function Scene({ state, selected, onPick, speakingText }) {
   const ref = useRef(null);
   const raf = useRef(0);
   const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
-  const [counts, setCounts] = useState([12, 9, 7, 11, 8, 6]);
-  const [pulse, setPulse] = useState(-1);
-  const [blinking, setBlinking] = useState(false);
   const faceRef = useRef(null);
+  const dotRef = useRef(null);
+  const [counts, setCounts] = useState([12, 9, 7, 11, 8, 6]);
+  const [pulse, setPulse] = useState(-1);   // فرع وصل طلبه توًا: عدّاد + ابتسامة
+  const [active, setActive] = useState(-1); // فرع طلبه مسافر الآن: خط مضيء
+  const [caption, setCaption] = useState(null);
   const [reduced] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // محرك المشهد كله بحلقة واحدة (منطق Claude): صف طلبات متتالية، رمش، نظر، شفايف
+  const eng = useRef({ queue: [], order: null, nextIn: 900, seq: 0, happy: 0,
+    blinkIn: 1600, lid: 0, gx: 0, gy: 0, brow: 0, level: 0, mouthW: 1, speechAt: 0 });
+  const stateRef = useRef(state); stateRef.current = state;
+  const textRef = useRef(""); 
 
-  // رمش طبيعي: كل 2.4–5 ثوانٍ، وأحيانًا رمشة مزدوجة، أسرع شوي وقت الكلام
-  useEffect(() => {
-    let alive = true, t1 = 0, t2 = 0;
-    const blink = () => {
-      if (!alive) return;
-      setBlinking(true);
-      t1 = setTimeout(() => {
-        if (!alive) return;
-        setBlinking(false);
-        if (Math.random() < 0.22) { // رمشة ثانية سريعة
-          t2 = setTimeout(() => { if (alive) { setBlinking(true); setTimeout(() => alive && setBlinking(false), 130); } }, 210);
-        }
-      }, 150);
-      t2 = setTimeout(blink, 2400 + Math.random() * 2600);
-    };
-    t2 = setTimeout(blink, 1400);
-    return () => { alive = false; clearTimeout(t1); clearTimeout(t2); };
-  }, []);
+  useEffect(() => { // نص الكلام الحالي لأشكال الشفايف
+    textRef.current = speakingText || "";
+    eng.current.speechAt = performance.now();
+  }, [speakingText]);
 
-  // شفايفها تتبع مستوى صوتها الحقيقي: تفتح مع المقاطع وتسكت مع الوقفات
-  useEffect(() => {
-    const onLevel = (e) => {
-      const el = faceRef.current;
-      if (el) el.style.setProperty("--mouth", String(Math.max(0, Math.min(1, e.detail || 0))));
-    };
+  useEffect(() => { // مستوى الصوت الحقيقي
+    const onLevel = (e) => { eng.current.level = Math.max(0, Math.min(1, e.detail || 0)); };
     window.addEventListener("takween-voice-level", onLevel);
     return () => window.removeEventListener("takween-voice-level", onLevel);
   }, []);
 
-  // عينها ورأسها يتابعان نقطة الطلب المسافرة، حواجبها تترفع والطلب جاي
-  useEffect(() => {
-    if (reduced) return;
-    let raf = 0;
-    const t0 = performance.now();
-    const tick = (now) => {
-      const el = faceRef.current;
-      if (el) {
-        const t = (now - t0) / 1000;
-        let best = null;
-        NODES.forEach((n, i) => {
-          const lt = t - i * 0.9;
-          if (lt < 0) return;
-          const p = (lt % 3.6) / 3.6;
-          if (p < 0.06 || p > 0.99) return;
-          const x0 = n.x, y0 = n.y, cx = (50 + x0) / 2, cy = (47 + y0) / 2 - 4;
-          const q = 1 - p;
-          const x = q * q * x0 + 2 * q * p * cx + p * p * 50;
-          const y = q * q * y0 + 2 * q * p * cy + p * p * 47;
-          if (!best || Math.abs(p - 0.72) < Math.abs(best.p - 0.72)) best = { p, x, y };
-        });
-        if (best) {
-          const gx = Math.max(-1, Math.min(1, (best.x - 50) / 26));
-          const gy = Math.max(-1, Math.min(1, (best.y - 47) / 22));
-          const brow = Math.max(0, Math.min(1, (best.p - 0.42) / 0.34));
-          el.style.setProperty("--gx", gx.toFixed(3));
-          el.style.setProperty("--gy", gy.toFixed(3));
-          el.style.setProperty("--brow", (brow * brow).toFixed(3));
-        }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [reduced]);
+  const enqueue = (i) => { if (i >= 0 && i < 6) eng.current.queue.push(i); };
 
-  // عدّادات تجريبية تنبض: طلب يصل فرعًا كل بضع ثوانٍ ثم تستقر الشبكة حية
   useEffect(() => {
     if (reduced) return;
-    let i = 0;
-    const order = [0, 3, 1, 4, 2, 5, 3, 0, 5, 2];
-    const t = setInterval(() => {
-      const n = order[i++ % order.length];
-      setCounts((c) => c.map((v, j) => (j === n ? v + 1 : v)));
-      setPulse(n);
-      setTimeout(() => setPulse(-1), 900);
-    }, 2600);
-    return () => clearInterval(t);
+    const s = eng.current;
+    let rafId = 0, last = 0, seen = true;
+    const io = new IntersectionObserver(([e]) => { seen = e.isIntersecting; });
+    if (ref.current) io.observe(ref.current);
+    // معاينة/اختبار: ?face-demo=1 يشغّل كلامًا تجريبيًا بأشكال الحروف
+    const demo = new URLSearchParams(location.search).has("face-demo");
+    if (demo && !textRef.current) { textRef.current = "هلا فيك بتكوين، كل فرع مربوط وكل طلب محسوب، وأنا أتابع طلبات فروعك لحظة بلحظة"; s.speechAt = performance.now(); }
+
+    const arrive = (i) => {
+      setCounts((c) => c.map((v, j) => (j === i ? v + 1 : v)));
+      setPulse(i); setActive(-1); s.happy = 1500; s.nextIn = 1700;
+      setCaption(`وصل طلب من ${CATS[i].id}… وانحسب ✓`);
+      setTimeout(() => { setPulse(-1); setCaption(null); }, 1600);
+    };
+
+    const frame = (now) => {
+      rafId = requestAnimationFrame(frame);
+      const dt = Math.min(now - (last || now), 50); last = now;
+      if (!seen || document.hidden) return;
+      const el = faceRef.current, dot = dotRef.current;
+      if (!el) return;
+      const busy = stateRef.current === "speaking" || stateRef.current === "thinking";
+
+      // طلبات متتالية بصفّ: واحد يسافر، يصل فيُحسب وتبتسم، ثم التالي
+      if (!s.order && !s.queue.length && !busy && (s.nextIn -= dt) < 0)
+        s.queue.push(ORDER_SEQ[s.seq++ % ORDER_SEQ.length]);
+      if (!s.order && s.queue.length) { s.order = { i: s.queue.shift(), p: 0 }; setActive(s.order.i); }
+      let tx = 0, ty = 0, browT = 0;
+      if (s.order) {
+        const o = s.order, n = NODES[o.i];
+        o.p += dt / (s.queue.length ? 750 : 1500); // يسرّع إذا تراكمت الطلبات
+        const k = Math.min(o.p, 1), q = k * k * (3 - 2 * k); // انطلاق ووصول ناعمان
+        const cx = (50 + n.x) / 2, cy = (45 + n.y) / 2 - 4, u = 1 - q;
+        const x = u * u * n.x + 2 * u * q * cx + q * q * 50;
+        const y = u * u * n.y + 2 * u * q * cy + q * q * 45;
+        if (dot) {
+          dot.setAttribute("transform", `translate(${x * 6} ${y * 3.4})`);
+          dot.style.opacity = k < 0.06 ? k / 0.06 : k > 0.88 ? Math.max(0, (1 - k) / 0.12) : 1;
+        }
+        tx = Math.max(-1, Math.min(1, (x - 50) / 26));
+        ty = Math.max(-1, Math.min(1, (y - 45) / 22));
+        browT = Math.pow(Math.max(0, Math.min(1, (k - 0.42) / 0.34)), 2);
+        if (o.p >= 1) { const i = o.i; s.order = null; if (dot) dot.style.opacity = 0; arrive(i); }
+      }
+
+      // النظر والحواجب بانسياب
+      const slow = 1 - Math.exp(-dt / 160);
+      s.gx = lerp(s.gx, tx, slow); s.gy = lerp(s.gy, ty, slow); s.brow = lerp(s.brow, browT, slow);
+      s.happy = Math.max(0, s.happy - dt);
+
+      // رمش ناعم عشوائي، وعيناها تضيقان قليلًا مع ابتسامة الوصول
+      s.blinkIn -= dt;
+      let lid = 0;
+      if (s.blinkIn < 150) lid = Math.max(0, 1 - Math.abs(s.blinkIn - 75) / 75);
+      if (s.blinkIn <= 0) s.blinkIn = (Math.random() < 0.2 ? 340 : 2300 + Math.random() * 2700);
+      s.lid = lerp(s.lid, Math.max(lid, s.happy ? 0.16 : 0), 1 - Math.exp(-dt / 34));
+
+      // الشفايف: قوة الصوت تفتح، وشكل الحرف يضبط العرض والفتحة
+      let mouth = s.level, wT = 1;
+      const text = textRef.current;
+      if (text && (stateRef.current === "speaking" || demo)) {
+        const idx = Math.floor((now - s.speechAt) / 88);
+        const ch = text[idx % text.length];
+        const sh = shapeFor(ch || " ");
+        wT = sh.w;
+        mouth = Math.max(s.level * (0.35 + sh.o * 0.75), demo ? sh.o * 0.85 : 0);
+        if (ch === " " || "،.".includes(ch)) mouth *= 0.25; // وقفة بين الكلمات
+      }
+      s.mouthW = lerp(s.mouthW, wT, 1 - Math.exp(-dt / 52));
+
+      el.style.setProperty("--gx", s.gx.toFixed(3));
+      el.style.setProperty("--gy", s.gy.toFixed(3));
+      el.style.setProperty("--brow", s.brow.toFixed(3));
+      el.style.setProperty("--lid", s.lid.toFixed(3));
+      el.style.setProperty("--mouth", Math.min(1, mouth).toFixed(3));
+      el.style.setProperty("--mouthw", s.mouthW.toFixed(3));
+    };
+    rafId = requestAnimationFrame(frame);
+    return () => { cancelAnimationFrame(rafId); io.disconnect(); };
   }, [reduced]);
 
   const loop = () => {
@@ -150,31 +185,26 @@ function Scene({ state, selected, onPick }) {
         <svg className="ap-net" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true">
           {NODES.map((n, i) => {
             const x = n.x * 6, y = n.y * 3.4;
-            const mx = (300 + x) / 2, my = (160 + y) / 2 - 14;
-            const d = `M${x} ${y} Q${mx} ${my} 300 160`;
-            return (
-              <g key={i}>
-                <path id={`ap-link-${i}`} d={d} className={`ap-link${pulse === i ? " hot" : ""}${selected === CATS[i]?.id ? " sel" : ""}`} />
-                {!reduced && (
-                  <circle r="4.5" className="ap-traveler" style={{ animationDelay: `${i * 0.9}s` }}>
-                    <animateMotion dur="3.6s" begin={`${i * 0.9}s`} repeatCount="indefinite" path={d} />
-                  </circle>
-                )}
-              </g>
-            );
+            const mx = (300 + x) / 2, my = (153 + y) / 2 - 14;
+            const d = `M${x} ${y} Q${mx} ${my} 300 153`;
+            return <path key={i} d={d}
+              className={`ap-link${active === i || pulse === i ? " hot" : ""}${selected === CATS[i]?.id ? " sel" : ""}`} />;
           })}
-          <circle cx="300" cy="160" r="86" className="ap-net-ring" />
-          <circle cx="300" cy="160" r="128" className="ap-net-ring faint" />
+          <circle cx="300" cy="153" r="86" className="ap-net-ring" />
+          <circle cx="300" cy="153" r="128" className="ap-net-ring faint" />
+          {!reduced && (
+            <g ref={dotRef} className="ap-order-dot" style={{ opacity: 0 }}>
+              <circle r="11" className="ap-order-halo" /><circle r="4.6" />
+            </g>
+          )}
         </svg>
 
-        <div className={`ap-face${blinking ? " blinking" : ""}${pulse >= 0 ? " smiling" : ""}`} ref={faceRef} aria-hidden="true">
+        <div className={`ap-face${pulse >= 0 ? " smiling" : ""}`} ref={faceRef} aria-hidden="true">
           <span className="ap-core-pulse" /><span className="ap-core-pulse p2" />
-          <img className="ap-face-img" src="/assistant-face/face-closed.webp" alt="" />
-          <img className="ap-face-mouth" src="/assistant-face/face-open.webp" alt="" />
-          <img className="ap-face-smile" src="/assistant-face/face-open.webp" alt="" />
-          <span className="ap-brow brow-r" /><span className="ap-brow brow-l" />
-          <span className="ap-cheek cheek-r" /><span className="ap-cheek cheek-l" />
-          <span className="ap-lid lid-r" /><span className="ap-lid lid-l" />
+          <img className="ap-face-img" src="/assistant-face/face2-closed.webp" alt="" />
+          <img className="ap-face-mouth" src="/assistant-face/face2-open.webp" alt="" />
+          <img className="ap-face-blink" src="/assistant-face/face2-blink.webp" alt="" />
+          <img className="ap-face-smile" src="/assistant-face/face2-open.webp" alt="" />
           <span className="ap-face-badge"><span className="ap-columns"><i /><i /><i /></span> مساعدة تكوين</span>
         </div>
         <span className="ap-eq" aria-hidden="true"><i /><i /><i /><i /><i /></span>
@@ -184,9 +214,9 @@ function Scene({ state, selected, onPick }) {
           const n = NODES[i];
           return (
             <button key={c.id} type="button"
-              className={`ap-node ap-node-${i + 1}${selected === c.id ? " sel" : ""}${pulse === i ? " pulse" : ""}`}
+              className={`ap-node ap-node-${i + 1}${selected === c.id ? " sel" : ""}${pulse === i ? " pulse" : ""}${active === i ? " active" : ""}`}
               style={{ left: `${n.x}%`, top: `${n.y}%` }}
-              onClick={() => onPick?.(c.id)}
+              onClick={() => { enqueue(i); onPick?.(c.id); }}
               aria-label={`اختر نشاط ${c.id}`} aria-pressed={selected === c.id}>
               <span className="ap-node-ico"><Icon size={17} /></span>
               <span className="ap-node-name">{c.id}</span>
@@ -196,7 +226,9 @@ function Scene({ state, selected, onPick }) {
           );
         })}
       </div>
-      <p className="ap-tagline">كل فرع مربوط… <b>وكل طلب محسوب</b></p>
+      <p className={`ap-tagline${caption ? " caption" : ""}`} aria-live="polite">
+        {caption || <>كل فرع مربوط… <b>وكل طلب محسوب</b></>}
+      </p>
       <small className="ap-demo-note">العدّادات تجريبية للعرض</small>
     </div>
   );
@@ -262,6 +294,7 @@ export default function AssistantPage() {
   const [multiSel, setMultiSel] = useState([]);
   const [autoRead, setAutoRead] = useState(false);
   const [speakingId, setSpeakingId] = useState(-1);
+  const [speakingText, setSpeakingText] = useState("");
   const autoReadRef = useRef(false); autoReadRef.current = autoRead;
   const ctxRef = useRef({ step: "cat" });
   const stageTimer = useRef(0);
@@ -337,10 +370,10 @@ export default function AssistantPage() {
   };
 
   const readAloud = (msg, id = -2) => {
-    if (speakingId === id) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); return; }
+    if (speakingId === id) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); setSpeakingText(""); return; }
     speakSeq(msg?.voiceSeq, {
-      onStart: () => { setSpeaking(true); setSpeakingId(id); },
-      onEnd: () => { setSpeaking(false); setSpeakingId(-1); },
+      onStart: () => { setSpeaking(true); setSpeakingId(id); setSpeakingText(msg?.text || ""); },
+      onEnd: () => { setSpeaking(false); setSpeakingId(-1); setSpeakingText(""); },
     });
   };
   const steps = [["النشاط", known.cat], ["الفروع", known.branches], ["الحاجة", known.need], ["المدينة", known.city]];
@@ -391,7 +424,7 @@ export default function AssistantPage() {
       </header>
 
       <div className="ap-main">
-        <Scene state={orbState} selected={known.cat} onPick={(cat)=>send(cat)} />
+        <Scene state={orbState} selected={known.cat} speakingText={speakingText} onPick={(cat)=>send(cat)} />
 
         <section className="ap-chat" aria-label="محادثة مساعد تكوين الذكي">
           {steps.some(([, v]) => v) && (

@@ -675,3 +675,33 @@
 }
 .ap-lid{width:10.8%;background:linear-gradient(180deg,#eec3a4,#e2ac87);filter:blur(1.1px)}
 .lid-r{left:34%}.lid-l{left:52.6%}
+
+/* ===== v9: دمج كود Claude — طلبات متتالية وشفايف حروف ورمش ناعم ===== */
+.ap-face{--lid:0;--mouthw:1}
+.ap-lid{opacity:1;transition:none;
+  transform:translate(calc(var(--gx) * 3.5px),calc(var(--gy) * 2.5px)) scaleY(var(--lid))}
+.ap-face-mouth{transform:translate(calc(var(--gx) * 3.5px),calc(var(--gy) * 2.5px))
+  scale(var(--mouthw),calc(.72 + var(--mouth) * .38))}
+.ap-order-dot{fill:#eaffb0;pointer-events:none;filter:drop-shadow(0 0 7px rgba(200,241,105,.95))}
+.ap-order-dot .ap-order-halo{fill:rgba(200,241,105,.22)}
+.ap-node.active{border-color:#eaffb0;box-shadow:0 0 0 4px rgba(200,241,105,.16),0 14px 28px rgba(0,0,0,.5)}
+.ap-tagline{transition:opacity .25s}
+.ap-tagline.caption{color:#eaffb0;font-weight:900}
+@media(prefers-reduced-motion:reduce){.ap-order-dot{display:none}.ap-lid{opacity:0}}
+/* v9 ضبط نسب: عنوان الكمبيوتر كان ضخمًا ومقصوصًا أسفل الشاشة */
+@media(min-width:960px){
+  .ap-pulse-scene .ap-tagline{font-size:25px;bottom:4.6%}
+  .ap-pulse-scene .ap-demo-note{bottom:2.2%}
+}
+
+/* ===== v10: وجه واقعي كالحقيقي — رمش وشفايف بصور نفس الوجه ===== */
+.ap-face-mouth{clip-path:ellipse(11.5% 5.4% at 50% 59.6%);transform-origin:50% 59.6%;
+  transform:translate(calc(var(--gx) * 2.2px),calc(var(--gy) * 1.6px))
+    scale(var(--mouthw),calc(.72 + var(--mouth) * .38))}
+.ap-face-smile{clip-path:ellipse(11% 5% at 50% 59.6%);
+  transform:translate(calc(var(--gx) * 2.2px),calc(var(--gy) * 1.6px))}
+.ap-face-blink{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;
+  clip-path:ellipse(21.5% 6.8% at 50.2% 40.2%);opacity:var(--lid);pointer-events:none;
+  transform:translate(calc(var(--gx) * 2.2px),calc(var(--gy) * 1.6px)) scale(1.03)}
+.ap-face-img{transform:translate(calc(var(--gx) * 2.2px),calc(var(--gy) * 1.6px)) scale(1.03)}
+@media(prefers-reduced-motion:reduce){.ap-face-blink{display:none}}
