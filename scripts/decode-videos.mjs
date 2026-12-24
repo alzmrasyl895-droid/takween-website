@@ -44,3 +44,11 @@ for (const name of readdirSync("assets-src/audio")) {
   const data = Buffer.from(readFileSync(`assets-src/audio/${name}`, "utf8"), "base64");
   writeFileSync(`public/audio/assistant/${name.slice(0, -4)}`, data);
 }
+
+// Assistant face images ship as base64 text; decoded at build time.
+mkdirSync("public/assistant-face", { recursive: true });
+for (const name of readdirSync("assets-src/face")) {
+  if (!name.endsWith(".b64")) continue;
+  const data = Buffer.from(readFileSync(`assets-src/face/${name}`, "utf8"), "base64");
+  writeFileSync(`public/assistant-face/${name.slice(0, -4)}`, data);
+}

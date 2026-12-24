@@ -22,30 +22,118 @@ const PARTICLES = [
   [92, 42, 1.6], [48, 48, 2.1], [12, 88, .4], [90, 90, 1.9],
 ];
 
-function Scene({ state }) {
+// «نبض تكوين»: منصة رئيسية بالمنتصف وستة فروع مربوطة، نقاط طلبات تسافر وعدّادات تنبض.
+const NODES = [
+  { x: 20, y: 15 }, { x: 80, y: 15 }, { x: 17, y: 45 },
+  { x: 83, y: 45 }, { x: 23, y: 74 }, { x: 77, y: 74 },
+];
+const NODE_ICONS = { "مطعم": UtensilsCrossed, "كافيه": Coffee, "مخبز": Croissant, "ملابس": Shirt, "بقالة": ShoppingBasket, "ورود": Flower2 };
+
+function Scene({ state, selected, onPick }) {
   const ref = useRef(null);
   const raf = useRef(0);
   const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
+  const [counts, setCounts] = useState([12, 9, 7, 11, 8, 6]);
+  const [pulse, setPulse] = useState(-1);
+  const [blinking, setBlinking] = useState(false);
+  const faceRef = useRef(null);
+  const [reduced] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-  // ميلان 3D يتبع الإصبع/الماوس بتنعيم lerp عبر متغيرات CSS فقط (بدون إعادة رسم React)
-  // --mx/--my تحرّك لمعة الزجاج على الكرة عكس الميلان كأن الإضاءة ثابتة بالغرفة.
+  // رمش طبيعي: كل 2.4–5 ثوانٍ، وأحيانًا رمشة مزدوجة، أسرع شوي وقت الكلام
+  useEffect(() => {
+    let alive = true, t1 = 0, t2 = 0;
+    const blink = () => {
+      if (!alive) return;
+      setBlinking(true);
+      t1 = setTimeout(() => {
+        if (!alive) return;
+        setBlinking(false);
+        if (Math.random() < 0.22) { // رمشة ثانية سريعة
+          t2 = setTimeout(() => { if (alive) { setBlinking(true); setTimeout(() => alive && setBlinking(false), 130); } }, 210);
+        }
+      }, 150);
+      t2 = setTimeout(blink, 2400 + Math.random() * 2600);
+    };
+    t2 = setTimeout(blink, 1400);
+    return () => { alive = false; clearTimeout(t1); clearTimeout(t2); };
+  }, []);
+
+  // شفايفها تتبع مستوى صوتها الحقيقي: تفتح مع المقاطع وتسكت مع الوقفات
+  useEffect(() => {
+    const onLevel = (e) => {
+      const el = faceRef.current;
+      if (el) el.style.setProperty("--mouth", String(Math.max(0, Math.min(1, e.detail || 0))));
+    };
+    window.addEventListener("takween-voice-level", onLevel);
+    return () => window.removeEventListener("takween-voice-level", onLevel);
+  }, []);
+
+  // عينها ورأسها يتابعان نقطة الطلب المسافرة، حواجبها تترفع والطلب جاي
+  useEffect(() => {
+    if (reduced) return;
+    let raf = 0;
+    const t0 = performance.now();
+    const tick = (now) => {
+      const el = faceRef.current;
+      if (el) {
+        const t = (now - t0) / 1000;
+        let best = null;
+        NODES.forEach((n, i) => {
+          const lt = t - i * 0.9;
+          if (lt < 0) return;
+          const p = (lt % 3.6) / 3.6;
+          if (p < 0.06 || p > 0.99) return;
+          const x0 = n.x, y0 = n.y, cx = (50 + x0) / 2, cy = (47 + y0) / 2 - 4;
+          const q = 1 - p;
+          const x = q * q * x0 + 2 * q * p * cx + p * p * 50;
+          const y = q * q * y0 + 2 * q * p * cy + p * p * 47;
+          if (!best || Math.abs(p - 0.72) < Math.abs(best.p - 0.72)) best = { p, x, y };
+        });
+        if (best) {
+          const gx = Math.max(-1, Math.min(1, (best.x - 50) / 26));
+          const gy = Math.max(-1, Math.min(1, (best.y - 47) / 22));
+          const brow = Math.max(0, Math.min(1, (best.p - 0.42) / 0.34));
+          el.style.setProperty("--gx", gx.toFixed(3));
+          el.style.setProperty("--gy", gy.toFixed(3));
+          el.style.setProperty("--brow", (brow * brow).toFixed(3));
+        }
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [reduced]);
+
+  // عدّادات تجريبية تنبض: طلب يصل فرعًا كل بضع ثوانٍ ثم تستقر الشبكة حية
+  useEffect(() => {
+    if (reduced) return;
+    let i = 0;
+    const order = [0, 3, 1, 4, 2, 5, 3, 0, 5, 2];
+    const t = setInterval(() => {
+      const n = order[i++ % order.length];
+      setCounts((c) => c.map((v, j) => (j === n ? v + 1 : v)));
+      setPulse(n);
+      setTimeout(() => setPulse(-1), 900);
+    }, 2600);
+    return () => clearInterval(t);
+  }, [reduced]);
+
   const loop = () => {
     const el = ref.current, p = pos.current;
     if (!el) return;
     p.x += (p.tx - p.x) * .085;
     p.y += (p.ty - p.y) * .085;
-    el.style.setProperty("--ry", `${(p.x * 15).toFixed(2)}deg`);
-    el.style.setProperty("--rx", `${(-p.y * 11).toFixed(2)}deg`);
+    el.style.setProperty("--ry", `${(p.x * 10).toFixed(2)}deg`);
+    el.style.setProperty("--rx", `${(-p.y * 8).toFixed(2)}deg`);
     el.style.setProperty("--mx", p.x.toFixed(3));
     el.style.setProperty("--my", p.y.toFixed(3));
-    if (Math.abs(p.tx - p.x) > .001 || Math.abs(p.ty - p.y) > .001) {
-      raf.current = requestAnimationFrame(loop);
-    } else { raf.current = 0; }
+    if (Math.abs(p.tx - p.x) > .001 || Math.abs(p.ty - p.y) > .001) raf.current = requestAnimationFrame(loop);
+    else raf.current = 0;
   };
   const kick = () => { if (!raf.current) raf.current = requestAnimationFrame(loop); };
   const tilt = (e) => {
     const el = ref.current;
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || reduced) return;
     const r = el.getBoundingClientRect();
     pos.current.tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - .5) * 2));
     pos.current.ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - .5) * 2));
@@ -55,35 +143,61 @@ function Scene({ state }) {
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
 
   return (
-    <div className={`ap-scene is-${state}`} ref={ref}
-      onPointerMove={tilt} onPointerLeave={untilt} aria-hidden="true">
-      <div className="ap-glow" />
-      {PARTICLES.map(([l, t, d], i) => (
-        <i key={i} className="ap-particle" style={{ left: `${l}%`, top: `${t}%`, animationDelay: `${d}s` }} />
-      ))}
+    <div className={`ap-scene ap-pulse-scene is-${state}`} ref={ref}
+      onPointerMove={tilt} onPointerLeave={untilt}>
+      <div className="ap-glow" aria-hidden="true" />
       <div className="ap-stage">
-        <div className="ap-floor" />
-        <div className="ap-ring ap-ring-3"><i className="ap-moon ap-moon-sm" /></div>
-        <div className="ap-ring ap-ring-1"><i className="ap-moon" /></div>
-        <div className="ap-ring ap-ring-2"><i className="ap-moon ap-moon-sm" /></div>
-        <div className="ap-orb-shadow" />
-        <div className="ap-orb-wrap">
-          <span className="ap-halo" />
-          <div className="ap-orb">
-            <span className="ap-orb-core" />
-            <span className="ap-orb-swirl" />
-            <span className="ap-columns"><i /><i /><i /></span>
-            <span className="ap-orb-glass" />
-            <span className="ap-orb-rim" />
-            <span className="ap-orb-spec" />
-          </div>
+        <svg className="ap-net" viewBox="0 0 600 340" preserveAspectRatio="none" aria-hidden="true">
+          {NODES.map((n, i) => {
+            const x = n.x * 6, y = n.y * 3.4;
+            const mx = (300 + x) / 2, my = (160 + y) / 2 - 14;
+            const d = `M${x} ${y} Q${mx} ${my} 300 160`;
+            return (
+              <g key={i}>
+                <path id={`ap-link-${i}`} d={d} className={`ap-link${pulse === i ? " hot" : ""}${selected === CATS[i]?.id ? " sel" : ""}`} />
+                {!reduced && (
+                  <circle r="4.5" className="ap-traveler" style={{ animationDelay: `${i * 0.9}s` }}>
+                    <animateMotion dur="3.6s" begin={`${i * 0.9}s`} repeatCount="indefinite" path={d} />
+                  </circle>
+                )}
+              </g>
+            );
+          })}
+          <circle cx="300" cy="160" r="86" className="ap-net-ring" />
+          <circle cx="300" cy="160" r="128" className="ap-net-ring faint" />
+        </svg>
+
+        <div className={`ap-face${blinking ? " blinking" : ""}${pulse >= 0 ? " smiling" : ""}`} ref={faceRef} aria-hidden="true">
+          <span className="ap-core-pulse" /><span className="ap-core-pulse p2" />
+          <img className="ap-face-img" src="/assistant-face/face-closed.webp" alt="" />
+          <img className="ap-face-mouth" src="/assistant-face/face-open.webp" alt="" />
+          <img className="ap-face-smile" src="/assistant-face/face-open.webp" alt="" />
+          <span className="ap-brow brow-r" /><span className="ap-brow brow-l" />
+          <span className="ap-cheek cheek-r" /><span className="ap-cheek cheek-l" />
+          <span className="ap-lid lid-r" /><span className="ap-lid lid-l" />
+          <span className="ap-face-badge"><span className="ap-columns"><i /><i /><i /></span> مساعدة تكوين</span>
         </div>
         <span className="ap-eq" aria-hidden="true"><i /><i /><i /><i /><i /></span>
-        {CATS.map((c, i) => (
-          <span key={c.id} className={`ap-orbit ap-orbit-${i + 1}`}>{c.id}</span>
-        ))}
+
+        {CATS.map((c, i) => {
+          const Icon = NODE_ICONS[c.id] || Store;
+          const n = NODES[i];
+          return (
+            <button key={c.id} type="button"
+              className={`ap-node ap-node-${i + 1}${selected === c.id ? " sel" : ""}${pulse === i ? " pulse" : ""}`}
+              style={{ left: `${n.x}%`, top: `${n.y}%` }}
+              onClick={() => onPick?.(c.id)}
+              aria-label={`اختر نشاط ${c.id}`} aria-pressed={selected === c.id}>
+              <span className="ap-node-ico"><Icon size={17} /></span>
+              <span className="ap-node-name">{c.id}</span>
+              <span className="ap-node-count" title="عدّاد تجريبي">{counts[i]}</span>
+              {pulse === i && <span className="ap-node-plus" aria-hidden="true">+1</span>}
+            </button>
+          );
+        })}
       </div>
-      <p className="ap-tagline">اسألني… <b>وأدلّك على موقعك</b></p>
+      <p className="ap-tagline">كل فرع مربوط… <b>وكل طلب محسوب</b></p>
+      <small className="ap-demo-note">العدّادات تجريبية للعرض</small>
     </div>
   );
 }
@@ -277,7 +391,7 @@ export default function AssistantPage() {
       </header>
 
       <div className="ap-main">
-        <Scene state={orbState} />
+        <Scene state={orbState} selected={known.cat} onPick={(cat)=>send(cat)} />
 
         <section className="ap-chat" aria-label="محادثة مساعد تكوين الذكي">
           {steps.some(([, v]) => v) && (
