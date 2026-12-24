@@ -968,3 +968,11 @@
 @media(max-width:360px){.ap-face{width:144px}}
 @media(min-width:960px){.ap-face{width:240px;top:44%}}
 @media(prefers-reduced-motion:reduce){.ap-face-halo{animation:none!important}}
+
+/* ===== v20: فيديو Flow — وجه أصيل يتحرك ويتكلم فعليًا ===== */
+.ap-face-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  border-radius:50%;opacity:0;transition:opacity .45s ease;pointer-events:none;
+  transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px)) scale(1.02)}
+.ap-face-video.on{opacity:1}
+.ap-face.has-video .ap-face-layer,.ap-face.has-video .ap-face-sheen{display:none}
+@media(prefers-reduced-motion:reduce){.ap-face-video{transform:scale(1.02)}}

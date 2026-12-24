@@ -57,6 +57,16 @@ function Scene({ state, selected, onPick, speakingText, mood }) {
   const raf = useRef(0);
   const pos = useRef({ x: 0, y: 0, tx: 0, ty: 0 });
   const faceRef = useRef(null);
+  const videoRef = useRef(null);
+  const [videoOk, setVideoOk] = useState(false);
+  // فيديو Flow: وجه أصيل يتحرك ويتكلم فعليًا — حلقة صامتة خفيفة، تسرع مع الكلام
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.playbackRate = state === "speaking" ? 1.12 : 0.72;
+    const p = v.play();
+    if (p?.catch) p.catch(() => {});
+  }, [state, videoOk]);
   const dotRef = useRef(null);
   const trailRef = useRef(null);
   const capTimer = useRef(0);
@@ -399,14 +409,25 @@ function Scene({ state, selected, onPick, speakingText, mood }) {
           )}
         </svg>
 
-        <div className={`ap-face${pulse >= 0 ? " smiling" : ""}`} ref={faceRef}
+        <div className={`ap-face${pulse >= 0 ? " smiling" : ""}${videoOk ? " has-video" : ""}`} ref={faceRef}
           role="button" tabIndex={-1} aria-label="حيّ أصيل | تكوين"
           onPointerDown={() => { const s = eng.current, now = performance.now();
             s.greet = 1500; s.nodAt = now; s.blinkIn = Math.min(s.blinkIn, 240);
-            s.pointer = { x: 0, y: 0.05, at: now }; navigator.vibrate?.(10); }}>
+            s.pointer = { x: 0, y: 0.05, at: now }; navigator.vibrate?.(10);
+            const v = videoRef.current;
+            if (v) { v.currentTime = 0; v.playbackRate = 1.12; v.play()?.catch?.(() => {}); } }}>
           <span className="ap-face-aura" /><span className="ap-face-halo" /><span className="ap-face-halo h2" />
           <span className="ap-core-pulse" /><span className="ap-core-pulse p2" />
           <img className="ap-face-img" src="/assistant-face/face8-base.webp" alt="" fetchPriority="high" decoding="sync" />
+          <video ref={(v) => { videoRef.current = v; if (v) { v.muted = true; v.defaultMuted = true; } }}
+            className={`ap-face-video${videoOk ? " on" : ""}`}
+            poster="/assistant-face/face8-base.webp"
+            autoPlay muted loop playsInline preload="auto" aria-hidden="true"
+            onLoadedData={() => setVideoOk(true)} onPlaying={() => setVideoOk(true)}
+            onError={() => setVideoOk(false)}>
+            <source src="/videos/aseel-flow.webm" type="video/webm" />
+            <source src="/videos/aseel-flow.mp4" type="video/mp4" />
+          </video>
           <img className="ap-face-layer ap-layer-smile-eyes" src="/assistant-face/face8-smile.webp" alt="" decoding="async" />
           <img className="ap-face-layer ap-layer-brow" src="/assistant-face/face8-brow.webp" alt="" decoding="async" />
           <img className="ap-face-layer ap-layer-blink" src="/assistant-face/face8-blink.webp" alt="" decoding="async" />

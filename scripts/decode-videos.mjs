@@ -3,7 +3,7 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 const keep = new Set([
   "cat-food.mp4", "cat-food.jpg", "cat-fashion.mp4", "cat-fashion.jpg",
   "cat-grocery.mp4", "cat-grocery.jpg", "cat-flowers.mp4", "cat-flowers.jpg",
-  "oat-intro.mp4", "oat-intro-mobile.mp4",
+  "oat-intro.mp4", "oat-intro-mobile.mp4", "aseel-flow.mp4", "aseel-flow.webm",
 ]);
 mkdirSync("public/videos", { recursive: true });
 for (const name of readdirSync("assets-src/videos")) {
