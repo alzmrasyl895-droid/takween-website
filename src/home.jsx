@@ -161,8 +161,8 @@ function RequestModal({ open, close, preset }) {
         onMouseDown={(e) => e.stopPropagation()}>
         <button className="modal-close" onClick={close} aria-label="إغلاق"><X size={22} /></button>
         <span className="eyebrow"><Sparkles size={15} /> ابدأ مشروعك</span>
-        <h2>خلّنا نصنع حضورك الرقمي</h2>
-        <p className="muted">عبّ النموذج القصير، ونرجع لك بخطة واضحة وعرض سعر يناسب نشاطك.</p>
+        <h2>خلّنا نعرف محلك أول</h2>
+        <p className="muted">قل لنا وش تبيع وكم فرع عندك، ونرجع لك بعرض يناسبك.</p>
         {sent ? (
           <div className="sent-box">
             <BadgeCheck size={48} />
@@ -323,8 +323,8 @@ function MotionShowcase({ onRequest }) {
   return (
     <section className="section motion-section" id="motion">
       <div className="container">
-        <SectionHead center eyebrow="شوفها تتحرك" title="زبونك يتصفح… ويطلب بضغطة"
-          desc="مطعم، ملابس، بقالة، ورود — زبونك يتصفح ويطلب، وكل فرع مربوط وكل طلب محسوب." />
+        <SectionHead center eyebrow="جولة سريعة" title="كذا يطلب زبونك"
+          desc="يتصفح، يختار، ويطلب. وانت يوصلك الطلب على فرعه الصح." />
         <div className="motion-cats">
           {motionCats.map((c, i) => (
             <figure className={`motion-cat motion-${c.id} reveal`} key={c.id} style={{ "--i": i }}>
@@ -465,9 +465,9 @@ export default function Home() {
           </div>
           <div className="container hero-grid">
             <div className="hero-copy reveal in">
-              <span className="eyebrow"><span className="dot" /> استوديو تصميم مواقع عربي</span>
-              <h1><span className="kinetic-line"><span>موقعك القادم</span></span><span className="kinetic-line"><span><em>يُبهر من أول ثانية.</em></span></span></h1>
-              <p>مواقع فاخرة لمطعمك وكافيهك ومخبزك ومحلك وبقالتك وورودك — كل فرع مربوط، وكل طلب محسوب.</p>
+              <span className="eyebrow"><span className="dot" /> نصمم من الرياض، ونشتغل معك خطوة بخطوة</span>
+              <h1><span className="kinetic-line"><span>زبونك يطلب من جواله.</span></span><span className="kinetic-line"><span><em>وانت تشوف كل فرع وش باع.</em></span></span></h1>
+              <p>نسوي لك موقع يشبه محلك فعلًا: منيوك وصورك وفروعك. الطلب يوصلك مرتب، وتعرف أي فرع جاه بدون ما تراجع الواتساب.</p>
               <div className="hero-actions">
                 <button className="btn btn-primary btn-lg magnetic" onClick={() => request("")} {...magneticHandlers()}>
                   اطلب موقعك الآن <ArrowLeft size={19} />
@@ -485,7 +485,7 @@ export default function Home() {
               <div className="browser-frame">
                 <div className="browser-bar"><i /><i /><i /><span>مطعم مذاق — نموذج تجريبي</span></div>
                 <div className="browser-body">
-                  <img referrerPolicy="no-referrer" src={demos[0].image.replace("w=800","w=900")} srcSet={`${demos[0].image.replace("w=800","w=560")} 560w, ${demos[0].image.replace("w=800","w=900")} 900w, ${demos[0].image.replace("w=800","w=1400")} 1400w`} sizes="(max-width:900px) 92vw, 1040px" decoding="async" alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
+                  <img referrerPolicy="no-referrer" src="/videos/cat-food.jpg" decoding="async" alt={`${demos[0].name} — نموذج موقع من تكوين`} width="1040" height="660" fetchpriority="high" />
                   <div className="browser-overlay">
                     <b>حيث تُروى الحكاية على المائدة</b>
                     <span>قائمة موسمية · حجز طاولة</span>
@@ -494,8 +494,8 @@ export default function Home() {
                 </div>
               </div>
               <div className="phone-frame">
-                <img referrerPolicy="no-referrer" src={(demos.find((d)=>d.slug==="cafe-rukn")||demos[0]).image} alt="شوفان وجمر — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
-                <div className="phone-overlay"><b>شوفان وجمر</b><span>اسكبها دوّامات</span><em>جرّب النموذج</em></div>
+                <img referrerPolicy="no-referrer" src="/videos/cat-fashion.jpg" alt="دار الأناقة — نموذج موقع من تكوين" width="392" height="600" loading="lazy" />
+                <div className="phone-overlay"><b>دار الأناقة</b><span>تشكيلة الموسم</span><em>جرّب النموذج</em></div>
               </div>
               <div className="float-chip chip-a"><MessageCircle size={16} /> طلب جديد — محسوب على فرعه</div>
               <div className="float-chip chip-b"><Building2 size={16} /> كل فرع مربوط، وكل طلب محسوب</div>
@@ -508,8 +508,8 @@ export default function Home() {
         <section className="section has-ghost" id="gallery">
           <span className="ghost-word" aria-hidden="true">نماذج</span>
           <div className="container">
-            <SectionHead eyebrow="النماذج التجريبية الحية" title="ادخل الموقع، لا تتفرج على صورة"
-              desc="١٠ نماذج حية في ٦ فئات: مطعم، كافيه، مخبز، ملابس، بقالة، ورود. ادخل وجرّب بنفسك." />
+            <SectionHead eyebrow="شغلنا" title="جرّبها بنفسك قبل تكلمنا"
+              desc="عشرة نماذج شغالة: مطعم وكافيه ومخبز وملابس وبقالة وورود. ادخل واطلب كأنك زبون." />
             <div className="filters" role="group" aria-label="تصفية النماذج">
               {categories.map((c) => (
                 <button key={c} aria-pressed={filter === c}
@@ -555,8 +555,8 @@ export default function Home() {
         <section className="section section-alt has-ghost glow-zone" id="plans" {...glowHandlers}>
           <span className="ghost-word" aria-hidden="true">باقات</span>
           <div className="container">
-            <SectionHead center eyebrow="الباقات" title="اختر ما يناسب مرحلتك"
-              desc="اطلب عرض سعر ونرجع لك برقم واضح." />
+            <SectionHead center eyebrow="الباقات" title="ثلاث طرق نبدأ بها"
+              desc="قل لنا وش عندك، ونقولك أي وحدة تناسبك وليش." />
             <div className="plans-grid">
               {plans.map((p, i) => (
                 <article className={`plan-card reveal tilt ${p.featured ? "featured" : ""}`} key={p.name} style={{ "--i": i }} {...tiltHandlers(p.featured ? 8 : 6)}>
@@ -580,8 +580,8 @@ export default function Home() {
           <div className="container">
             <div className="cta-band reveal glow-zone" {...glowHandlers}>
               <span className="eyebrow"><Rocket size={15} /> الخطوة الأولى تبدأ هنا</span>
-              <h2>جاهز يشوف عملاؤك موقعًا<br />يليق بطموحك؟</h2>
-              <p>أرسل طلبك، ونرجع لك بعرض سعر خلال يوم عمل.</p>
+              <h2>عندك محل؟<br />خلّنا نشوف وش يناسبه.</h2>
+              <p>اكتب لنا نشاطك وعدد فروعك، ونرد عليك خلال يوم عمل.</p>
               <div className="hero-actions cta-actions">
                 <button className="btn btn-primary btn-lg magnetic" onClick={() => request("")} {...magneticHandlers()}>
                   ابدأ مشروعك الآن <ArrowLeft size={19} />
@@ -597,7 +597,7 @@ export default function Home() {
       <footer className="footer">
         <div className="container footer-main">
           <Brand />
-          <p>نصنع حضورًا رقميًا يليق بطموحك.</p>
+          <p>مواقع للمحلات اللي تبيع كل يوم.</p>
           <div className="footer-links">
             <a href="#gallery">النماذج</a><a href="/assistant">مساعد تكوين</a><a href="#plans">الباقات</a><a href="#contact">تواصل معنا</a>
             <a href={wa} target="_blank" rel="noreferrer"><MessageCircle size={16} /> واتساب <span dir="ltr">+{waNumber}</span></a>
@@ -606,7 +606,7 @@ export default function Home() {
         </div>
         <div className="container footer-bottom">
           <span dir="ltr">© {new Date().getFullYear()} TAKWEEN</span>
-          <span>جميع الحقوق محفوظة — صُنع بعناية في تكوين</span>
+          <span>جميع الحقوق محفوظة</span>
         </div>
       </footer>
       <a className="wa-float home-wa-float" href={wa} target="_blank" rel="noreferrer"
