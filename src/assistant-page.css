@@ -991,3 +991,47 @@
   .ap-face-img,.ap-face-layer{transform:translateY(-2.5%) scale(.84)}
   .ap-face-video{transform:translateY(-2.5%) scale(.86)}
 }
+
+/* ===== v22: جوال مضبوط — وجه كامل، ست عقد داخل الشاشة، محادثة ومدخل كاملان ===== */
+@media(max-width:560px){
+  .ap{height:100svh}
+  .ap-head{padding:calc(6px + env(safe-area-inset-top)) 12px 6px;gap:8px}
+  .ap-back{min-height:38px;padding:0 11px;font-size:13px}
+  .ap-avatar{width:36px;height:36px}
+  .ap-scene{height:clamp(252px,34svh,300px)}
+  .ap-stage{transform:rotateX(calc(var(--rx) * .35)) rotateY(calc(var(--ry) * .35))}
+  .ap-face{width:clamp(132px,37vw,152px);top:43%}
+  .ap-face-badge{bottom:-19px;font-size:11px;padding:5px 10px;white-space:nowrap}
+  .ap-node{font-size:11px;gap:4px;padding:5px 7px;min-height:38px;max-width:31vw}
+  .ap-node-ico{width:20px;height:20px}
+  .ap-node-count{min-width:18px;font-size:10.5px;padding:1px 4px}
+  .ap-node-1{left:20%!important;top:13%!important}
+  .ap-node-2{left:80%!important;top:13%!important}
+  .ap-node-3{left:18%!important;top:44%!important}
+  .ap-node-4{left:82%!important;top:44%!important}
+  .ap-node-5{left:20%!important;top:75%!important}
+  .ap-node-6{left:80%!important;top:75%!important}
+  .ap-tagline{bottom:2px;font-size:16px}
+  .ap-demo-note{display:none}
+  .ap-chat{margin:6px 8px calc(6px + env(safe-area-inset-bottom));border-radius:18px}
+  .ap-list{padding:11px;gap:8px}
+  .ap-msg{font-size:14px;line-height:1.65;padding:9px 12px}
+  .ap-quick-cat button{padding:9px 4px;font-size:13.5px}
+  .ap-voicebar{padding:5px 10px}
+  .ap-input{padding:8px;gap:7px}
+  .ap-input input{min-height:44px}
+  .ap-input button{width:44px;height:44px}
+}
+@media(max-width:360px){
+  .ap-scene{height:clamp(240px,33svh,272px)}
+  .ap-face{width:132px}
+  .ap-node{font-size:10.5px;padding:4px 6px}
+  .ap-node-3{left:19%!important}
+  .ap-node-4{left:81%!important}
+}
+@media(max-width:380px){
+  .ap-quick-cat{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ap-quick-cat button{padding:8px 2px;font-size:12.5px;gap:3px}
+  .ap-msg{font-size:13.5px}
+  .ap-list{padding:9px}
+}
