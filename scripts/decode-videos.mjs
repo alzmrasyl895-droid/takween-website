@@ -24,3 +24,14 @@ for (const name of readdirSync("assets-src/images")) {
   const data = Buffer.from(readFileSync(`assets-src/images/${name}`, "utf8"), "base64");
   writeFileSync(`public/${name.slice(0, -4)}`, data);
 }
+
+// Assistant preview photos ship as base64 text (snapshot push is UTF-8 only);
+// decoded at build time, loaded by the page only when a preview is drawn.
+for (const cat of readdirSync("assets-src/preview")) {
+  mkdirSync(`public/images/preview/${cat}`, { recursive: true });
+  for (const name of readdirSync(`assets-src/preview/${cat}`)) {
+    if (!name.endsWith(".b64")) continue;
+    const data = Buffer.from(readFileSync(`assets-src/preview/${cat}/${name}`, "utf8"), "base64");
+    writeFileSync(`public/images/preview/${cat}/${name.slice(0, -4)}`, data);
+  }
+}

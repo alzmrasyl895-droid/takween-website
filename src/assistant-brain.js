@@ -3,6 +3,7 @@
 // ويجاوب عن كل ما حول موقع تكوين وفكرته وحجة الفروع.
 // لا سعر ولا مدة محددة أبدًا: تقريبًا وحسب المشروع، ثم عرض من صاحب تكوين.
 import { visibleDemos, waLink } from "./data.js";
+import { matchDemos, demoRoute } from "./demo-match.js";
 
 // ---------- تطبيع النص ----------
 export const norm = (s) => String(s || "").toLowerCase()
@@ -173,7 +174,7 @@ export function brain(raw, ctx = {}) {
   const t0 = norm(raw);
   const t = expand(t0);
   const tokens = t.split(" ").filter(Boolean);
-  const next = { step: "cat", ...ctx, counts: { ...(ctx.counts || {}) }, topics: [...(ctx.topics || [])], questions: [...(ctx.questions || [])] };
+  const next = { step: "cat", ...ctx, counts: { ...(ctx.counts || {}) }, topics: [...(ctx.topics || [])], questions: [...(ctx.questions || [])], matchText: ((ctx.matchText || "") + " " + String(raw || "")).slice(-700) };
   const pick = (key, arr) => { const i = next.counts[key] || 0; next.counts[key] = i + 1; return arr[i % arr.length]; };
   const topic = (x) => { if (!next.topics.includes(x)) next.topics.push(x); };
   const catObj = () => CATS.find((c) => c.id === next.cat);
@@ -256,6 +257,7 @@ export function brain(raw, ctx = {}) {
     next.urgent && "• مستعجل على التنفيذ",
     next.objection && `• ملاحظته: ${next.objection}`,
     next.plan && `• الباقة المقترحة لي: ${next.plan}`,
+    next.matchedDemo && `• أقرب نموذج لطلبي: ${next.matchedDemo} — أبغى مثله`,
     next.topics.length && `• سألت المساعد عن: ${next.topics.join("، ")}`,
     next.questions.length && `• أسئلة ما جاوبها المساعد: ${next.questions.join(" | ")}`,
     "أبغى عرض سعر تقريبي ومدة تقريبية حسب مشروعي.",
@@ -264,7 +266,7 @@ export function brain(raw, ctx = {}) {
   const done = () => next.step === "done";
   const withFinal = (a = []) => (done() ? [...a, finalAction()] : a);
   const R = (text, extra = {}) => ({ text, ...extra, ctx: { ...next, ...(extra.ctx || {}) } });
-  const demoAction = () => catObj() ? [{ label: `جرّب نموذج ${next.cat}`, to: `/demo/${catObj().demo}` }] : [{ label: "تصفح النماذج", to: "/#gallery" }];
+  const demoAction = () => next.matchedSlug ? [{ label: `جرّب «${next.matchedDemo}»`, to: demoRoute(next.matchedSlug) }] : catObj() ? [{ label: `جرّب نموذج ${next.cat}`, to: demoRoute(catObj().demo) }] : [{ label: "تصفح النماذج", to: "/#gallery" }];
 
   // ---- خطوات التأهيل ----
   const askBranches = () => R(pick("branches", [
@@ -289,9 +291,11 @@ export function brain(raw, ctx = {}) {
       : (next.needs || []).length === 1 && next.needs[0] === "حضور ومعرض أعمال" && (!next.branches || next.branches === "1") ? "الانطلاقة" : c.plan;
     next.step = "done";
     const understood = `فهمت عليك${next.name ? " " + next.name : ""}: ${next.bizName ? `«${next.bizName}» ` : ""}${c.id}${next.city ? ` في ${next.city}${next.district ? "، حي " + next.district : ""}` : ""}${next.branches ? `، ${next.branches === "1" ? "فرع واحد" : next.branches + " فروع"}` : ""}، وتبغى ${next.need || "موقعًا يبيع عنك"}${next.urgent ? " وبسرعة" : ""}.`;
-    return R(`${correctionLead}${understood}\n\nالأنسب لك تقريبًا: باقة «${next.plan}» — ${PLANS[next.plan]}\n\n${c.pitch}\n\nوهذي صورة معاينة تقريبية تشبه طلبك 👇 السعر والمدة تقريبًا حسب مشروعك، واضغط الزر الأخضر وبيوصل ملخصك كاملًا لصاحب تكوين واتساب.`,
-      { actions: [...demoAction(), finalAction()], chips: ["غيّر شكل الصورة", "كم السعر تقريبًا؟", "كيف الدفع؟", "عدّل معلومة"],
-        card: { kind: "preview", cat: c.id, plan: next.plan, demoTo: `/demo/${c.demo}` }, stage: "celebrate" });
+    const m = matchDemos(next);
+    next.matchedDemo = m.top.name; next.matchedSlug = m.top.slug;
+    return R(`${correctionLead}${understood}\n\n${m.top.reason}\n\nالأنسب لك تقريبًا: باقة «${next.plan}» — ${PLANS[next.plan]}\n\n${c.pitch}\n\nتحت أقرب نموذج لطلبك تجرّبه بنفسك، وصورة معاينة حقيقية باسمك ومدينتك وفروعك 👇 السعر والمدة تقريبًا حسب مشروعك، واضغط «أبغى مثله» وبيوصل ملخصك كاملًا لصاحب تكوين واتساب.`,
+      { actions: [finalAction()], chips: ["غيّر شكل الصورة", "كم السعر تقريبًا؟", "كيف الدفع؟", "عدّل معلومة"],
+        card: { kind: "match-preview", cat: c.id, plan: next.plan, match: m, waHref: waLink(summaryText()) }, stage: "celebrate" });
   };
   // إكمال الخطوة التالية حسب ما نعرفه
   const advance = () => {
@@ -519,11 +523,14 @@ export function brain(raw, ctx = {}) {
     if (/مدينه/.test(what)) { next.city = ""; next.citySkipped = false; next.step = "city"; return askCity(); }
     return R("وش المعلومة اللي أعدّلها؟", { chips: ["عدّل النشاط", "عدّل الفروع", "عدّل الحاجة", "عدّل المدينة"], stage: "choosing" });
   }
-  if (/وريني|شكل موقعي|صوره.*(موقعي|طلبي|تشبه)|معاينه|غير شكل|شكل ثاني/.test(t0)) {
+  if (/وريني|شكل موقعي|اقرب نموذج|صوره.*(موقعي|طلبي|تشبه)|معاينه|غير شكل|شكل ثاني/.test(t0)) {
     const c = catObj();
-    if (!c) return askCat("أبشر 👑 قل لي نشاطك أول وأرسم لك صورة معاينة تشبه طلبك.");
-    return R(`هذي معاينة تقريبية تشبه طلبك${next.bizName ? ` «${next.bizName}»` : ""} 👇 ${next.city ? `في ${next.city}` : ""}${next.branches ? ` · ${next.branches} فروع` : ""} — وكل فرع مربوط، وكل طلب محسوب.`,
-      { card: { kind: "preview", cat: c.id, plan: next.plan, demoTo: `/demo/${c.demo}`, variant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) },
+    if (!c) return askCat("أبشر 👑 قل لي نشاطك أول وأطلّع لك أقرب نموذج لطلبك وصورة معاينة تشبهه.");
+    const m = matchDemos(next);
+    next.matchedDemo = m.top.name; next.matchedSlug = m.top.slug;
+    return R(`${m.top.reason}\n\nوهذي صورة معاينة حقيقية تشبه طلبك${next.bizName ? ` «${next.bizName}»` : ""} 👇 ${next.city ? `في ${next.city}` : ""}${next.branches ? ` · ${next.branches} فروع` : ""} — وكل فرع مربوط، وكل طلب محسوب.`,
+      { card: { kind: "match-preview", cat: c.id, plan: next.plan, match: m, waHref: waLink(summaryText()), variant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) },
+        actions: done() ? [finalAction()] : [],
         chips: ["غيّر شكل الصورة", "أرسل الملخص", "عدّل معلومة"], stage: "present",
         ctx: { previewVariant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) } });
   }

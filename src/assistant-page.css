@@ -327,3 +327,27 @@
   .ap-avatar{width:36px;height:36px}
   .ap-head-btns{gap:6px}.ap-head-btns button{width:37px;height:37px}
 }
+
+/* نهاية أنيقة مرتبة: أقرب نموذج ثم صورة المعاينة ثم واتساب */
+.ap-finale{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.ap-finale-label,.ap-match-label{font-size:12px;font-weight:900;letter-spacing:.02em;color:var(--lime);text-align:center}
+.ap-match{display:block;border:1px solid rgba(190,242,100,.35);border-radius:20px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(190,242,100,.10),rgba(255,255,255,.03));box-shadow:0 14px 34px rgba(0,0,0,.35)}
+.ap-match-label{display:block;padding:10px 12px 8px}
+.ap-match-img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.ap-match-body{display:flex;flex-direction:column;gap:4px;padding:12px 14px 14px}
+.ap-match-body>b{font-size:17px;line-height:1.35}
+.ap-match-body>small{color:#b9d8c2;font-size:12.5px;line-height:1.6}
+.ap-match-why{color:#e7f6df!important}
+.ap-match-btns{display:flex;gap:8px;margin-top:9px}
+.ap-match-btns a{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;
+  padding:10px 12px;border-radius:14px;font-weight:900;font-size:14px;text-decoration:none;transition:transform .15s}
+.ap-match-btns a:active{transform:scale(.96)}
+.ap-match-try{background:var(--lime);color:#0a1f14}
+.ap-match-like{background:#25d366;color:#06351a}
+.ap-match-alt{margin-top:9px;font-size:13px;color:#b9d8c2;text-align:center}
+.ap-match-alt a{color:var(--lime);font-weight:900;text-decoration:none}
+.ap-match-alt small{font-size:12px}
+.ap-finale .ap-preview{margin-top:0}
+.ap-finale .ap-preview-img{border-radius:20px;box-shadow:0 14px 34px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.ap-match-btns a{transition:none}}

@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Check, Coffee, Croissant, Download, Flower2, MessageCircle, Pause, Pencil, RefreshCw, RotateCcw, Send, Shirt, ShoppingBasket, Sparkles, Store, UtensilsCrossed, Volume2 } from "lucide-react";
 import { brain, CATS } from "./assistant-brain.js";
 import { drawPreview } from "./preview-image.js";
-import { arabicVoices, loadVoices, pickVoice, speak, stopSpeaking } from "./voice.js";
+import { speak, stopSpeaking } from "./voice.js";
 import "./assistant-page.css";
 
 // صفحة مساعد تكوين المستقلة v3 — فهم وتفاعل أكبر + صورة معاينة محلية.
@@ -87,7 +87,7 @@ function Scene({ state }) {
 
 
 const CAT_ICONS = { "مطعم": UtensilsCrossed, "كافيه": Coffee, "مخبز": Croissant, "ملابس": Shirt, "بقالة": ShoppingBasket, "ورود": Flower2 };
-const LS_KEY = "takween-assistant-v3";
+const LS_KEY = "takween-assistant-v5";
 
 function PreviewCard({ card, info, onVariant, waHref }) {
   const canvasRef = useRef(null);
@@ -112,6 +112,26 @@ function PreviewCard({ card, info, onVariant, waHref }) {
   );
 }
 
+function MatchCard({ match, waHref }) {
+  const { top, alt } = match;
+  return (
+    <span className="ap-match">
+      <span className="ap-match-label">أقرب نموذج لطلبك</span>
+      <img className="ap-match-img" src={top.image} alt={`نموذج ${top.name}`} loading="lazy" />
+      <span className="ap-match-body">
+        <b>{top.name}</b>
+        <small>{top.category} · {top.tag}</small>
+        <small className="ap-match-why">{top.reason}</small>
+        <span className="ap-match-btns">
+          <Link className="ap-match-try" to={top.to}>جرّب النموذج</Link>
+          <a className="ap-match-like" href={waHref} target="_blank" rel="noreferrer"><MessageCircle size={15} /> أبغى مثله</a>
+        </span>
+        {alt && <span className="ap-match-alt">أو هذا: <Link to={alt.to}>{alt.name}</Link><small> · {alt.style}</small></span>}
+      </span>
+    </span>
+  );
+}
+
 export default function AssistantPage() {
   const [msgs, setMsgs] = useState([HELLO]);
   const [input, setInput] = useState("");
@@ -122,16 +142,13 @@ export default function AssistantPage() {
   const [known, setKnown] = useState({});
   const [multiSel, setMultiSel] = useState([]);
   const [autoRead, setAutoRead] = useState(false);
-  const [voices, setVoices] = useState([]);
-  const [voiceName, setVoiceName] = useState("");
   const [speakingId, setSpeakingId] = useState(-1);
   const autoReadRef = useRef(false); autoReadRef.current = autoRead;
-  const voiceNameRef = useRef(""); voiceNameRef.current = voiceName;
   const ctxRef = useRef({ step: "cat" });
   const speakTimer = useRef(0);
   const stageTimer = useRef(0);
   const orbState = typing ? "thinking" : stage !== "idle" ? stage : speaking ? "speaking" : (focused || input.trim()) ? "listening" : "idle";
-  const status = { idle: "يرد فورًا", listening: "يسمعك…", thinking: "يفكّر…", speaking: "يرد عليك", choosing: "اختر…", present: "هذا شكله 👑", celebrate: "اكتمل طلبك 👑" }[orbState];
+  const status = { idle: "يرد فورًا", listening: "يسمعك…", thinking: "يفكّر…", speaking: "يرد عليك", choosing: "اختر…", present: "هذا الأقرب لطلبك 👑", celebrate: "اكتمل طلبك 👑" }[orbState];
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
@@ -141,13 +158,8 @@ export default function AssistantPage() {
     window.scrollTo(0, 0);
     try {
       const prefs = JSON.parse(localStorage.getItem(LS_KEY + "-voice") || "null");
-      if (prefs) { setAutoRead(!!prefs.autoRead); setVoiceName(prefs.voiceName || ""); }
+      if (prefs) { setAutoRead(!!prefs.autoRead); }
     } catch { /* افتراضي */ }
-    loadVoices().then((vs) => {
-      setVoices(arabicVoices(vs));
-      const best = pickVoice(vs, voiceNameRef.current);
-      if (best && !voiceNameRef.current) setVoiceName(best.name);
-    });
     try {
       const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
       if (saved?.msgs?.length > 1) {
@@ -160,8 +172,8 @@ export default function AssistantPage() {
     try { localStorage.setItem(LS_KEY, JSON.stringify({ msgs: msgs.slice(-40), ctx: ctxRef.current })); } catch { /* ممتلئ */ }
   }, [msgs]);
   useEffect(() => {
-    try { localStorage.setItem(LS_KEY + "-voice", JSON.stringify({ autoRead, voiceName })); } catch { /* ممتلئ */ }
-  }, [autoRead, voiceName]);
+    try { localStorage.setItem(LS_KEY + "-voice", JSON.stringify({ autoRead })); } catch { /* ممتلئ */ }
+  }, [autoRead]);
   useEffect(() => { listRef.current?.scrollTo({ top: 1e9, behavior: "smooth" }); }, [msgs, typing]);
 
   const clearAll = () => {
@@ -181,11 +193,11 @@ export default function AssistantPage() {
     const demoA = (r.actions || []).find((a) => a.to && a.to.startsWith("/demo/"));
     let card = r.card || null;
     if (!card && (c.plan || (demoA && c.cat))) card = { kind: "demo", cat: c.cat, plan: c.plan, demoTo: demoA?.to };
-    if (card?.kind === "preview") card = { ...card, info: { cat: c.cat, bizName: c.bizName, city: c.city, district: c.district, branches: c.branches, need: c.need, needs: c.needs, plan: c.plan } };
-    const actions = card?.demoTo && card.kind !== "preview" ? (r.actions || []).filter((a) => a !== demoA) : r.actions;
+    if (card?.kind === "match-preview" || card?.kind === "preview") card = { ...card, info: { cat: c.cat, bizName: c.bizName, city: c.city, district: c.district, branches: c.branches, need: c.need, needs: c.needs, plan: c.plan } };
+    const actions = card?.demoTo && card.kind === "demo" ? (r.actions || []).filter((a) => a !== demoA) : r.actions;
     const chips = [...new Set([...(r.chips || []),
       ...(c.cat && c.step !== "done" ? ["كم السعر تقريبًا؟"] : []),
-      ...(c.step === "done" ? ["وريني شكل موقعي", "كيف الدفع؟"] : []),
+      ...(c.step === "done" ? ["طلّع أقرب نموذج", "كيف الدفع؟"] : []),
     ])].slice(0, 6);
     setTimeout(() => {
       setTyping(false); setSpeaking(true);
@@ -211,7 +223,6 @@ export default function AssistantPage() {
   const readAloud = (text, id = -2) => {
     if (speakingId === id) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); return; }
     speak(text, {
-      voiceName: voiceNameRef.current,
       onStart: () => { setSpeaking(true); setSpeakingId(id); },
       onEnd: () => { setSpeaking(false); setSpeakingId(-1); },
     });
@@ -270,8 +281,12 @@ export default function AssistantPage() {
             {msgs.map((m, i) => (
               <div key={i} className={`ap-msg ${m.from}`}>
                 <p>{m.text}</p>
-                {m.card?.kind === "preview" && (
-                  <PreviewCard card={m.card} info={m.card.info || { cat: m.card.cat, plan: m.card.plan }} waHref={waHref(m)} />)}
+                {(m.card?.kind === "match-preview" || m.card?.kind === "preview") && (
+                  <span className="ap-finale">
+                    {m.card.match && <MatchCard match={m.card.match} waHref={m.card.waHref || waHref(m)} />}
+                    <span className="ap-finale-label">وصورة تشبه طلبك</span>
+                    <PreviewCard card={m.card} info={m.card.info || { cat: m.card.cat, plan: m.card.plan }} waHref={waHref(m)} />
+                  </span>)}
                 {m.card?.kind === "plans" && (
                   <span className="ap-card">{["الانطلاقة", "الاحترافية", "المتجر"].map((n) => (
                     <span key={n} className="ap-card-row"><Sparkles size={17} /><span><b>باقة {n}</b>
@@ -309,10 +324,6 @@ export default function AssistantPage() {
                 onClick={() => { setAutoRead((v) => !v); if (autoRead) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); } }}>
                 <Volume2 size={15} /> اقرأ الردود تلقائيًا
               </button>
-              {voices.length > 1 && (
-                <select value={voiceName} onChange={(e) => setVoiceName(e.target.value)} aria-label="اختر الصوت">
-                  {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/Microsoft|Google/g, "").trim()} ({v.lang})</option>)}
-                </select>)}
             </div>)}
           <form className="ap-input" onSubmit={(e) => { e.preventDefault(); send(input); inputRef.current?.focus(); }}>
             <input ref={inputRef} value={input} maxLength={300} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={(e) => setInput(e.target.value.slice(0, 300))}

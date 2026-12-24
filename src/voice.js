@@ -20,15 +20,15 @@ export function splitSpeech(text) {
     const comma = /[،؛:]$/.test(p);
     return {
       text: p.replace(/[.،؛:]$/, ""),
-      rate: q ? 0.96 : 1.0,
-      pitch: q ? 1.12 : ex ? 1.08 : 1.0,
-      pause: q || ex ? 320 : comma ? 190 : 260,
+      rate: q ? 0.93 : 0.97,
+      pitch: q ? 1.08 : ex ? 1.05 : 1.0,
+      pause: q || ex ? 340 : comma ? 200 : 280,
     };
   });
 }
 
 const NATURAL = /natural|neural|premium|enhanced|wavenet|online/i;
-// اختيار أفضل صوت عربي: ar-SA أولًا، ثم الطبيعي/Neural بالاسم، ثم أي عربي
+// صوت واحد ثابت مختار بعناية: Natural/Neural ar-SA أولًا، ثم أفضل عربي متاح بصمت
 export function pickVoice(voices, preferredName) {
   const list = voices || [];
   if (preferredName) {
@@ -62,12 +62,12 @@ export function loadVoices(timeout = 1500) {
 }
 
 // قراءة طبيعية: عبارات متتابعة بوقفات، ونداءات بداية/نهاية لحركة الكرة
-export async function speak(text, { voiceName, onStart, onEnd } = {}) {
+export async function speak(text, { onStart, onEnd } = {}) {
   if (!("speechSynthesis" in window)) { onEnd?.(); return false; }
   const chunks = splitSpeech(text);
   if (!chunks.length) { onEnd?.(); return false; }
   const voices = await loadVoices();
-  const voice = pickVoice(voices, voiceName);
+  const voice = pickVoice(voices);
   speechSynthesis.cancel();
   onStart?.();
   let i = 0;
