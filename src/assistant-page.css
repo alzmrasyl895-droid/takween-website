@@ -976,3 +976,18 @@
 .ap-face-video.on{opacity:1}
 .ap-face.has-video .ap-face-layer,.ap-face.has-video .ap-face-sheen{display:none}
 @media(prefers-reduced-motion:reduce){.ap-face-video{transform:scale(1.02)}}
+
+/* ===== v21: وجه أصيل كامل داخل الدائرة (جبهة وذقن) ===== */
+.ap-face-img,.ap-face-layer{
+  transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px - 2.5%)) scale(.84)}
+.ap-layer-half,.ap-layer-talk{
+  transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px + var(--jaw) * 1.8px - 2.5%)) scale(.84)
+    scale(var(--mouthw),calc(.93 + var(--mouth) * .14))}
+.ap-layer-round,.ap-layer-teeth,.ap-layer-wide{
+  transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px + var(--jaw) * 1.3px - 2.5%)) scale(.84)}
+.ap-face-video{
+  transform:translate(calc(var(--gx) * 2.5px),calc(var(--gy) * 1.9px - 2.5%)) scale(.86)}
+@media(prefers-reduced-motion:reduce){
+  .ap-face-img,.ap-face-layer{transform:translateY(-2.5%) scale(.84)}
+  .ap-face-video{transform:translateY(-2.5%) scale(.86)}
+}
