@@ -258,7 +258,7 @@ export default function AssistantPage() {
         </Link>
         <span className="ap-title">
           <span className="ap-avatar"><Sparkles size={18} /></span>
-          <span><b>مساعد تكوين الذكي</b><small><i className="ap-dot" /> {status}<span className="ap-slogan"> · كل فرع مربوط، وكل طلب محسوب</span></small></span>
+          <span><b>مساعد تكوين</b><small><i className="ap-dot" /> {status}<span className="ap-slogan"> · كل فرع مربوط، وكل طلب محسوب</span></small></span>
         </span>
         <span className="ap-head-btns">
           <button onClick={() => send("عدّل معلومة")} aria-label="عدّل معلومة" title="عدّل معلومة"><Pencil size={16} /></button>
@@ -327,7 +327,7 @@ export default function AssistantPage() {
             </div>)}
           <form className="ap-input" onSubmit={(e) => { e.preventDefault(); send(input); inputRef.current?.focus(); }}>
             <input ref={inputRef} value={input} maxLength={300} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={(e) => setInput(e.target.value.slice(0, 300))}
-              placeholder="اسأل أي شي… مثال: عندي مطعم بفرعين" aria-label="رسالتك" enterKeyHint="send" autoComplete="off" />
+              placeholder="اسأل أي شي…" aria-label="رسالتك" enterKeyHint="send" autoComplete="off" />
             <button type="submit" aria-label="إرسال" disabled={!input.trim()}><Send size={19} /></button>
           </form>
         </section>
