@@ -7,6 +7,8 @@ import { visibleDemos, waLink } from "./data.js";
 // ---------- تطبيع النص ----------
 export const norm = (s) => String(s || "").toLowerCase()
   .replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+  .replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+  .replace(/(\d)([\u0621-\u064A])/g, "$1 $2").replace(/([\u0621-\u064A])(\d)/g, "$1 $2")
   .replace(/[\u064B-\u0652\u0640]/g, "")
   .replace(/[إأآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
   .replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/گ/g, "ك")
@@ -83,11 +85,18 @@ const SYN = {
   "رابط": "نطاق", "لينك": "نطاق", "link": "نطاق",
   "قالب": "تصميم", "ثيم": "تصميم", "شكل": "تصميم", "design": "تصميم",
   "اوكي": "نبدا", "ok": "نبدا",
+  "عاوز": "ابغى", "بغيت": "ابغى", "نبغى": "ابغى", "ابغي": "ابغى", "اشتي": "ابغى", "بدنا": "ابغى",
+  "شلونك": "سلام", "ازيك": "سلام", "عامل": "سلام",
+  "هنقرستيشن": "تطبيقات توصيل", "هنجرستيشن": "تطبيقات توصيل", "جاهز": "تطبيقات توصيل",
+  "مرسول": "تطبيقات توصيل", "تويو": "تطبيقات توصيل", "كيتا": "تطبيقات توصيل",
+  "مستعجل": "عاجل", "ضروري": "عاجل", "بسرعه": "عاجل",
+  "بوتيك": "ملابس", "محمصه": "كافيه", "سوبرماركت": "بقاله", "ميني": "بقاله",
+  "طاولات": "طاوله", "ترابيزه": "طاوله",
 };
 const expand = (t) => t.split(" ").map((w) => {
-  if (SYN[w]) return SYN[w];
+  if (SYN[w]) return norm(SYN[w]);
   const bare = w.replace(/^(ال|بال|لل|وبال|فبال)/, "").replace(/^[بولف](?=\S{3,})/, "");
-  return SYN[bare] || w;
+  return SYN[bare] ? norm(SYN[bare]) : w;
 }).join(" ");
 
 // مسافة تحرير للأخطاء الإملائية
@@ -109,7 +118,7 @@ function scoreKey(t, tokens, key) {
   }
   let best = 0;
   for (const w of tokens) {
-    const x = stripAl(w), y = stripAl(k);
+    const x = stripAl(w.replace(/^[وبفل](?=[\u0621-\u064A]{3,})/, "")), y = stripAl(k);
     if (x === y) return 3;
     if (x.length >= 4 && y.length >= 4 && (x.includes(y) || y.includes(x))) best = Math.max(best, 2.5);
     else if (x.length >= 4 && y.length >= 4) {
@@ -124,38 +133,41 @@ const scoreKeys = (t, tokens, keys) => keys.reduce((s, k) => s + scoreKey(t, tok
 
 // ---------- الفئات الست ----------
 export const CATS = [
-  { id: "مطعم", keys: ["مطعم", "اكل", "شاورما", "برجر", "مندي", "وجبات", "ماكولات", "مشويات", "بيتزا", "فطور", "غداء", "عشاء", "مطبخ", "بوفيه", "كبسه", "مضغوط", "سوشي", "باستا", "ساندويتش", "فول", "تميس", "ذبائح", "ولائم"],
+  { id: "مطعم", keys: ["مطعم", "اكل", "شاورما", "برجر", "مندي", "وجبات", "ماكولات", "مشويات", "بيتزا", "فطور", "غداء", "عشاء", "مطبخ", "بوفيه", "كبسه", "مضغوط", "سوشي", "باستا", "ساندويتش", "فول", "تميس", "ذبائح", "ولائم", "بروستد", "فلافل", "حمص", "كباب", "مشاوي", "رز", "مندي", "شعبي", "مطاعم", "مطعمي"],
     demo: "dar-shawarma", plan: "الاحترافية",
     pitch: "عميلك جوعان الآن، ما راح ينتظر ردك على واتساب. بالموقع يشوف القائمة والسعر ويطلب بضغطة، وكل فرع مربوط وكل طلب محسوب: تعرف أي فرع يبيع وأي فرع نايم." },
-  { id: "كافيه", keys: ["كافيه", "قهوه", "مقهى", "كوفي", "لاتيه", "اسبريسو", "ماتشا", "شاي", "عصير", "سموذي", "دونات", "كرواسون"],
+  { id: "كافيه", keys: ["كافيه", "قهوه", "مقهى", "كوفي", "لاتيه", "اسبريسو", "ماتشا", "شاي", "عصير", "سموذي", "دونات", "كرواسون", "مختصه", "محمصه", "باريستا", "كابتشينو", "موكا", "فرابتشينو", "ايس لاتيه", "كوفي شوب", "مقهاي"],
     demo: "cafe-rukn", plan: "الاحترافية",
     pitch: "عميلك يطلب قهوته قبل ما يوصل ويحجز ركنه، بدون طابور وبدون انتظار رد. وكل طلب محسوب على فرعه." },
-  { id: "مخبز", keys: ["مخبز", "خبز", "كيك", "معجنات", "حلويات", "حلا", "تمر", "معمول", "بقلاوه", "كنافه", "فطائر", "سمبوسه", "تورته", "مناسبات"],
+  { id: "مخبز", keys: ["مخبز", "خبز", "كيك", "معجنات", "حلويات", "حلا", "تمر", "معمول", "بقلاوه", "كنافه", "فطائر", "سمبوسه", "تورته", "مناسبات", "تشيز كيك", "كب كيك", "مخبزي", "افران", "فرن"],
     demo: "lawz-bakery", plan: "الاحترافية",
     pitch: "عميلك يطلب من الفرن إلى العلبة وهو دافئ، قبل ما يخلص. طلب مسبق للمناسبات وكل طلب محسوب." },
-  { id: "ملابس", keys: ["ملابس", "ازياء", "بوتيك", "عبايات", "احذيه", "شنط", "فساتين", "ثياب", "شماغ", "اكسسوارات", "اطفال", "رجالي", "نسائي"],
+  { id: "ملابس", keys: ["ملابس", "ازياء", "بوتيك", "عبايات", "احذيه", "شنط", "فساتين", "ثياب", "شماغ", "اكسسوارات", "اطفال", "رجالي", "نسائي", "عطور", "مجوهرات", "ساعات", "نظارات", "بوتيكي", "ازيائي"],
     demo: "dar-anaqa", plan: "المتجر",
     pitch: "عميلك يشتري الطقم كامل، مو قطعة وحدة: يختار المقاس واللون ويضيف الإطلالة كاملة بضغطة." },
-  { id: "بقالة", keys: ["بقاله", "سوبر", "ماركت", "مقاضي", "تموينات", "خضار", "فواكه", "لحوم", "دواجن", "اسماك", "البان", "اجبان", "مشروبات", "منظفات", "استهلاكيه"],
+  { id: "بقالة", keys: ["بقاله", "سوبر", "ماركت", "مقاضي", "تموينات", "خضار", "فواكه", "لحوم", "دواجن", "اسماك", "البان", "اجبان", "مشروبات", "منظفات", "استهلاكيه", "بقالتي", "تمويناتي", "سوبرماركت", "ميني ماركت", "مقاضي البيت"],
     demo: "souq-alkhayr", plan: "المتجر",
     pitch: "مقاضي عميلك على الطريق: بديل إذا خلص صنف، موعد توصيل من أقرب فرع، والسعر النهائي واضح من البداية." },
-  { id: "ورود", keys: ["ورود", "ورد", "زهور", "هدايا", "باقات", "بوكيه", "شوكولاته", "تغليف", "مناسبه", "زواج", "ميلاد"],
+  { id: "ورود", keys: ["ورود", "ورد", "زهور", "هدايا", "باقات", "بوكيه", "شوكولاته", "تغليف", "مناسبه", "زواج", "ميلاد", "وردي", "بوكيهات", "تنسيق ورد", "هديتي"],
     demo: "ward-wa-hadaya", plan: "المتجر",
     pitch: "باقة تُنسّق قدامه، بطاقة إهداء باسمه، وتوصل اليوم. هدية ما تنتظر رد واتساب." },
 ];
-const NEEDS = [
-  { id: "طلبات أونلاين", keys: ["طلب", "توصيل", "استلام", "اوردر"] },
-  { id: "حجز", keys: ["حجز", "طاوله", "موعد"] },
-  { id: "متجر وسلة شراء", keys: ["متجر", "سله", "بيع", "شراء", "منتجات"] },
-  { id: "حضور ومعرض أعمال", keys: ["حضور", "معرض", "تعريفي", "صفحه"] },
+export const NEEDS = [
+  { id: "طلبات أونلاين", keys: ["طلب", "طلبات اونلاين", "اوردر", "اطلب اونلاين"] },
+  { id: "توصيل واستلام", keys: ["توصيل", "استلام", "يوصل", "درايف"] },
+  { id: "حجز", keys: ["حجز", "طاوله", "موعد", "احجز"] },
+  { id: "منيو/قائمة", keys: ["منيو", "قائمه", "اسعار الاصناف", "عرض الاصناف"] },
+  { id: "متجر وسلة شراء", keys: ["متجر", "سله", "بيع اونلاين", "شراء", "منتجات"] },
+  { id: "حضور ومعرض أعمال", keys: ["حضور", "معرض", "تعريفي", "صفحه تعريفيه"] },
 ];
 const PLANS = {
   "الانطلاقة": "صفحة رئيسية غنية، معرض أعمال أو قائمة خدمات، نموذج طلب يصلك مباشرة، ربط واتساب وإنستغرام، وتصميم متجاوب مع الجوال.",
   "الاحترافية": "كل مزايا الانطلاقة، وكل فرع مربوط وكل طلب محسوب، طلبات كل فرع وحالاتها ظاهرة لك، وحجز أو طلب أونلاين.",
   "المتجر": "كل مزايا الاحترافية، منتجات وسلة شراء وفلاتر، إدارة منتجات وأسعار، عروض وكوبونات، وتقارير طلبات ومبيعات.",
 };
+const DISTRICTS = { "النرجس":"الرياض","الياسمين":"الرياض","ظهرة لبن":"الرياض","لبن":"الرياض","الملز":"الرياض","الشفا":"الرياض","الروضة":"الرياض","النسيم":"الرياض","العليا":"الرياض","حطين":"الرياض","الملقا":"الرياض","قرطبة":"الرياض","الصفا":"جدة","السلامة":"جدة","الرويس":"جدة","ابحر":"جدة","الحمدانية":"جدة","العزيزية":"الدمام","الشاطئ":"الدمام" };
 const CITIES = ["الرياض", "جدة", "مكة", "المدينة", "الدمام", "الخبر", "الظهران", "الطائف", "تبوك", "ابها", "خميس مشيط", "جازان", "نجران", "حائل", "القصيم", "بريدة", "عنيزة", "الاحساء", "الهفوف", "ينبع", "الجبيل", "حفر الباطن", "صنعاء", "عدن", "تعز", "الحديدة", "اب", "المكلا", "دبي", "ابوظبي", "الشارقة", "الدوحة", "الكويت", "المنامة", "مسقط", "القاهرة", "عمان"];
-const NUMWORDS = { "واحد": 1, "وحده": 1, "اثنين": 2, "اثنان": 2, "فرعين": 2, "ثلاثه": 3, "ثلاث": 3, "اربعه": 4, "اربع": 4, "خمسه": 5, "خمس": 5, "سته": 6, "سبعه": 7, "ثمانيه": 8, "تسعه": 9, "عشره": 10, "عشرين": 20 };
+const NUMWORDS = { "واحد": 1, "وحده": 1, "واحدة": 1, "اثنين": 2, "اثنان": 2, "تنين": 2, "فرعين": 2, "محلين": 2, "ثلاثه": 3, "ثلاث": 3, "تلاته": 3, "اربعه": 4, "اربع": 4, "خمسه": 5, "خمس": 5, "سته": 6, "ست": 6, "سبعه": 7, "سبع": 7, "ثمانيه": 8, "ثمان": 8, "تسعه": 9, "تسع": 9, "عشره": 10, "عشر": 10, "عشرين": 20 };
 
 export function brain(raw, ctx = {}) {
   const t0 = norm(raw);
@@ -166,23 +178,71 @@ export function brain(raw, ctx = {}) {
   const topic = (x) => { if (!next.topics.includes(x)) next.topics.push(x); };
   const catObj = () => CATS.find((c) => c.id === next.cat);
 
-  // ---- استخراج معلومات من أي رسالة (ذاكرة) ----
+  // ---- استخراج معلومات من أي رسالة (ذاكرة + تصحيح) ----
+  const prev = { cat: ctx.cat, branches: ctx.branches, city: ctx.city, need: ctx.need };
+  // اسم الفئة الصريح يغلب أي تقريب إملائي
   let bestCat = null, bestCatScore = 0;
-  for (const c of CATS) { const s = scoreKeys(t, tokens, c.keys); if (s > bestCatScore) { bestCatScore = s; bestCat = c; } }
+  for (const c of CATS) {
+    let sc = scoreKeys(t, tokens, c.keys);
+    if (tokens.some((w) => [norm(c.id), norm(c.id) + "ي", "ال" + norm(c.id)].includes(w))) sc += 6;
+    if (sc > bestCatScore) { bestCatScore = sc; bestCat = c; }
+  }
   const catMentioned = bestCatScore >= 2.5 ? bestCat : null;
   if (catMentioned) next.cat = catMentioned.id;
-  const numM = t.match(/\d+/);
-  if (/فرع|فروع/.test(t)) {
-    if (numM) next.branches = String(Math.min(999, parseInt(numM[0], 10) || 1));
-    else for (const [w, n] of Object.entries(NUMWORDS)) if (tokens.some((x) => x === w || x.endsWith(w))) { next.branches = String(n); break; }
-    if (/اكثر|كثير|عدة|عده/.test(t) && !next.branches) next.branches = "3+";
+  // الفروع: أرقام عربية/إنجليزية، كلمات أعداد، ملزقة (بفرعين)، نفي، كثرة
+  const branchCtx = /فرع|فروع|محلين|محلات/.test(t) || ctx.step === "branches";
+  if (/ما عندي فروع|بدون فروع|فرع واحد بس|محل واحد بس|نشاط واحد/.test(t)) next.branches = "1";
+  else if (branchCtx) {
+    const dm = t.match(/(\d+)\s*(?:فرع|فروع|محل|محلات)?/);
+    if (dm && (ctx.step === "branches" || /فرع|فروع|محل/.test(t))) next.branches = String(Math.max(1, Math.min(999, parseInt(dm[1], 10) || 1)));
+    else {
+      for (const w of tokens) {
+        const bare = w.replace(/^(ب|و|في|عندي)/, "").replace(/(نن|ن)$/, (m) => (w.length > 5 ? "" : m));
+        if (NUMWORDS[w] || NUMWORDS[bare]) { next.branches = String(NUMWORDS[w] || NUMWORDS[bare]); break; }
+        if (/فرعين/.test(w)) { next.branches = "2"; break; }
+        if (/محلين/.test(w)) { next.branches = "2"; break; }
+      }
+    }
+    if (/فروع كثي|اكثر من|عده فروع|عدة فروع/.test(t) && !/\d/.test(t)) next.branches = "3+";
   }
-  const cityFound = CITIES.find((c) => { const n = norm(c); return n.includes(" ") ? t.includes(n) : tokens.some((w) => w === n || w === "ب" + n || w === "في" + n); });
-  if (cityFound && (ctx.step === "city" || /في|من|مدينه|موقعي|نشاطي|فرعي|فروعي/.test(t))) next.city = cityFound;
-  const nameM = String(raw).match(/اسمي\s+([^\s،.؟?]+)/);
-  if (nameM && nameM[1].length > 1 && nameM[1].length < 20) next.name = nameM[1];
-  const needFound = NEEDS.find((n) => scoreKeys(t, tokens, n.keys) >= 3);
-  if (needFound && (ctx.step === "need" || /ابغى|احتاج|اهم|اولوية|اولويتي/.test(t))) next.need = needFound.id;
+  // المدينة/الحي: لا نلتقط مدينة بسؤال عن موقع تكوين
+  const cityCtx = ctx.step === "city" || /(^| )(في|من|ب|مدينتي|نشاطي|محلي|ساكن|مقيم|موقعي|فرعي|فروعي|حي)( |$)/.test(" " + t + " ")
+    || tokens.some((w) => CITIES.some((c) => w === "ب" + norm(c) || w === "في" + norm(c)));
+  let cityFound = null, districtFound = null;
+  for (const [d, c] of Object.entries(DISTRICTS)) if (t.includes(norm(d))) { districtFound = d; cityFound = c; break; }
+  if (!cityFound) cityFound = CITIES.find((c) => { const n = norm(c); return n.includes(" ") ? t.includes(n) : tokens.some((w) => w === n || w === "ب" + n || w === "في" + n); }) || null;
+  const cityChange = /(غير|عدل|بدل|صارت|اصبحت).{0,14}(مدينه|المدينه)/.test(t) || /المدينه (صارت|هي)/.test(t);
+  if (cityFound && (cityCtx || cityChange)) { next.city = cityFound; if (districtFound) next.district = districtFound; }
+  const حيM = String(raw).match(/حي\s+([^\s،.؟?]+(?:\s+[^\s،.؟?]+)?)/);
+  if (حيM && !next.district) next.district = حيM[1].replace(/\s+(في|بالرياض|بجدة).*$/, "").trim();
+  // الاسم
+  const nameM = String(raw).match(/(?:اسمي|معاك|معك)\s+([^\s،.؟?]+)/) || String(raw).match(/(?:أنا|انا)\s+([^\s،.؟?]+)\s+(?:صاحب|صاحبة|عندي)/);
+  if (nameM && nameM[1].length > 1 && nameM[1].length < 20 && !/^(صاحب|عندي|من|في)$/.test(nameM[1])) next.name = nameM[1];
+  // اسم النشاط إن ذكره: «اسمه كذا» / «نشاطي اسمه كذا»
+  const bizM = String(raw).match(/(?:نشاطي اسمه|محلي اسمه|اسمه|اسمها)\s+([^\s،.؟?]+(?:\s+[^\s،.؟?]+)?)/);
+  if (bizM && bizM[1].length > 1 && bizM[1].length < 30) next.bizName = bizM[1].trim();
+  // الحاجات: متعددة من جملة واحدة
+  const needsFound = NEEDS.filter((n) => scoreKeys(t, tokens, n.keys) >= 3).map((n) => n.id);
+  const needCtx = ctx.step === "need" || /ابغي|ابغا|احتاج|اهم|اولويه|اولويتي|ابي|عايز|بدي|اشتي/.test(t);
+  if (needsFound.length && needCtx) {
+    const merged = [...new Set([...(ctx.step === "need" || /عدل|غير/.test(t) ? [] : (next.needs || [])), ...needsFound])];
+    next.needs = merged; next.need = merged.join(" + ");
+  }
+  // الحضور الحالي + الاستعجال + الاعتراض
+  if (/عندي موقع|موقعي موجود|عندي متجر الكتروني/.test(t)) next.hasSite = true;
+  if (/انستقرام|انستا/.test(t) && /عندي|حسابي|صفحتي/.test(t)) next.hasInsta = true;
+  if (/تطبيقات توصيل|هنقر|جاهز|مرسول/.test(t) || t.includes("تطبيقات توصيل")) next.hasDeliveryApps = true;
+  if (/عاجل|مستعجل|ضروري|اليوم|هالاسبوع|هذا الاسبوع|باسرع/.test(t)) next.urgent = true;
+  if (/غالي|مكلف/.test(t)) next.objection = "السعر";
+  else if (/واتساب يكفي/.test(t)) next.objection = "واتساب يكفي";
+  else if (/افكر|بفكر|اشاور|استخير/.test(t)) next.objection = "يفكّر";
+  else if (/عندي موقع/.test(t)) next.objection = "عنده موقع";
+  // تصحيحات صريحة تُذكر بالرد
+  const corrections = [];
+  if (prev.cat && next.cat && prev.cat !== next.cat) corrections.push(`النشاط صار ${next.cat}`);
+  if (prev.branches && next.branches && prev.branches !== next.branches) corrections.push(`الفروع صارت ${next.branches}`);
+  if (prev.city && next.city && prev.city !== next.city) corrections.push(`المدينة صارت ${next.city}`);
+  const correctionLead = corrections.length ? `تمام، عدّلتها: ${corrections.join("، ")} 👑\n\n` : "";
 
   const summaryText = () => [
     `السلام عليكم، أنا ${next.name ? next.name + "، " : ""}عميل من موقع تكوين وخلّصت المحادثة مع المساعد الذكي 👑`,
@@ -190,6 +250,11 @@ export function brain(raw, ctx = {}) {
     next.branches && `• عدد الفروع: ${next.branches}`,
     next.city && `• المدينة: ${next.city}`,
     next.need && `• أهم شي أحتاجه: ${next.need}`,
+    next.district && `• الحي: ${next.district}`,
+    next.bizName && `• اسم النشاط: ${next.bizName}`,
+    (next.hasSite || next.hasInsta || next.hasDeliveryApps) && `• عنده حاليًا: ${[next.hasSite && "موقع", next.hasInsta && "إنستغرام", next.hasDeliveryApps && "تطبيقات توصيل"].filter(Boolean).join("، ")}`,
+    next.urgent && "• مستعجل على التنفيذ",
+    next.objection && `• ملاحظته: ${next.objection}`,
     next.plan && `• الباقة المقترحة لي: ${next.plan}`,
     next.topics.length && `• سألت المساعد عن: ${next.topics.join("، ")}`,
     next.questions.length && `• أسئلة ما جاوبها المساعد: ${next.questions.join(" | ")}`,
@@ -206,26 +271,27 @@ export function brain(raw, ctx = {}) {
     `تمام${next.name ? " " + next.name : ""}، ${next.cat} 👑 كم فرع عندك؟`,
     `اختيار موفق. ${next.cat} وكل فرع مربوط وكل طلب محسوب. كم فرع عندك الحين؟`,
     `حلو. عشان أضبط لك الاقتراح: كم فرع لنشاطك؟`,
-  ]), { chips: ["فرع واحد", "فرعين", "3 فروع أو أكثر"], ctx: { step: "branches" } });
+  ]), { chips: ["فرع واحد", "فرعين", "3 فروع أو أكثر"], quick: { type: "branches", options: ["فرع واحد", "فرعين", "3 فروع", "أكثر من 3"] }, ctx: { step: "branches" } });
   const askNeed = () => R(pick("need", [
     "وش أهم شي تحتاجه بالموقع؟",
     "تمام. وش أولويتك: طلبات، حجز، متجر وسلة، ولا حضور يعرض شغلك؟",
     "وصلت. وش الشي اللي لو ضبطناه بيفرق معك أكثر؟",
-  ]), { chips: NEEDS.map((n) => n.id), ctx: { step: "need" } });
+  ]), { chips: NEEDS.map((n) => n.id), quick: { type: "need", multi: true, options: NEEDS.map((n) => n.id) }, ctx: { step: "need" } });
   const askCity = () => R(pick("city", [
     "آخر سؤال: وش مدينتك؟",
     "قربنا نخلص 👑 نشاطك بأي مدينة؟",
     "تمام، وين موقع نشاطك؟ اكتب المدينة أو اختر:",
-  ]), { chips: ["الرياض", "جدة", "الدمام", "مدينة ثانية"], ctx: { step: "city" } });
-  const askCat = (lead) => R(lead, { chips: CATS.map((c) => c.id), ctx: { step: done() ? "done" : "cat" } });
+  ]), { chips: ["الرياض", "جدة", "الدمام", "مدينة ثانية"], quick: { type: "city", options: ["الرياض", "جدة", "الدمام", "مكة", "المدينة", "صنعاء"] }, ctx: { step: "city" } });
+  const askCat = (lead) => R(lead, { chips: CATS.map((c) => c.id), quick: { type: "cat", options: CATS.map((c) => c.id) }, ctx: { step: done() ? "done" : "cat" } });
   const recommend = () => {
     const c = catObj() || CATS[0];
-    next.plan = next.need === "متجر وسلة شراء" ? "المتجر"
-      : next.need === "حضور ومعرض أعمال" && (!next.branches || next.branches === "1") ? "الانطلاقة" : c.plan;
+    next.plan = (next.needs || []).includes("متجر وسلة شراء") ? "المتجر"
+      : (next.needs || []).length === 1 && next.needs[0] === "حضور ومعرض أعمال" && (!next.branches || next.branches === "1") ? "الانطلاقة" : c.plan;
     next.step = "done";
-    const head = pick("done", ["خلصنا 👑 هذا ملخص محادثتنا:", "تمام، جهّزت لك الملخص 👑", "وصلنا للنهاية، وهذا اللي فهمته منك:"]);
-    return R(`${head}\n• النشاط: ${c.id}${next.branches ? ` · الفروع: ${next.branches}` : ""}${next.city ? ` · المدينة: ${next.city}` : ""}\n• تحتاج: ${next.need || "موقعًا يبيع عنك"}\n• الأنسب لك تقريبًا: باقة «${next.plan}» — ${PLANS[next.plan]}\n\n${c.pitch}\n\nالسعر والمدة تقريبًا حسب حجم مشروعك وفروعك، ما نرمي رقمًا عشوائيًا. اضغط الزر الأخضر تحت وبيوصل ملخصك كاملًا لصاحب تكوين واتساب، ويرجع لك بعرض سعر واضح.`,
-      { actions: [...demoAction(), finalAction()], chips: ["كم السعر تقريبًا؟", "كيف الدفع؟", "عندي سؤال ثاني"] });
+    const understood = `فهمت عليك${next.name ? " " + next.name : ""}: ${next.bizName ? `«${next.bizName}» ` : ""}${c.id}${next.city ? ` في ${next.city}${next.district ? "، حي " + next.district : ""}` : ""}${next.branches ? `، ${next.branches === "1" ? "فرع واحد" : next.branches + " فروع"}` : ""}، وتبغى ${next.need || "موقعًا يبيع عنك"}${next.urgent ? " وبسرعة" : ""}.`;
+    return R(`${correctionLead}${understood}\n\nالأنسب لك تقريبًا: باقة «${next.plan}» — ${PLANS[next.plan]}\n\n${c.pitch}\n\nوهذي صورة معاينة تقريبية تشبه طلبك 👇 السعر والمدة تقريبًا حسب مشروعك، واضغط الزر الأخضر وبيوصل ملخصك كاملًا لصاحب تكوين واتساب.`,
+      { actions: [...demoAction(), finalAction()], chips: ["غيّر شكل الصورة", "كم السعر تقريبًا؟", "كيف الدفع؟", "عدّل معلومة"],
+        card: { kind: "preview", cat: c.id, plan: next.plan, demoTo: `/demo/${c.demo}` }, stage: "celebrate" });
   };
   // إكمال الخطوة التالية حسب ما نعرفه
   const advance = () => {
@@ -439,6 +505,28 @@ export function brain(raw, ctx = {}) {
   const sendIntent = done() && (scoreKeys(t, tokens, ["ارسل", "ارسله", "ابعه", "ابعث"]) >= 2.5 || (scoreKeys(t, tokens, ["جاهز", "خلاص", "تمام"]) >= 2.5 && scored.length === 0));
 
   // ---- تدفق المحادثة ----
+  if (/ابدا من جديد|من الصفر|امسح المحادثه|محادثه جديده/.test(t0)) {
+    const fresh = { step: "cat", counts: next.counts, topics: [], questions: [] };
+    return { text: "تمام، بدينا من جديد 👑 وش نوع نشاطك؟", chips: CATS.map((c) => c.id),
+      quick: { type: "cat", options: CATS.map((c) => c.id) }, stage: "choosing", ctx: fresh };
+  }
+  const editM = t.match(/(?:عدل|غير|بدل) (?:معلومه|النشاط|نشاطي|الفروع|عدد الفروع|الحاجه|المدينه|مدينتي)/);
+  if (editM && !cityFound && !catMentioned) {
+    const what = editM[0];
+    if (/نشاط/.test(what)) { next.cat = ""; return askCat("تمام، وش نشاطك الصحيح؟"); }
+    if (/فروع/.test(what)) { next.branches = ""; next.step = "branches"; return askBranches(); }
+    if (/حاجه/.test(what)) { next.need = ""; next.needs = []; next.step = "need"; return askNeed(); }
+    if (/مدينه/.test(what)) { next.city = ""; next.citySkipped = false; next.step = "city"; return askCity(); }
+    return R("وش المعلومة اللي أعدّلها؟", { chips: ["عدّل النشاط", "عدّل الفروع", "عدّل الحاجة", "عدّل المدينة"], stage: "choosing" });
+  }
+  if (/وريني|شكل موقعي|صوره.*(موقعي|طلبي|تشبه)|معاينه|غير شكل|شكل ثاني/.test(t0)) {
+    const c = catObj();
+    if (!c) return askCat("أبشر 👑 قل لي نشاطك أول وأرسم لك صورة معاينة تشبه طلبك.");
+    return R(`هذي معاينة تقريبية تشبه طلبك${next.bizName ? ` «${next.bizName}»` : ""} 👇 ${next.city ? `في ${next.city}` : ""}${next.branches ? ` · ${next.branches} فروع` : ""} — وكل فرع مربوط، وكل طلب محسوب.`,
+      { card: { kind: "preview", cat: c.id, plan: next.plan, demoTo: `/demo/${c.demo}`, variant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) },
+        chips: ["غيّر شكل الصورة", "أرسل الملخص", "عدّل معلومة"], stage: "present",
+        ctx: { previewVariant: /غير|ثاني/.test(t0) ? ((ctx.previewVariant || 0) + 1) : (ctx.previewVariant || 0) } });
+  }
   if (sendIntent) return R(pick("send", [
     "أبشر 👑 اضغط الزر الأخضر وبيوصل ملخص محادثتنا كاملًا لصاحب تكوين واتساب.",
     "تمام. خطوة وحدة بس: الزر الأخضر تحت يرسل ملخصك جاهزًا، ما تحتاج تكتب شي.",
@@ -447,15 +535,25 @@ export function brain(raw, ctx = {}) {
 
   // إجابة عن سؤال أو سؤالين معًا، ثم استئناف التأهيل بذكاء
   if (scored.length && !(ctx.step === "cat" && catMentioned && scored[0].s < 4 && !isQuestion)) {
-    const top = scored.slice(0, scored[1] && scored[1].s >= 3 && scored[1].k.id !== scored[0].k.id ? 2 : 1);
+    const strong = scored.filter((x, i) => i === 0 || x.s >= 3);
+    const top = strong.slice(0, 3);
     top.forEach((x) => topic(x.k.label));
     next.lastTopic = top[0].k.id;
-    let text = top.map((x) => x.k.replies()[0]).join("\n\n");
+    const shortOf = (txt) => { const m = txt.match(/^[^.؟!\n]{20,}?[.؟!]/); return m ? m[0] : txt.split("\n")[0]; };
+    let text = correctionLead + (top.length > 1
+      ? top.map((x) => shortOf(x.k.replies()[0])).join("\n\n")
+      : top[0].k.replies()[0]);
     if (catMentioned && !ctx.cat) text += `\n\nوبما إن نشاطك ${next.cat}: ${catMentioned.pitch}`;
     const chips = top[0].k.chips || resumeChips();
     const actions = withFinal(top[0].k.actions || (["demos", "booking", "cart", "delivery", "design", "speed", "trust", "diff", "objection-have", "objection-noneed", "social"].includes(top[0].k.id) ? demoAction() : []));
-    if (top[0].k.id === "start" || top[0].k.id === "plans") return advanceWith(text);
-    return R(text + resume(), { actions, chips: done() ? [...new Set([...chips, "أرسل الملخص"])].slice(0, 4) : chips });
+    if (!done() && next.cat && next.branches && next.need && (next.city || next.citySkipped)) {
+      const rec = recommend();
+      return { ...rec, text: text + "\n\n" + rec.text };
+    }
+    const extraCard = top.some((x) => x.k.id === "plans") ? { kind: "plans" }
+      : top.some((x) => x.k.id === "start") ? { kind: "steps" } : undefined;
+    if (top[0].k.id === "start" || top[0].k.id === "plans") { const a = advanceWith(text); return { ...a, card: extraCard }; }
+    return R(text + resume(), { actions, card: extraCard, chips: done() ? [...new Set([...chips, "أرسل الملخص"])].slice(0, 4) : chips });
   }
   function advanceWith(lead) {
     const a = advance();
@@ -485,7 +583,8 @@ export function brain(raw, ctx = {}) {
   const infoChanged = (catMentioned && catMentioned.id !== ctx.cat) || next.branches !== ctx.branches || next.need !== ctx.need || next.city !== ctx.city;
   if ((catMentioned || next.branches || next.need || next.city) && (infoChanged || !done())) {
     if (next.cat && next.branches && next.need && (next.city || next.citySkipped)) return recommend();
-    return advance();
+    const a = advance();
+    return correctionLead ? { ...a, text: correctionLead + a.text } : a;
   }
   if (ctx.step !== "cat" && !done()) return advance();
 

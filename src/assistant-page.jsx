@@ -1,12 +1,16 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, MessageCircle, Send, Sparkles, Store, Volume2 } from "lucide-react";
+import { ArrowRight, Check, Coffee, Croissant, Download, Flower2, MessageCircle, Pause, Pencil, RefreshCw, RotateCcw, Send, Shirt, ShoppingBasket, Sparkles, Store, UtensilsCrossed, Volume2 } from "lucide-react";
 import { brain, CATS } from "./assistant-brain.js";
+import { drawPreview } from "./preview-image.js";
+import { arabicVoices, loadVoices, pickVoice, speak, stopSpeaking } from "./voice.js";
 import "./assistant-page.css";
+
+// صفحة مساعد تكوين المستقلة v3 — فهم وتفاعل أكبر + صورة معاينة محلية.
 
 // صفحة مساعد تكوين المستقلة — نفس عقل assistant-brain.js، تجربة 3D خفيفة.
 const HELLO = { from: "bot", text: "هلا فيك بتكوين 👑 أنا مساعدك الذكي، اسألني أي شي عن الموقع والفكرة والباقات والدفع والفروع، أو قل لي نشاطك وأدلّك على النموذج المناسب.",
-  chips: [...CATS.map((c) => c.id), "وش فكرة تكوين؟", "كم السعر تقريبًا؟"] };
+  chips: ["وش فكرة تكوين؟", "كم السعر تقريبًا؟"], quick: { type: "cat", options: CATS.map((c) => c.id) } };
 
 // نقاط ضوئية ثابتة المواضع (بدون عشوائية حتى لا تتغير بين الرسمات)
 const PARTICLES = [
@@ -81,64 +85,159 @@ function Scene({ state }) {
   );
 }
 
+
+const CAT_ICONS = { "مطعم": UtensilsCrossed, "كافيه": Coffee, "مخبز": Croissant, "ملابس": Shirt, "بقالة": ShoppingBasket, "ورود": Flower2 };
+const LS_KEY = "takween-assistant-v3";
+
+function PreviewCard({ card, info, onVariant, waHref }) {
+  const canvasRef = useRef(null);
+  const [variant, setVariant] = useState(card.variant || 0);
+  useEffect(() => { if (canvasRef.current) drawPreview(canvasRef.current, info, variant); }, [info, variant]);
+  const download = () => {
+    const a = document.createElement("a");
+    a.href = canvasRef.current.toDataURL("image/png");
+    a.download = "takween-preview.png"; a.click();
+  };
+  return (
+    <span className="ap-preview">
+      <canvas ref={canvasRef} className="ap-preview-img" role="img"
+        aria-label={`صورة معاينة تقريبية لموقع ${info.bizName || info.cat || "نشاطك"}`} />
+      <span className="ap-preview-btns">
+        <button onClick={download}><Download size={15} /> نزّل الصورة</button>
+        <button onClick={() => { setVariant((v) => v + 1); onVariant?.(); }}><RefreshCw size={15} /> غيّر الشكل</button>
+        <a href={waHref} target="_blank" rel="noreferrer"><MessageCircle size={15} /> أرسلها مع طلبي واتساب</a>
+      </span>
+      <small className="ap-preview-note">واتساب يفتح بالملخص جاهزًا، وأرفق الصورة من جهازك بعد تنزيلها.</small>
+    </span>
+  );
+}
+
 export default function AssistantPage() {
   const [msgs, setMsgs] = useState([HELLO]);
   const [input, setInput] = useState("");
   const [typing, setTyping] = useState(false);
   const [focused, setFocused] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [stage, setStage] = useState("idle");
   const [known, setKnown] = useState({});
+  const [multiSel, setMultiSel] = useState([]);
+  const [autoRead, setAutoRead] = useState(false);
+  const [voices, setVoices] = useState([]);
+  const [voiceName, setVoiceName] = useState("");
+  const [speakingId, setSpeakingId] = useState(-1);
+  const autoReadRef = useRef(false); autoReadRef.current = autoRead;
+  const voiceNameRef = useRef(""); voiceNameRef.current = voiceName;
   const ctxRef = useRef({ step: "cat" });
   const speakTimer = useRef(0);
-  // حالة الكرة: تستمع وقت الكتابة، تفكّر وقت الرد، ترد بعد وصوله
-  const orbState = typing ? "thinking" : speaking ? "speaking" : (focused || input.trim()) ? "listening" : "idle";
-  const status = { idle: "يرد فورًا", listening: "يسمعك…", thinking: "يفكّر…", speaking: "يرد عليك" }[orbState];
+  const stageTimer = useRef(0);
+  const orbState = typing ? "thinking" : stage !== "idle" ? stage : speaking ? "speaking" : (focused || input.trim()) ? "listening" : "idle";
+  const status = { idle: "يرد فورًا", listening: "يسمعك…", thinking: "يفكّر…", speaking: "يرد عليك", choosing: "اختر…", present: "هذا شكله 👑", celebrate: "اكتمل طلبك 👑" }[orbState];
   const listRef = useRef(null);
   const inputRef = useRef(null);
 
+  // استرجاع المحادثة المحفوظة محليًا فقط
   useEffect(() => {
     document.title = "مساعد تكوين الذكي | TAKWEEN";
     window.scrollTo(0, 0);
+    try {
+      const prefs = JSON.parse(localStorage.getItem(LS_KEY + "-voice") || "null");
+      if (prefs) { setAutoRead(!!prefs.autoRead); setVoiceName(prefs.voiceName || ""); }
+    } catch { /* افتراضي */ }
+    loadVoices().then((vs) => {
+      setVoices(arabicVoices(vs));
+      const best = pickVoice(vs, voiceNameRef.current);
+      if (best && !voiceNameRef.current) setVoiceName(best.name);
+    });
+    try {
+      const saved = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+      if (saved?.msgs?.length > 1) {
+        setMsgs(saved.msgs); ctxRef.current = saved.ctx || { step: "cat" }; setKnown(saved.ctx || {});
+      }
+    } catch { /* محادثة جديدة */ }
     return () => { document.title = "منصة تكوين | TAKWEEN — تصميم مواقع ومتاجر للمطاعم والمحلات في اليمن والسعودية"; };
   }, []);
+  useEffect(() => {
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ msgs: msgs.slice(-40), ctx: ctxRef.current })); } catch { /* ممتلئ */ }
+  }, [msgs]);
+  useEffect(() => {
+    try { localStorage.setItem(LS_KEY + "-voice", JSON.stringify({ autoRead, voiceName })); } catch { /* ممتلئ */ }
+  }, [autoRead, voiceName]);
   useEffect(() => { listRef.current?.scrollTo({ top: 1e9, behavior: "smooth" }); }, [msgs, typing]);
+
+  const clearAll = () => {
+    try { localStorage.removeItem(LS_KEY); } catch { /* لا شيء */ }
+    ctxRef.current = { step: "cat" }; setKnown({}); setMultiSel([]); setMsgs([HELLO]);
+  };
 
   const send = (raw) => {
     const text = String(raw || "").trim();
     if (!text || typing) return;
-    setMsgs((m) => [...m, { from: "me", text }]);
-    setInput(""); setTyping(true);
-    const r = brain(text, ctxRef.current);
+    if (/ابدا من جديد|ابدأ من جديد/.test(text)) { clearAll(); }
+    setMsgs((m) => [...( /ابدأ من جديد/.test(text) ? [HELLO] : m), { from: "me", text }]);
+    setInput(""); setMultiSel([]); setTyping(true);
+    const r = brain(text, /ابدأ من جديد/.test(text) ? { step: "cat" } : ctxRef.current);
     if (r.ctx) { ctxRef.current = r.ctx; setKnown(r.ctx); }
     const c = r.ctx || {};
-    // بطاقة نموذج/باقة داخل المحادثة عند الترشيح أو اكتمال التأهيل
     const demoA = (r.actions || []).find((a) => a.to && a.to.startsWith("/demo/"));
-    const card = (c.plan || (demoA && c.cat)) ? { cat: c.cat, plan: c.plan, demoTo: demoA?.to } : null;
-    const actions = card?.demoTo ? (r.actions || []).filter((a) => a !== demoA) : r.actions;
-    // اقتراحات ذكية تتغير حسب السياق
+    let card = r.card || null;
+    if (!card && (c.plan || (demoA && c.cat))) card = { kind: "demo", cat: c.cat, plan: c.plan, demoTo: demoA?.to };
+    if (card?.kind === "preview") card = { ...card, info: { cat: c.cat, bizName: c.bizName, city: c.city, district: c.district, branches: c.branches, need: c.need, needs: c.needs, plan: c.plan } };
+    const actions = card?.demoTo && card.kind !== "preview" ? (r.actions || []).filter((a) => a !== demoA) : r.actions;
     const chips = [...new Set([...(r.chips || []),
       ...(c.cat && c.step !== "done" ? ["كم السعر تقريبًا؟"] : []),
-      ...(c.step === "done" ? ["كيف الدفع؟", "كم المدة تقريبًا؟"] : []),
+      ...(c.step === "done" ? ["وريني شكل موقعي", "كيف الدفع؟"] : []),
     ])].slice(0, 6);
     setTimeout(() => {
       setTyping(false); setSpeaking(true);
       clearTimeout(speakTimer.current);
       speakTimer.current = setTimeout(() => setSpeaking(false), 1700);
-      setMsgs((m) => [...m, { from: "bot", text: r.text, chips, actions, card }]);
+      if (r.stage) {
+        setStage(r.stage); clearTimeout(stageTimer.current);
+        stageTimer.current = setTimeout(() => setStage("idle"), r.stage === "celebrate" ? 2600 : 2000);
+        if (r.stage === "celebrate") navigator.vibrate?.([18, 60, 28]);
+      }
+      setMsgs((m) => {
+        const next = [...m, { from: "bot", text: r.text, chips, actions, card, quick: r.quick }];
+        if (autoReadRef.current) {
+          const id = next.length - 1;
+          setTimeout(() => readAloud(r.text, id), 60);
+        }
+        return next;
+      });
       navigator.vibrate?.(12);
     }, 650 + Math.random() * 500);
   };
 
-  // قراءة الرد بصوت المتصفح نفسه (مجاني، بدون ميكروفون وبدون إرسال صوت لأي خادم)
-  const readAloud = (text) => {
-    try {
-      const u = new SpeechSynthesisUtterance(text.replace(/[👑•]/g, ""));
-      u.lang = "ar-SA"; u.rate = 1.02;
-      u.onend = u.onerror = () => setSpeaking(false);
-      speechSynthesis.cancel(); setSpeaking(true); speechSynthesis.speak(u);
-    } catch { setSpeaking(false); }
+  const readAloud = (text, id = -2) => {
+    if (speakingId === id) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); return; }
+    speak(text, {
+      voiceName: voiceNameRef.current,
+      onStart: () => { setSpeaking(true); setSpeakingId(id); },
+      onEnd: () => { setSpeaking(false); setSpeakingId(-1); },
+    });
   };
   const steps = [["النشاط", known.cat], ["الفروع", known.branches], ["الحاجة", known.need], ["المدينة", known.city]];
+  const waHref = (m) => (m.actions || []).find((a) => a.final)?.href
+    || `https://wa.me/967714402608?text=${encodeURIComponent("السلام عليكم، خلّصت مع مساعد تكوين وأبغى موقعًا مثل صورة المعاينة اللي بنزلها وبأرفقها هنا 👑")}`;
+
+  const renderQuick = (q) => {
+    if (q.type === "cat") return (
+      <span className="ap-quick ap-quick-cat">{q.options.map((o) => {
+        const Icon = CAT_ICONS[o] || Store;
+        return <button key={o} onClick={() => send(o)}><Icon size={20} />{o}</button>;
+      })}</span>);
+    if (q.type === "need") return (
+      <span className="ap-quick-wrap">
+        <span className="ap-quick">{q.options.map((o) => (
+          <button key={o} className={multiSel.includes(o) ? "sel" : ""} aria-pressed={multiSel.includes(o)}
+            onClick={() => setMultiSel((s) => s.includes(o) ? s.filter((x) => x !== o) : [...s, o])}>
+            {multiSel.includes(o) && <Check size={14} />}{o}</button>))}</span>
+        <button className="ap-quick-go" disabled={!multiSel.length}
+          onClick={() => send(`أحتاج: ${multiSel.join(" + ")}`)}>تمام، هذي حاجتي</button>
+      </span>);
+    return <span className="ap-quick">{q.options.map((o) =>
+      <button key={o} onClick={() => send(q.type === "branches" ? o : o)}>{o}</button>)}</span>;
+  };
 
   return (
     <main className="ap">
@@ -149,6 +248,10 @@ export default function AssistantPage() {
         <span className="ap-title">
           <span className="ap-avatar"><Sparkles size={18} /></span>
           <span><b>مساعد تكوين الذكي</b><small><i className="ap-dot" /> {status}<span className="ap-slogan"> · كل فرع مربوط، وكل طلب محسوب</span></small></span>
+        </span>
+        <span className="ap-head-btns">
+          <button onClick={() => send("عدّل معلومة")} aria-label="عدّل معلومة" title="عدّل معلومة"><Pencil size={16} /></button>
+          <button onClick={clearAll} aria-label="ابدأ من جديد ومسح المحادثة" title="ابدأ من جديد"><RotateCcw size={16} /></button>
         </span>
       </header>
 
@@ -161,30 +264,56 @@ export default function AssistantPage() {
               {steps.map(([label, v]) => (
                 <span key={label} className={v ? "on" : ""}>{v ? <Check size={13} /> : null}{v || label}</span>
               ))}
+              <small className="ap-local">محادثتك محفوظة بجوالك فقط</small>
             </div>)}
           <div className="ap-list" ref={listRef}>
             {msgs.map((m, i) => (
               <div key={i} className={`ap-msg ${m.from}`}>
                 <p>{m.text}</p>
-                {m.card && (
+                {m.card?.kind === "preview" && (
+                  <PreviewCard card={m.card} info={m.card.info || { cat: m.card.cat, plan: m.card.plan }} waHref={waHref(m)} />)}
+                {m.card?.kind === "plans" && (
+                  <span className="ap-card">{["الانطلاقة", "الاحترافية", "المتجر"].map((n) => (
+                    <span key={n} className="ap-card-row"><Sparkles size={17} /><span><b>باقة {n}</b>
+                      <small>{n === "الانطلاقة" ? "حضور وعرض شغل وطلب مباشر" : n === "الاحترافية" ? "فروع مربوطة وطلبات وحجز" : "منتجات وسلة وعروض وتقارير"} · السعر تقريبًا حسب مشروعك</small></span></span>))}
+                  </span>)}
+                {m.card?.kind === "steps" && (
+                  <span className="ap-card">{["ملخص من هالمحادثة", "عرض سعر ومدة تقريبية", "بناء ومراجعة معك", "إطلاق موقعك"].map((n, j) => (
+                    <span key={n} className="ap-card-row"><b className="ap-step-n">{j + 1}</b><span><b>{n}</b></span></span>))}
+                  </span>)}
+                {m.card?.kind === "demo" && (
                   <span className="ap-card">
                     {m.card.cat && <span className="ap-card-row"><Store size={17} /><span><b>نموذج {m.card.cat}</b><small>جرّبه بنفسك كعميل</small></span>
                       {m.card.demoTo && <Link to={m.card.demoTo}>جرّب النموذج</Link>}</span>}
                     {m.card.plan && <span className="ap-card-row"><Sparkles size={17} /><span><b>باقة «{m.card.plan}»</b><small>الأنسب تقريبًا — السعر والمدة حسب مشروعك</small></span></span>}
                   </span>)}
                 {m.from === "bot" && "speechSynthesis" in window && (
-                  <button className="ap-speak" onClick={() => readAloud(m.text)} aria-label="اسمع الرد"><Volume2 size={15} /></button>)}
+                  <button className="ap-speak" onClick={() => readAloud(m.text, i)}
+                    aria-label={speakingId === i ? "أوقف القراءة" : "اسمع الرد"}>
+                    {speakingId === i ? <Pause size={15} /> : <Volume2 size={15} />}</button>)}
                 {m.actions && <span className="ap-actions">
                   {m.actions.map((a) => a.to
                     ? <Link key={a.label} to={a.to}>{a.label}</Link>
                     : <a key={a.label} className={a.final ? "ap-final" : undefined} href={a.href} target="_blank" rel="noreferrer"><MessageCircle size={15} /> {a.label}</a>)}
                 </span>}
-                {m.chips && i === msgs.length - 1 && !typing && (
+                {i === msgs.length - 1 && !typing && m.quick && renderQuick(m.quick)}
+                {m.chips && i === msgs.length - 1 && !typing && !m.quick && (
                   <span className="ap-chips">{m.chips.map((c) =>
                     <button key={c} onClick={() => send(c)}>{c}</button>)}</span>)}
               </div>))}
             {typing && <div className="ap-msg bot ap-typing" aria-label="يكتب"><i /><i /><i /></div>}
           </div>
+          {"speechSynthesis" in window && (
+            <div className="ap-voicebar">
+              <button className={autoRead ? "on" : ""} aria-pressed={autoRead}
+                onClick={() => { setAutoRead((v) => !v); if (autoRead) { stopSpeaking(); setSpeaking(false); setSpeakingId(-1); } }}>
+                <Volume2 size={15} /> اقرأ الردود تلقائيًا
+              </button>
+              {voices.length > 1 && (
+                <select value={voiceName} onChange={(e) => setVoiceName(e.target.value)} aria-label="اختر الصوت">
+                  {voices.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/Microsoft|Google/g, "").trim()} ({v.lang})</option>)}
+                </select>)}
+            </div>)}
           <form className="ap-input" onSubmit={(e) => { e.preventDefault(); send(input); inputRef.current?.focus(); }}>
             <input ref={inputRef} value={input} maxLength={300} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} onChange={(e) => setInput(e.target.value.slice(0, 300))}
               placeholder="اسأل أي شي… مثال: عندي مطعم بفرعين" aria-label="رسالتك" enterKeyHint="send" autoComplete="off" />

@@ -268,3 +268,62 @@
   .ap-eq i,.ap-card-row{animation:none!important}
 }
 .ap-steps{position:relative;z-index:2;background:#071c15;padding-bottom:10px;border-bottom:1px solid rgba(200,241,105,.14)}
+
+/* ===== v3: تفاعل أكبر + صورة معاينة ===== */
+.ap-head-btns{margin-inline-start:auto;display:flex;gap:8px;flex:none}
+.ap-head-btns button{width:42px;height:42px;border-radius:50%;border:1px solid rgba(200,241,105,.4);
+  background:transparent;color:var(--lime);display:grid;place-items:center;cursor:pointer}
+.ap-head-btns button:active{background:rgba(200,241,105,.16);transform:scale(.93)}
+.ap-local{color:#7fa08d;font-size:11px;align-self:center}
+.ap-quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.ap-quick button{display:inline-flex;align-items:center;gap:7px;background:rgba(200,241,105,.07);
+  border:1.5px solid rgba(200,241,105,.55);color:var(--lime);font:inherit;font-weight:900;font-size:14px;
+  padding:10px 15px;border-radius:999px;cursor:pointer;min-height:46px;transition:transform .12s,background .12s;
+  animation:ap-pop .35s cubic-bezier(.16,.9,.3,1.25) both}
+.ap-quick button:active{transform:scale(.94);background:rgba(200,241,105,.2)}
+.ap-quick button.sel{background:linear-gradient(135deg,var(--lime),var(--lime2));color:#0a1f14;border-color:transparent}
+.ap-quick-cat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ap-quick-cat button{flex-direction:column;gap:5px;padding:13px 4px;border-radius:18px;font-size:14.5px}
+.ap-quick-wrap{display:block}
+.ap-quick-go{margin-top:10px;width:100%;min-height:50px;border:0;border-radius:999px;cursor:pointer;
+  background:linear-gradient(135deg,var(--lime),var(--lime2));color:#0a1f14;font:inherit;font-weight:900;font-size:15.5px}
+.ap-quick-go:disabled{opacity:.35}
+.ap-step-n{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;
+  background:var(--lime);color:#0a1f14;font-size:15px}
+.ap-preview{display:block;margin-top:12px}
+.ap-preview-img{display:block;width:min(100%,330px);aspect-ratio:2/3;height:auto;margin-inline:auto;
+  border-radius:20px;border:1px solid rgba(200,241,105,.45);
+  box-shadow:0 20px 44px rgba(0,0,0,.5);animation:ap-pop .5s cubic-bezier(.16,.9,.3,1.2) both;background:#06231a}
+.ap-preview-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+.ap-preview-btns button,.ap-preview-btns a{display:inline-flex;align-items:center;gap:6px;flex:1 1 auto;justify-content:center;
+  background:rgba(200,241,105,.1);border:1.5px solid rgba(200,241,105,.55);color:var(--lime);font:inherit;
+  font-weight:900;font-size:13.5px;padding:10px 12px;border-radius:999px;cursor:pointer;min-height:46px;text-decoration:none}
+.ap-preview-btns a{background:#25d366;border-color:transparent;color:#06351a;flex-basis:100%}
+.ap-preview-btns button:active{transform:scale(.95)}
+.ap-preview-note{display:block;margin-top:7px;color:#9db8a8;font-size:11.5px;text-align:center}
+.ap-scene.is-celebrate .ap-orb-wrap{animation-duration:.9s}
+.ap-scene.is-celebrate .ap-orb-core{animation-duration:.7s;opacity:1}
+.ap-scene.is-celebrate .ap-halo{animation-duration:2.4s}
+.ap-scene.is-celebrate .ap-glow{animation-duration:1s}
+.ap-scene.is-present .ap-orb-wrap{animation-duration:2s}
+.ap-scene.is-present .ap-orbit{border-color:rgba(200,241,105,.95)}
+.ap-scene.is-choosing .ap-orbit{animation-duration:2.2s;border-color:rgba(200,241,105,.9)}
+@media(prefers-reduced-motion:reduce){
+  .ap-quick button,.ap-preview-img{animation:none!important}
+}
+.ap-voicebar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px;background:#0a241b;
+  border-top:1px solid rgba(255,255,255,.07)}
+.ap-voicebar button{display:inline-flex;align-items:center;gap:6px;background:transparent;cursor:pointer;
+  border:1.5px solid rgba(200,241,105,.45);color:var(--lime);font:inherit;font-weight:800;font-size:12.5px;
+  padding:7px 12px;border-radius:999px;min-height:38px}
+.ap-voicebar button.on{background:linear-gradient(135deg,var(--lime),var(--lime2));color:#0a1f14;border-color:transparent}
+.ap-voicebar select{flex:1;min-width:0;background:#071c15;color:#eaffea;border:1px solid rgba(255,255,255,.18);
+  border-radius:999px;padding:8px 12px;font:inherit;font-size:12.5px;min-height:38px}
+
+@media(max-width:560px){
+  .ap-head{gap:8px;padding-inline:12px}
+  .ap-back{padding:0 11px;font-size:13px}
+  .ap-title{gap:7px}.ap-title b{font-size:13.5px}
+  .ap-avatar{width:36px;height:36px}
+  .ap-head-btns{gap:6px}.ap-head-btns button{width:37px;height:37px}
+}
