@@ -2,8 +2,40 @@ import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
 import { Bot } from "lucide-react";
 import Home from "./home.jsx";
-const AssistantPage = lazy(() => import("./assistant-page.jsx"));
-const DemoPage = lazy(() => import("./demos.jsx"));
+// تبويب قديم بعد نشر جديد قد يطلب ملف صفحة من النسخة السابقة فيفشل التحميل؛
+// بدل شاشة سوداء: إعادة تحميل واحدة تلقائيًا تجلب النسخة الجديدة، ثم زر واضح.
+const lazyFresh = (load) => lazy(() => load().catch(() => {
+  const key = "takween-chunk-reload";
+  try {
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      window.location.reload();
+      return new Promise(() => {}); // بانتظار إعادة التحميل
+    }
+  } catch { /* بدون تخزين: يظهر حد الخطأ */ }
+  throw new Error("chunk-load");
+}));
+const AssistantPage = lazyFresh(() => import("./assistant-page.jsx"));
+const DemoPage = lazyFresh(() => import("./demos.jsx"));
+
+class PageBoundary extends React.Component {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <main className="demo-missing">
+        <h1>تعذّر فتح الصفحة</h1>
+        <p>يمكن وصلتك نسخة قديمة. حدّث الصفحة وتفتح معك.</p>
+        <button className="btn btn-primary" onClick={() => {
+          try { sessionStorage.removeItem("takween-chunk-reload"); } catch { /* لا شيء */ }
+          window.location.reload();
+        }}>تحديث الصفحة</button>
+        <a className="btn btn-ghost" href="/">العودة للرئيسية</a>
+      </main>
+    );
+  }
+}
 
 function NotFound() {
   useEffect(() => {
@@ -120,6 +152,7 @@ export default function App() {
     {loc.pathname !== "/assistant" && <InstallApp />}
     {loc.pathname === "/" && <AssistantFab />}
     <div className="page-enter" key={loc.pathname}>
+      <PageBoundary>
       <Routes location={loc}>
         <Route path="/" element={<Home />} />
         <Route path="/assistant" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل المساعد...</p></main>}><AssistantPage /></Suspense>} />
@@ -128,6 +161,7 @@ export default function App() {
         <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج...</p></main>}><DemoPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
+      </PageBoundary>
     </div>
   </>);
 }

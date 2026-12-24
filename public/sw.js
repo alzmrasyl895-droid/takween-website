@@ -1,6 +1,6 @@
 // TAKWEEN service worker v2: fast repeat visits, offline shell,
 // videos/posters cached after first view, HTML always fresh online.
-const C = 'takween-v3';
+const C = 'takween-v4';
 const CORE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/favicon.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(C).then((c) => c.addAll(CORE)).then(() => self.skipWaiting()));
