@@ -1,0 +1,229 @@
+/* ===== صفحة مساعد تكوين المستقلة /assistant — 3D وموشن خفيف =====
+   كل الحركة transform/opacity فقط، بدون blur حي، حتى تبقى سلسة على الجوال. */
+.ap{height:100dvh;display:flex;flex-direction:column;overflow:hidden;color:#eaffea;
+  background:
+    radial-gradient(90% 60% at 50% -10%,rgba(200,241,105,.14),transparent 60%),
+    radial-gradient(70% 50% at 85% 110%,rgba(23,138,90,.22),transparent 65%),
+    linear-gradient(180deg,#06231a,#04120e 55%,#030d09)}
+.ap-head{flex:none;display:flex;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 10px;
+  border-bottom:1px solid rgba(200,241,105,.14);animation:ap-in .5s cubic-bezier(.16,.8,.24,1) both}
+.ap-back{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;
+  border:1px solid rgba(200,241,105,.4);color:var(--lime);font-weight:900;font-size:14px;text-decoration:none;
+  transition:transform .15s,background .15s}
+.ap-back:active{transform:scale(.96);background:rgba(200,241,105,.12)}
+.ap-title{display:flex;align-items:center;gap:10px;min-width:0}
+.ap-title b{display:block;font-size:16px;line-height:1.3;white-space:nowrap}
+.ap-title small{display:flex;align-items:center;gap:6px;color:#b9d8c2;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-dot{width:8px;height:8px;border-radius:50%;background:#37e08b;flex:none;animation:ap-blink 2s infinite}
+@keyframes ap-blink{0%,100%{opacity:1}50%{opacity:.35}}
+.ap-avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;flex:none;
+  background:linear-gradient(135deg,var(--lime),var(--lime2));color:#0a1f14;
+  box-shadow:0 8px 22px rgba(200,241,105,.3)}
+
+.ap-main{flex:1;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr)}
+
+/* ---- المشهد ثلاثي الأبعاد ---- */
+.ap-scene{--rx:0deg;--ry:0deg;--mx:0;--my:0;position:relative;height:clamp(212px,33dvh,300px);
+  perspective:950px;touch-action:pan-y;animation:ap-in .6s cubic-bezier(.16,.8,.24,1) both}
+.ap-glow{position:absolute;inset-inline-start:50%;top:45%;width:min(460px,96vw);aspect-ratio:1;
+  transform:translate(50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(200,241,105,.24),rgba(23,138,90,.10) 55%,transparent 100%);
+  animation:ap-breathe 4.5s ease-in-out infinite}
+@keyframes ap-breathe{0%,100%{opacity:.75;transform:translate(50%,-50%) scale(1)}50%{opacity:1;transform:translate(50%,-50%) scale(1.08)}}
+.ap-particle{position:absolute;width:5px;height:5px;border-radius:50%;background:var(--lime);opacity:0;pointer-events:none;
+  box-shadow:0 0 8px rgba(200,241,105,.8);animation:ap-rise 5.5s ease-in-out infinite}
+@keyframes ap-rise{0%,100%{opacity:0;transform:translateY(10px) scale(.6)}35%,65%{opacity:.85}50%{transform:translateY(-16px) scale(1)}}
+.ap-stage{position:absolute;inset:0;transform-style:preserve-3d;
+  transform:rotateX(var(--rx)) rotateY(var(--ry));will-change:transform}
+.ap-floor{position:absolute;left:50%;top:60%;width:min(560px,130vw);height:300px;
+  transform:translate(-50%,-50%) rotateX(76deg) translateZ(-80px);pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,rgba(200,241,105,.15) 0 1px,transparent 1px 42px),
+    repeating-linear-gradient(90deg,rgba(200,241,105,.15) 0 1px,transparent 1px 42px);
+  -webkit-mask-image:radial-gradient(closest-side,#000 28%,transparent 72%);
+  mask-image:radial-gradient(closest-side,#000 28%,transparent 72%)}
+
+/* الحلقات المدارية: خط رفيع + قوس ضوئي مسافر + قمر صغير يدور */
+.ap-ring{position:absolute;left:50%;top:45%;border-radius:50%;pointer-events:none;transform-style:preserve-3d}
+.ap-ring::before{content:"";position:absolute;inset:-1px;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 62%,rgba(200,241,105,.15) 76%,rgba(230,255,190,.95) 92%,transparent 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  animation:ap-arc 7s linear infinite}
+@keyframes ap-arc{to{transform:rotate(360deg)}}
+.ap-ring-1{width:min(318px,82vw);aspect-ratio:1;border:1.5px solid rgba(200,241,105,.5);
+  box-shadow:0 0 18px rgba(200,241,105,.12),inset 0 0 18px rgba(200,241,105,.08);
+  transform:translate(-50%,-50%) rotateX(74deg);animation:ap-spin 16s linear infinite}
+.ap-ring-2{width:min(250px,65vw);aspect-ratio:1;border:1.5px dashed rgba(159,232,112,.45);
+  transform:translate(-50%,-50%) rotateX(74deg);animation:ap-spin-rev 11s linear infinite}
+.ap-ring-2::before{animation-duration:5.5s;animation-direction:reverse}
+.ap-ring-3{width:min(378px,97vw);aspect-ratio:1;border:1px solid rgba(244,241,230,.15);
+  transform:translate(-50%,-50%) rotateX(74deg);animation:ap-spin 26s linear infinite}
+.ap-ring-3::before{opacity:.55;animation-duration:10s}
+@keyframes ap-spin{from{transform:translate(-50%,-50%) rotateX(74deg) rotateZ(0)}to{transform:translate(-50%,-50%) rotateX(74deg) rotateZ(360deg)}}
+@keyframes ap-spin-rev{from{transform:translate(-50%,-50%) rotateX(74deg) rotateZ(360deg)}to{transform:translate(-50%,-50%) rotateX(74deg) rotateZ(0)}}
+.ap-moon{position:absolute;left:50%;top:0;width:9px;height:9px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff,#c8f169 55%,#57b06a);
+  box-shadow:0 0 14px 3px rgba(200,241,105,.75);
+  transform:translate(-50%,-50%) rotateX(-74deg)}
+.ap-moon-sm{width:6px;height:6px;opacity:.9}
+
+/* ظل/انعكاس الكرة على الأرضية — ينكمش ويخف كل ما طفت الكرة */
+.ap-orb-shadow{position:absolute;left:50%;top:71%;width:min(190px,48vw);height:34px;border-radius:50%;
+  transform:translate(-50%,-50%) translateZ(-30px);pointer-events:none;
+  background:radial-gradient(closest-side,rgba(0,0,0,.62),rgba(200,241,105,.14) 58%,transparent 78%);
+  animation:ap-shadow 4.6s ease-in-out infinite}
+@keyframes ap-shadow{0%,100%{opacity:.95;transform:translate(-50%,-50%) translateZ(-30px) scale(1)}
+  50%{opacity:.6;transform:translate(-50%,-50%) translateZ(-30px) scale(.8)}}
+
+/* الكرة: زجاج وطاقة — قلب مضيء، دوّامة داخلية، شعار محفور، لمعة تتحرك، حافة مضيئة */
+.ap-orb-wrap{position:absolute;left:50%;top:45%;width:clamp(122px,31vw,152px);aspect-ratio:1;
+  transform:translate(-50%,-60%) translateZ(60px);animation:ap-float 4.6s ease-in-out infinite;will-change:transform}
+@keyframes ap-float{0%,100%{transform:translate(-50%,-60%) translateZ(60px)}
+  50%{transform:translate(-50%,-69%) translateZ(60px)}}
+.ap-orb-wrap::before{content:"";position:absolute;inset:-52%;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(200,241,105,.32),rgba(23,138,90,.15) 52%,transparent 78%);
+  animation:ap-core 3.6s ease-in-out infinite}
+.ap-halo{position:absolute;inset:-17%;border-radius:50%;pointer-events:none;
+  background:conic-gradient(from 20deg,transparent 0 18%,rgba(200,241,105,.5) 26%,transparent 34% 58%,rgba(200,241,105,.35) 66%,transparent 74% 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+  animation:ap-halo-spin 18s linear infinite}
+@keyframes ap-halo-spin{to{transform:rotate(360deg)}}
+.ap-orb{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;overflow:hidden;
+  background:
+    radial-gradient(120% 120% at 30% 22%,rgba(190,255,190,.34),transparent 46%),
+    radial-gradient(90% 90% at 72% 84%,rgba(10,60,40,.9),transparent 62%),
+    radial-gradient(circle at 38% 34%,#2a7a52,#0d3a28 52%,#04170f 96%);
+  box-shadow:
+    0 24px 42px rgba(0,0,0,.55),
+    inset -20px -24px 44px rgba(0,0,0,.68),
+    inset 14px 16px 34px rgba(200,241,105,.22),
+    inset 0 -10px 24px rgba(200,241,105,.16)}
+.ap-orb-core{position:absolute;inset:16%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(240,255,205,.95),rgba(200,241,105,.55) 42%,rgba(23,138,90,.26) 72%,transparent 100%);
+  animation:ap-core 3.6s ease-in-out infinite}
+@keyframes ap-core{0%,100%{opacity:.58;transform:scale(.94)}50%{opacity:.88;transform:scale(1.06)}}
+.ap-orb-swirl{position:absolute;inset:-6%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;
+  background:conic-gradient(from 210deg,transparent 0 12%,rgba(200,241,105,.30) 24%,transparent 38% 52%,rgba(120,230,170,.22) 64%,transparent 78% 100%);
+  -webkit-mask:radial-gradient(closest-side,#000 52%,transparent 86%);
+  mask:radial-gradient(closest-side,#000 52%,transparent 86%);
+  animation:ap-swirl 15s linear infinite}
+@keyframes ap-swirl{to{transform:rotate(360deg)}}
+.ap-columns{position:relative;display:flex;align-items:center;gap:7px;transform:rotate(-4deg);filter:drop-shadow(0 3px 7px rgba(0,0,0,.4))}
+.ap-columns i{display:block;width:10px;height:40px;border-radius:6px;
+  background:linear-gradient(100deg,#eaffb0 0%,#b8ec5e 34%,#5fc873 72%,#1f7a4a 100%);
+  transform:skewY(-18deg);
+  box-shadow:0 0 20px rgba(200,241,105,.85),0 0 44px rgba(200,241,105,.4),inset 0 0 4px rgba(255,255,255,.65)}
+.ap-columns i:nth-child(2){height:56px}
+.ap-orb-glass{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(58% 42% at calc(32% - var(--mx) * 10%) calc(20% - var(--my) * 8%),rgba(255,255,255,.44),rgba(255,255,255,.10) 46%,transparent 68%),
+    radial-gradient(80% 46% at 50% 112%,rgba(200,241,105,.4),transparent 64%)}
+.ap-orb-rim{position:absolute;inset:0;border-radius:50%;pointer-events:none;padding:1.6px;
+  background:linear-gradient(148deg,rgba(255,255,255,.85),rgba(255,255,255,.06) 34%,transparent 58%,rgba(200,241,105,.95) 96%);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude}
+.ap-orb-spec{position:absolute;top:11%;inset-inline-start:17%;width:17%;height:11%;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,255,255,.25) 55%,transparent);
+  transform:translate(calc(var(--mx) * -9px),calc(var(--my) * -7px)) rotate(-26deg);pointer-events:none}
+
+/* شارات الفئات حول الكرة */
+.ap-orbit{position:absolute;display:inline-flex;align-items:center;gap:6px;padding:6px 13px;border-radius:999px;
+  font-size:12.5px;font-weight:900;color:#eaffea;white-space:nowrap;
+  background:linear-gradient(160deg,rgba(24,64,47,.94),rgba(8,30,22,.94));
+  border:1px solid rgba(200,241,105,.5);
+  box-shadow:0 14px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.18),0 0 16px rgba(200,241,105,.12);
+  animation:ap-bob 4.6s ease-in-out infinite}
+.ap-orbit::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lime);
+  box-shadow:0 0 8px rgba(200,241,105,.9)}
+@keyframes ap-bob{0%,100%{margin-top:0}50%{margin-top:-9px}}
+.ap-orbit-1{left:4%;top:23%;transform:translateZ(30px)}
+.ap-orbit-2{right:4%;top:19%;transform:translateZ(46px);animation-delay:-.8s}
+.ap-orbit-3{left:7%;top:64%;transform:translateZ(66px);animation-delay:-1.6s}
+.ap-orbit-4{right:7%;top:68%;transform:translateZ(26px);animation-delay:-2.3s}
+.ap-orbit-5{left:23%;top:4%;transform:translateZ(16px);animation-delay:-3s}
+.ap-orbit-6{right:23%;top:2%;transform:translateZ(72px);animation-delay:-3.7s}
+.ap-tagline{position:absolute;inset-inline:0;bottom:2px;margin:0;text-align:center;
+  font-family:"Cairo","Alexandria",sans-serif;font-size:clamp(19px,5.4vw,26px);font-weight:800;color:#f4f1e6;
+  text-shadow:0 4px 24px rgba(0,0,0,.6);animation:ap-in .7s .15s cubic-bezier(.16,.8,.24,1) both}
+.ap-tagline b{color:var(--lime)}
+/* وقت التفكير: القلب ينبض بقوة، الهالة والحلقات تسرع */
+.ap-scene.is-thinking .ap-orb-wrap{animation-duration:1.15s}
+.ap-scene.is-thinking .ap-orb-shadow{animation-duration:1.15s}
+.ap-scene.is-thinking .ap-orb-core{animation-duration:.85s}
+.ap-scene.is-thinking .ap-orb-swirl{animation-duration:4s}
+.ap-scene.is-thinking .ap-halo{animation-duration:3.2s}
+.ap-scene.is-thinking .ap-ring-1{animation-duration:4s}
+.ap-scene.is-thinking .ap-ring-2{animation-duration:3s}
+.ap-scene.is-thinking .ap-glow{animation-duration:1.3s}
+
+/* ---- المحادثة ---- */
+.ap-chat{min-height:0;display:flex;flex-direction:column;margin:10px 12px calc(10px + env(safe-area-inset-bottom));
+  background:rgba(7,28,21,.92);border:1px solid rgba(200,241,105,.28);border-radius:24px;overflow:hidden;
+  box-shadow:0 24px 56px rgba(0,0,0,.5);animation:ap-in .65s .1s cubic-bezier(.16,.8,.24,1) both}
+.ap-list{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.ap-msg{max-width:88%;padding:11px 14px;border-radius:18px;font-size:15px;line-height:1.75;
+  animation:ap-pop .38s cubic-bezier(.16,.9,.3,1.25) both}
+@keyframes ap-pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes ap-in{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.ap-msg p{margin:0;white-space:pre-line}
+.ap-msg.bot{background:#0e2f23;border-start-start-radius:6px;align-self:flex-start}
+.ap-msg.me{background:linear-gradient(135deg,var(--lime),var(--lime2));color:#0a1f14;font-weight:700;
+  border-start-end-radius:6px;align-self:flex-end}
+.ap-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.ap-actions a{display:inline-flex;align-items:center;gap:6px;background:var(--lime);color:#0a1f14;font-weight:900;
+  padding:9px 14px;border-radius:999px;text-decoration:none;font-size:14px;min-height:42px}
+.ap-actions a[href*="wa.me"]{background:#25d366;color:#06351a}
+.ap-actions a.ap-final{flex:1 1 100%;justify-content:center;font-size:16px;min-height:52px;
+  box-shadow:0 10px 26px rgba(37,211,102,.35);animation:ap-pulse 2.2s ease-in-out infinite}
+@keyframes ap-pulse{0%,100%{transform:none}50%{transform:translateY(-3px)}}
+.ap-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.ap-chips button{background:transparent;border:1px solid rgba(200,241,105,.55);color:var(--lime);font:inherit;
+  font-weight:800;font-size:13.5px;padding:8px 13px;border-radius:999px;cursor:pointer;min-height:40px;
+  transition:transform .12s,background .12s}
+.ap-chips button:active{background:rgba(200,241,105,.18);transform:scale(.95)}
+.ap-typing{display:flex;gap:5px;padding:16px}
+.ap-typing i{width:8px;height:8px;border-radius:50%;background:var(--lime);animation:ap-dot 1s infinite}
+.ap-typing i:nth-child(2){animation-delay:.15s}.ap-typing i:nth-child(3){animation-delay:.3s}
+@keyframes ap-dot{0%,100%{opacity:.3;transform:none}50%{opacity:1;transform:translateY(-3px)}}
+.ap-input{flex:none;display:flex;gap:8px;padding:12px;background:#0a241b;border-top:1px solid rgba(255,255,255,.08)}
+.ap-input input{flex:1;min-width:0;background:#071c15;border:1px solid rgba(255,255,255,.16);color:#eaffea;
+  border-radius:999px;padding:0 16px;font:inherit;font-size:16px;min-height:48px;outline:none}
+.ap-input input:focus{border-color:rgba(200,241,105,.65)}
+.ap-input button{width:48px;height:48px;border-radius:50%;border:0;flex:none;cursor:pointer;
+  background:linear-gradient(135deg,var(--lime),var(--lime2));color:#0a1f14;display:grid;place-items:center;
+  transition:transform .12s,opacity .12s}
+.ap-input button:active{transform:scale(.92)}
+.ap-input button:disabled{opacity:.4}
+
+/* ---- كمبيوتر: مشهد يسار/يمين + محادثة ---- */
+@media(min-width:960px){
+  .ap-head{padding-inline:28px}
+  .ap-main{grid-template-rows:none;grid-template-columns:1.05fr .95fr;align-items:stretch}
+  .ap-scene{height:auto;min-height:0}
+  .ap-orb-wrap{width:196px}
+  .ap-columns i{width:13px;height:54px}.ap-columns i:nth-child(2){height:76px}
+  .ap-ring-1{width:452px}.ap-ring-2{width:356px}.ap-ring-3{width:540px}
+  .ap-orbit-1{left:13%;top:27%}.ap-orbit-2{right:13%;top:22%}
+  .ap-orbit-3{left:17%;top:65%}.ap-orbit-4{right:17%;top:69%}
+  .ap-orbit-5{left:33%;top:13%}.ap-orbit-6{right:33%;top:11%}
+  .ap-orbit{font-size:14px;padding:8px 16px}
+  .ap-tagline{bottom:7%}
+  .ap-chat{margin:22px 6px 28px 28px}
+  .ap-msg{max-width:80%}
+}
+@media(max-width:560px){.ap-slogan{display:none}}
+@media(max-width:380px){
+  .ap-title small{display:none}
+  .ap-orbit-5,.ap-orbit-6{display:none}
+  .ap-msg{max-width:92%}
+}
+@media(prefers-reduced-motion:reduce){
+  .ap-head,.ap-scene,.ap-chat,.ap-msg,.ap-tagline,.ap-orb-wrap,.ap-orb-wrap::before,.ap-orb-core,.ap-orb-swirl,.ap-halo,.ap-orb-shadow,.ap-ring,.ap-ring::before,.ap-orbit,
+  .ap-particle,.ap-glow,.ap-dot,.ap-typing i,.ap-actions a.ap-final{animation:none!important}
+  .ap-stage{transition:none}
+}

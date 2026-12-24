@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Routes, Route, Link, useLocation } from "react-router-dom";
+import { Bot } from "lucide-react";
 import Home from "./home.jsx";
-const Assistant = lazy(() => import("./assistant.jsx"));
+const AssistantPage = lazy(() => import("./assistant-page.jsx"));
 const DemoPage = lazy(() => import("./demos.jsx"));
 
 function NotFound() {
@@ -93,30 +94,27 @@ function useHomeScrollRestore() {
   }, [loc.pathname]);
 }
 
-// Assistant brain loads after first paint (or on tap) so phones paint first.
-function DelayedAssistant() {
-  const [load, setLoad] = useState(false);
-  const [autoOpen, setAutoOpen] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setLoad(true), 2500);
-    return () => clearTimeout(t);
-  }, []);
-  if (!load) return (
-    <button className="ai-fab" aria-label="مساعد تكوين الذكي"
-      onClick={() => { setAutoOpen(true); setLoad(true); }}><span>اسألني</span></button>
+// «اسألني» يودّي لصفحة المساعد المستقلة /assistant (تُحمّل عند اللمس/التمرير فوق الزر).
+const prefetchAssistant = () => { import("./assistant-page.jsx"); };
+function AssistantFab() {
+  return (
+    <Link className="ai-fab" to="/assistant" aria-label="مساعد تكوين الذكي"
+      onPointerEnter={prefetchAssistant} onFocus={prefetchAssistant} onTouchStart={prefetchAssistant}>
+      <Bot size={20} /><span>اسألني</span>
+    </Link>
   );
-  return <Suspense fallback={null}><Assistant autoOpen={autoOpen} /></Suspense>;
 }
 
 export default function App() {
   const loc = useLocation();
   useHomeScrollRestore();
   return (<>
-    <InstallApp />
-    {loc.pathname === "/" && <DelayedAssistant />}
+    {loc.pathname !== "/assistant" && <InstallApp />}
+    {loc.pathname === "/" && <AssistantFab />}
     <div className="page-enter" key={loc.pathname}>
       <Routes location={loc}>
         <Route path="/" element={<Home />} />
+        <Route path="/assistant" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل المساعد...</p></main>}><AssistantPage /></Suspense>} />
         <Route path="/demo/:slug" element={<Suspense fallback={<main className="demo-missing"><p>جارٍ تحميل النموذج...</p></main>}><DemoPage /></Suspense>} />
         <Route path="*" element={<NotFound />} />
       </Routes>
