@@ -5,6 +5,7 @@ import { brain, CATS } from "./assistant-brain.js";
 import { drawPreview } from "./preview-image.js";
 import { speakSeq, stopSpeaking, hasVoice } from "./voice.js";
 import { seqForText } from "./voice-map.js";
+import { saveLead, trackEvent, demoSlugOf } from "./lib/shared-db.js";
 import "./assistant-page.css";
 
 // صفحة مساعد تكوين المستقلة v3 — فهم وتفاعل أكبر + صورة معاينة محلية.
@@ -91,7 +92,7 @@ function Scene({ state }) {
 const CAT_ICONS = { "مطعم": UtensilsCrossed, "كافيه": Coffee, "مخبز": Croissant, "ملابس": Shirt, "بقالة": ShoppingBasket, "ورود": Flower2 };
 const LS_KEY = "takween-assistant-v5";
 
-function PreviewCard({ card, info, onVariant, waHref }) {
+function PreviewCard({ card, info, onVariant, waHref, onSend }) {
   const canvasRef = useRef(null);
   const [variant, setVariant] = useState(card.variant || 0);
   useEffect(() => { if (canvasRef.current) drawPreview(canvasRef.current, info, variant); }, [info, variant]);
@@ -107,14 +108,14 @@ function PreviewCard({ card, info, onVariant, waHref }) {
       <span className="ap-preview-btns">
         <button onClick={download}><Download size={15} /> نزّل الصورة</button>
         <button onClick={() => { setVariant((v) => v + 1); onVariant?.(); }}><RefreshCw size={15} /> غيّر الشكل</button>
-        <a href={waHref} target="_blank" rel="noreferrer"><MessageCircle size={15} /> أرسلها مع طلبي واتساب</a>
+        <a href={waHref} target="_blank" rel="noreferrer" onClick={onSend}><MessageCircle size={15} /> أرسلها مع طلبي واتساب</a>
       </span>
       <small className="ap-preview-note">واتساب يفتح بالملخص جاهزًا، وأرفق الصورة من جهازك بعد تنزيلها.</small>
     </span>
   );
 }
 
-function MatchCard({ match, waHref }) {
+function MatchCard({ match, waHref, onSend }) {
   const { top, alt } = match;
   return (
     <span className="ap-match">
@@ -128,7 +129,7 @@ function MatchCard({ match, waHref }) {
           {top.to === "/oat-ember"
             ? <a className="ap-match-try" href={top.to}>جرّب النموذج</a>
             : <Link className="ap-match-try" to={top.to}>جرّب النموذج</Link>}
-          <a className="ap-match-like" href={waHref} target="_blank" rel="noreferrer"><MessageCircle size={15} /> أبغى مثله</a>
+          <a className="ap-match-like" href={waHref} target="_blank" rel="noreferrer" onClick={onSend}><MessageCircle size={15} /> أبغى مثله</a>
         </span>
         {alt && <span className="ap-match-alt">أو هذا: {alt.to === "/oat-ember" ? <a href={alt.to}>{alt.name}</a> : <Link to={alt.to}>{alt.name}</Link>}<small> · {alt.style}</small></span>}
       </span>
@@ -232,6 +233,13 @@ export default function AssistantPage() {
   const waHref = (m) => (m.actions || []).find((a) => a.final)?.href
     || `https://wa.me/967714402608?text=${encodeURIComponent("السلام عليكم، خلّصت مع مساعد تكوين وأبغى موقعًا مثل صورة المعاينة اللي بنزلها وبأرفقها هنا 👑")}`;
 
+  // حفظ الليد بالقاعدة المشتركة فقط عند ضغط إرسال واتساب (موافقة واضحة)
+  const sendLead = (m) => () => {
+    const slug = demoSlugOf(m?.card?.match?.top?.to) || demoSlugOf(m?.card?.demoTo);
+    saveLead(ctxRef.current, slug);
+    trackEvent("assistant_lead", slug, "assistant");
+  };
+
   const renderQuick = (q) => {
     if (q.type === "cat") return (
       <span className="ap-quick ap-quick-cat">{q.options.map((o) => {
@@ -285,9 +293,9 @@ export default function AssistantPage() {
                 <p>{m.text}</p>
                 {(m.card?.kind === "match-preview" || m.card?.kind === "preview") && (
                   <span className="ap-finale">
-                    {m.card.match && <MatchCard match={m.card.match} waHref={m.card.waHref || waHref(m)} />}
+                    {m.card.match && <MatchCard match={m.card.match} waHref={m.card.waHref || waHref(m)} onSend={sendLead(m)} />}
                     <span className="ap-finale-label">وصورة تشبه طلبك</span>
-                    <PreviewCard card={m.card} info={m.card.info || { cat: m.card.cat, plan: m.card.plan }} waHref={waHref(m)} />
+                    <PreviewCard card={m.card} info={m.card.info || { cat: m.card.cat, plan: m.card.plan }} waHref={waHref(m)} onSend={sendLead(m)} />
                   </span>)}
                 {m.card?.kind === "plans" && (
                   <span className="ap-card">{["الانطلاقة", "الاحترافية", "المتجر"].map((n) => (
@@ -311,7 +319,8 @@ export default function AssistantPage() {
                 {m.actions && <span className="ap-actions">
                   {m.actions.map((a) => a.to
                     ? (a.to === "/oat-ember" ? <a key={a.label} href={a.to}>{a.label}</a> : <Link key={a.label} to={a.to}>{a.label}</Link>)
-                    : <a key={a.label} className={a.final ? "ap-final" : undefined} href={a.href} target="_blank" rel="noreferrer"><MessageCircle size={15} /> {a.label}</a>)}
+                    : <a key={a.label} className={a.final ? "ap-final" : undefined} href={a.href} target="_blank" rel="noreferrer" onClick={a.final ? sendLead(m) : undefined}><MessageCircle size={15} /> {a.label}</a>)}
+                  {(m.actions || []).some((a) => a.final) && <small className="ap-local">بالضغط يُحفظ ملخص طلبك عند تكوين للمتابعة</small>}
                 </span>}
                 {i === msgs.length - 1 && !typing && m.quick && renderQuick(m.quick)}
                 {m.chips && i === msgs.length - 1 && !typing && !m.quick && (

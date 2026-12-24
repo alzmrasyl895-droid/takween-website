@@ -6,6 +6,7 @@ import {
   Building2, Send, ShieldCheck, Sparkles, X, Zap,
 } from "lucide-react";
 import { hasSupabase, getSupabase } from "./lib/supabase";
+import { trackEvent } from "./lib/shared-db.js";
 import { visibleDemos as demos, WHATSAPP_NUMBER, waLink } from "./data.js";
 
 export function useReveal(dep) {
@@ -145,6 +146,7 @@ function RequestModal({ open, close, preset }) {
       const { error } = await supabase.from("requests").insert([payload]);
       if (error) throw error;
       localStorage.setItem("takween_last_request", String(Date.now()));
+      trackEvent("request_submit", null, "platform");
       setMessage("وصل طلبك بنجاح! نرد عليك عادة خلال يوم عمل واحد.");
       setSent(true);
       setForm({ name: "", phone: "", business: "", details: "" });

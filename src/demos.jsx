@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { demoBySlug, waLink } from "./data.js";
 import FashionShowcase from "./fashion.jsx";
+import { saveDemoOrder, trackEvent } from "./lib/shared-db.js";
 
 const money = (n) => `${Math.round(n)} ر.س`;
 // Brand-style ordering (بيت الشاورما/البيك pattern): order type + nearest branch.
@@ -110,7 +111,13 @@ function CartDrawer({ open, close, cart, demo, kind, order }) {
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const confirm = (e) => {
     e.preventDefault();
-    setOrderNo(`TK-${Math.floor(100000 + Math.random() * 900000)}`);
+    const no = `TK-${Math.floor(100000 + Math.random() * 900000)}`;
+    setOrderNo(no);
+    // القاعدة المشتركة: طلب النموذج يُحسب على فرعه (أفضل جهد، لا يكسر الطلب)
+    saveDemoOrder({ demoSlug: demo.slug, branchName: order && isFoodDemo(demo) ? order.branch.name : form.branch,
+      orderNo: no, items: cart.lines.map((l) => ({ name: l.item.name, qty: l.qty, price: l.item.price })),
+      total: grand, name: form.name, phone: form.phone });
+    trackEvent("demo_order", demo.slug, "demo");
     setStep(3);
   };
   return createPortal(
